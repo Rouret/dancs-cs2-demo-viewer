@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root {
+    --a: {{ teams[0].color }};
+    --b: {{ teams[1].color }};
+    --bg: #090b0f;
+    --card: #11141a;
+    --fg: #f2f3f5;
+    --muted: #8b919b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body {
+    font-family: Inter, sans-serif; color: var(--fg); background: var(--bg);
+    background:
+      radial-gradient(900px 520px at -8% -20%, color-mix(in srgb, var(--a) 22%, transparent), transparent 70%),
+      radial-gradient(900px 520px at 108% -20%, color-mix(in srgb, var(--b) 18%, transparent), transparent 70%),
+      var(--bg);
+    padding: 44px 60px 48px;
+    display: flex; flex-direction: column; gap: 26px;
+  }
+  body::before {  /* fin liseré aux couleurs des deux équipes */
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+    background: linear-gradient(90deg, var(--a), var(--a) 50%, var(--b) 50%, var(--b));
+  }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; }
+  .eyebrow { font-weight: 600; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .eyebrow { display: flex; gap: 34px; }
+  .eyebrow b { color: var(--fg); font-weight: 700; }
+  h1 {
+    font-family: "Barlow Condensed", sans-serif; font-style: italic; font-weight: 900;
+    font-size: 84px; line-height: .9; letter-spacing: -.01em; text-transform: uppercase; margin-top: 10px;
+  }
+  h1 span { color: var(--a); }
+
+  .score {
+    display: flex; align-items: center; gap: 22px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+    border-radius: 20px; padding: 16px 26px;
+  }
+  .team { display: flex; flex-direction: column; align-items: center; min-width: 96px; }
+  .team .n { font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .team .s { font-family: "Barlow Condensed"; font-weight: 800; font-size: 64px; line-height: 1; }
+  .team.win .s { color: var(--fg); }
+  .team.lose .s { color: #5b616b; }
+  .team .dot { width: 34px; height: 4px; border-radius: 2px; margin-top: 6px; }
+  .vs { font-family: "Barlow Condensed"; font-weight: 700; font-size: 18px; color: var(--muted); letter-spacing: .1em; }
+  .map { font-weight: 600; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+         writing-mode: vertical-rl; transform: rotate(180deg); border-left: 1px solid rgba(255,255,255,.08); padding-left: 14px; }
+
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 16px; }
+  .card {
+    --c: var(--a);
+    position: relative; overflow: hidden; border-radius: 20px; padding: 20px 22px 18px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c) 16%, var(--card)) 0%, var(--card) 58%);
+    border: 1px solid rgba(255,255,255,.06);
+    display: flex; flex-direction: column;
+  }
+  .card::after {  /* barre d'accent à gauche */
+    content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c);
+  }
+  .top { position: relative; z-index: 2; max-width: 80%; }
+  .card.has-photo .top { max-width: 60%; }
+  .t { font-weight: 700; font-size: 13.5px; letter-spacing: .11em; text-transform: uppercase; line-height: 1.15; }
+  .p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .bottom { margin-top: auto; position: relative; z-index: 2; }
+  .stat { display: flex; align-items: baseline; gap: 8px; color: var(--c); }
+  .stat .n { font-family: "Barlow Condensed"; font-style: italic; font-weight: 800; font-size: 66px; line-height: .85; }
+  .stat .u { font-family: "Barlow Condensed"; font-weight: 700; font-size: 26px; letter-spacing: .01em; }
+  .stat .note { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fg);
+                background: color-mix(in srgb, var(--c) 28%, transparent); border-radius: 6px; padding: 3px 7px; align-self: center; }
+  .who { font-family: "Barlow Condensed"; font-weight: 700; font-size: 30px; line-height: 1; color: var(--fg); margin-top: 6px; }
+  .r { font-size: 11.5px; color: var(--muted); margin-top: 8px; display: flex; gap: 10px; white-space: nowrap; }
+  .r { align-items: baseline; }
+  .r b { color: #c6cad1; font-weight: 600; }
+  .r .rank { font-weight: 700; color: #c6cad1; }
+  .ghost { position: absolute; right: -18px; top: -14px; color: var(--c); opacity: .06; z-index: 1; }
+  .ghost svg { width: 140px; height: 140px; stroke-width: 1.6; }
+  .photo { position: absolute; right: -6px; bottom: 0; height: 100%; z-index: 1;
+           -webkit-mask-image: linear-gradient(to left, #000 55%, transparent 100%); }
+  .photo img { height: 100%; width: auto; display: block; object-fit: contain; object-position: bottom right; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="eyebrow"><span><b>{{ teams[0].name }}</b> vs <b>{{ teams[1].name }}</b></span><span>{{ event }}</span><span>{{ date }}</span></div>
+      <h1>Les awards <span>du match</span></h1>
+    </div>
+    <div class="score">
+      {% for t in teams %}
+        <div class="team {{ 'win' if t.won else 'lose' }}">
+          <div class="n">{{ t.short }}</div>
+          <div class="s">{{ t.score }}</div>
+          <div class="dot" style="background: {{ t.color }}"></div>
+        </div>
+        {% if loop.first %}<div class="vs">VS</div>{% endif %}
+      {% endfor %}
+      <div class="map">{{ map }}</div>
+    </div>
+  </header>
+
+  <main class="grid">
+    {% for c in cards %}
+    <div class="card{{ ' has-photo' if c.photo }}" style="--c: {{ c.color }}">
+      {% if c.photo %}<div class="photo"><img src="{{ c.photo }}"></div>
+      {% else %}<div class="ghost"><i data-lucide="{{ c.icon }}"></i></div>{% endif %}
+      <div class="top">
+        <div class="t">{{ c.title }}</div>
+        <div class="p">{{ c.phrase }}</div>
+      </div>
+      <div class="bottom">
+        <div class="stat"><span class="n">{{ c.num }}</span><span class="u">{{ c.unit }}</span>
+          {% if c.note %}<span class="note">{{ c.note }}</span>{% endif %}</div>
+        <div class="who">{{ c.player }}</div>
+        {% if c.second %}<div class="r">
+          {% if c.second.tie %}<span>Ex æquo avec <b>{{ c.second.name }}</b></span>
+          {% else %}<span class="rank">2e</span><span><b>{{ c.second.name }}</b> : {{ c.second.value }}</span>{% endif %}
+        </div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </main>
+<script>lucide.createIcons();</script>
+</body>
+</html>

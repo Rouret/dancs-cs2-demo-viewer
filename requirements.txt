@@ -1,0 +1,10 @@
+demoparser2
+pandas
+pyarrow
+matplotlib
+scikit-learn
+notebook
+vpk
+lz4
+playwright
+jinja2

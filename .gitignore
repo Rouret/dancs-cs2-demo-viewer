@@ -1,0 +1,11 @@
+# environnement
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# données lourdes (démos HLTV, parsing, cache, modèle) : régénérables
+demos/
+data/
+
+# images et rendus générés : régénérables avec les scripts
+output/
