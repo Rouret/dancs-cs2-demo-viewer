@@ -47,6 +47,7 @@ impl ParsedMatch {
 const PLAYER_PROPS: &[&str] = &[
     "X", "Y", "Z", "yaw", "health", "armor_value", "has_helmet", "has_defuser", "balance",
     "is_alive", "team_num", "active_weapon_name", "inventory", "is_defusing", "team_clan_name",
+    "duck_amount",
 ];
 
 const EVENTS: &[&str] = &[
@@ -492,6 +493,7 @@ fn build_frames(
     let k_inventory = c.col("inventory");
     let k_is_alive = c.col("is_alive");
     let k_is_defusing = c.col("is_defusing");
+    let k_duck_amount = c.col("duck_amount");
     let k_steamid = c.col("steamid");
     let k_team_num = c.col("team_num");
     let k_tick = c.col("tick");
@@ -523,6 +525,9 @@ fn build_frames(
         }
         if k_is_defusing.bool(i) {
             fl |= flags::DEFUSING;
+        }
+        if k_duck_amount.f32(i).unwrap_or(0.0) > 0.5 {
+            fl |= flags::DUCKING;
         }
         match team {
             3 => fl |= flags::CT,

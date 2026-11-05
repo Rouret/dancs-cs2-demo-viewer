@@ -1,6 +1,7 @@
 import { RoundFrames } from "../lib/frames";
 import { MapCalibration, RADAR_SIZE } from "../lib/maps";
 import { canvasIcon, itemIcon, NADE_ICONS } from "../lib/icons";
+import { RoundVision } from "../lib/vision";
 import { BombEvent, FLAG, Kill, MatchInfo, Nade, NadeKind } from "../lib/types";
 
 export const COLORS = {
@@ -40,6 +41,10 @@ export interface Layers {
   weapons: boolean;
   /** Portée réelle des sons émis : pas, sauts, armes. */
   sounds: boolean;
+  /** Cône de vision coupé par les murs et les smokes. */
+  vision: boolean;
+  /** Cône du joueur sélectionné seulement. */
+  visionSelectedOnly: boolean;
 }
 
 /** Données d'un round préparées une fois (et non à chaque image). */
@@ -97,6 +102,8 @@ export interface DrawArgs {
   info: MatchInfo;
   frames: RoundFrames;
   scene: RoundScene;
+  /** Cônes de vision du round (null tant qu'ils ne sont pas calculés). */
+  vision: RoundVision | null;
   tick: number;
   selected: number | null;
   hovered: number | null;
@@ -138,6 +145,9 @@ export function draw(a: DrawArgs) {
 
   const zoomRel = cam.scale / a.fitScale;
   const pr = Math.min(15, 6.5 * Math.sqrt(Math.max(0.6, zoomRel))); // rayon joueur (px écran)
+
+  // --- cônes de vision
+  if (a.layers.vision && a.vision) drawVision(a, sx, sy);
 
   // --- molotovs
   for (const n of scene.nades) {
@@ -426,6 +436,38 @@ export function draw(a: DrawArgs) {
     ctx.globalAlpha = 1;
     a.hits.push({ slot: s, x, y, r: r + 4 });
   }
+}
+
+const visionBuf = new Float32Array(256);
+const visionPos = new Float32Array(6);
+
+function drawVision(a: DrawArgs, sx: (x: number) => number, sy: (y: number) => number) {
+  const { ctx, frames, tick } = a;
+  const v = a.vision!;
+  for (let s = 0; s < a.info.players.length; s++) {
+    const isSel = s === a.selected;
+    if (a.layers.visionSelectedOnly && !isSel) continue;
+    if (!frames.position(s, tick, visionPos) || !(visionPos[4] & FLAG.ALIVE) || visionPos[5] <= 0) continue;
+    if (!v.at(s, tick, visionBuf)) continue;
+    const [x, y, , yaw] = visionPos;
+    ctx.beginPath();
+    ctx.moveTo(sx(x), sy(y));
+    for (let i = 0; i < v.rays; i++) {
+      const ang = ((yaw - v.fov / 2 + (v.fov * i) / (v.rays - 1)) * Math.PI) / 180;
+      ctx.lineTo(sx(x + Math.cos(ang) * visionBuf[i]), sy(y + Math.sin(ang) * visionBuf[i]));
+    }
+    ctx.closePath();
+    ctx.fillStyle = sideColor(visionPos[4]);
+    ctx.globalAlpha = isSel ? 0.26 : 0.11;
+    ctx.fill();
+    if (isSel) {
+      ctx.strokeStyle = sideColor(visionPos[4]);
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 function throwerFlags(frames: RoundFrames, slot: number, tick: number): number {

@@ -22,6 +22,7 @@ pub mod flags {
     pub const DEFUSING: u32 = 8;
     pub const CT: u32 = 16;
     pub const T: u32 = 32;
+    pub const DUCKING: u32 = 64;
 }
 
 #[derive(Serialize, Clone)]

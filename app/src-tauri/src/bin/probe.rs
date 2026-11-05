@@ -63,6 +63,18 @@ fn main() {
         for r in 0..i.rounds.len() {
             std::fs::write(dir.join(format!("round_{r}.bin")), m.round_frames(r).unwrap()).unwrap();
         }
+        // cônes de vision, si la géométrie de la map est téléchargée
+        match cs_viewer_lib::vision::load_mesh(&i.map) {
+            Ok(mesh) => {
+                let t = Instant::now();
+                for r in 0..i.rounds.len() {
+                    let v = cs_viewer_lib::vision::round_vision(&m, &mesh, r).unwrap();
+                    std::fs::write(dir.join(format!("vision_{r}.bin")), v).unwrap();
+                }
+                println!("vision : {:.2}s pour {} rounds", t.elapsed().as_secs_f64(), i.rounds.len());
+            }
+            Err(e) => println!("vision ignorée : {e}"),
+        }
         println!("exporté dans {}", dir.display());
     }
 }

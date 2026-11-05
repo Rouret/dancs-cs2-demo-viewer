@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
 import { useViewer } from "../lib/store";
+import { loadVision, RoundVision } from "../lib/vision";
 import { Camera, draw, Layers, prepareScene } from "./render";
 
 const MIN_ZOOM = 0.6; // relatif à « carte entière »
 const LAYERS_KEY = "cs-viewer.layers";
-const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, sounds: false };
+const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, sounds: false,
+  vision: false, visionSelectedOnly: false };
 
 /** Options d'affichage de la carte, mémorisées d'une session à l'autre. */
 function loadLayers(): Layers {
@@ -65,6 +67,26 @@ export function MapCanvas() {
   );
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+
+  // Cônes de vision : calculés par Rust en tâche de fond, la lecture n'attend pas.
+  const visionRef = useRef<RoundVision | null>(null);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  useEffect(() => {
+    visionRef.current = null;
+    if (!layers.vision) return;
+    let live = true;
+    loadVision(info, round)
+      .then((v) => {
+        if (!live) return;
+        visionRef.current = v;
+        setVisionError(null);
+        if (round + 1 < info.rounds.length) void loadVision(info, round + 1).catch(() => {});
+      })
+      .catch((e) => live && setVisionError(String(e)));
+    return () => {
+      live = false;
+    };
+  }, [info, round, layers.vision]);
 
   const fitView = () => {
     const { w, h } = size.current;
@@ -128,6 +150,7 @@ export function MapCanvas() {
           info: s.info!,
           frames: s.frames,
           scene: sc,
+          vision: visionRef.current,
           tick: s.tick,
           selected: s.selected,
           hovered: hovered.current,
@@ -226,6 +249,7 @@ export function MapCanvas() {
       else if (e.key.toLowerCase() === "n") setLayers((l) => ({ ...l, names: !l.names }));
       else if (e.key.toLowerCase() === "w") setLayers((l) => ({ ...l, weapons: !l.weapons }));
       else if (e.key.toLowerCase() === "s") setLayers((l) => ({ ...l, sounds: !l.sounds }));
+      else if (e.key.toLowerCase() === "v") setLayers((l) => ({ ...l, vision: !l.vision }));
       else if (e.key.toLowerCase() === "f" && useViewer.getState().selected !== null) setFollow((f) => !f);
     };
     window.addEventListener("keydown", onKey);
@@ -281,6 +305,26 @@ export function MapCanvas() {
         >
           Sons
         </button>
+        <button
+          className={layers.vision ? "on" : ""}
+          onClick={() => toggle("vision")}
+          title={
+            visionError && layers.vision
+              ? visionError
+              : "Vision (V) : ce que voit chaque joueur, coupé par les murs et les smokes.\nPitch, portes et pénétration ignorés."
+          }
+        >
+          Vision{visionError && layers.vision ? " ⚠" : ""}
+        </button>
+        {layers.vision && (
+          <button
+            className={layers.visionSelectedOnly ? "on" : ""}
+            onClick={() => toggle("visionSelectedOnly")}
+            title="Vision : n'afficher que le cône du joueur sélectionné"
+          >
+            Solo
+          </button>
+        )}
         {selected !== null && (
           <button className={follow ? "on" : ""} onClick={() => setFollow((f) => !f)} title="Suivre (F)">
             Suivre {info.players[selected].name}
