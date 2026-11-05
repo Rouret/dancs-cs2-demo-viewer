@@ -124,7 +124,8 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
                         if fl & flags::ALIVE == 0 || p[4] <= 0.0 {
                             continue;
                         }
-                        let eye = p[2] + if fl & flags::DUCKING != 0 { EYE_DUCKING } else { EYE_STANDING };
+                        let feet = p[2];
+                        let eye = feet + if fl & flags::DUCKING != 0 { EYE_DUCKING } else { EYE_STANDING };
                         // smokes qui bloquent ce joueur : à sa hauteur, et pas cassées par son propre spam
                         let blocking: Vec<&SmokeState> = active
                             .iter()
@@ -133,8 +134,7 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
                         for (i, d) in frame_out[slot * RAYS..][..RAYS].iter_mut().enumerate() {
                             let a = (p[3] - FOV / 2.0 + FOV * i as f32 / (RAYS - 1) as f32).to_radians();
                             let (dx, dy) = (a.cos(), a.sin());
-                            let ray = Ray::new(Vector::new(p[0], p[1], eye), Vector::new(dx, dy, 0.0));
-                            let mut t = mesh.cast_local_ray(&ray, RANGE, false).unwrap_or(RANGE);
+                            let mut t = reach(mesh, p[0], p[1], feet, eye, dx, dy);
                             for s in &blocking {
                                 if let Some(h) = s.block(p[0], p[1], dx, dy) {
                                     t = t.min(h);
@@ -152,6 +152,36 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
     out.extend_from_slice(&[first as f32, count as f32, VISION_STEP as f32, RAYS as f32, FOV]);
     out.extend_from_slice(&dist);
     Some(out.iter().flat_map(|v| v.to_le_bytes()).collect())
+}
+
+/// Inclinaisons (degrés) essayées au-dessus d'une marche ou d'un escalier qui monte.
+const UP_PITCHES: [f32; 3] = [3.0, 6.0, 10.0];
+
+/// Portée horizontale d'un rayon. Le rayon horizontal à hauteur des yeux bute sur le haut d'un
+/// escalier qui monte, alors que le joueur voit par-dessus : si le sol juste derrière l'obstacle est
+/// plus haut que ses pieds mais sous ses yeux (marche, escalier, rampe), on lève un peu le rayon,
+/// jusqu'à la hauteur de la tête d'un joueur debout sur ce sol plus haut.
+fn reach(mesh: &TriMesh, x: f32, y: f32, feet: f32, eye: f32, dx: f32, dy: f32) -> f32 {
+    let flat = Ray::new(Vector::new(x, y, eye), Vector::new(dx, dy, 0.0));
+    let Some(t) = mesh.cast_local_ray(&flat, RANGE, false) else { return RANGE };
+    // sol juste derrière l'obstacle
+    let probe = Ray::new(Vector::new(x + dx * (t + 16.0), y + dy * (t + 16.0), eye + 40.0), Vector::new(0.0, 0.0, -1.0));
+    let Some(down) = mesh.cast_local_ray(&probe, 200.0, false) else { return t };
+    let floor = eye + 40.0 - down;
+    if floor < feet + 16.0 || floor >= eye {
+        return t;
+    }
+    // tête d'un joueur debout sur ce sol, par rapport à nos yeux
+    let head = floor + EYE_STANDING - eye;
+    let mut best = t;
+    for p in UP_PITCHES {
+        let (c, s) = (p.to_radians().cos(), p.to_radians().sin());
+        let ray = Ray::new(Vector::new(x, y, eye), Vector::new(dx * c, dy * c, s));
+        let cap = head / p.to_radians().tan();
+        let hit = mesh.cast_local_ray(&ray, RANGE, false).map_or(RANGE, |h| h * c);
+        best = best.max(hit.min(cap));
+    }
+    best.min(RANGE)
 }
 
 // ---------- smokes cassées ----------

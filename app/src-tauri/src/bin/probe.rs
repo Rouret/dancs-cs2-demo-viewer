@@ -78,6 +78,27 @@ fn main() {
         println!("exporté dans {}", dir.display());
     }
 
+    // --ray <joueur> <tick> : rayon horizontal brut contre cône calculé (escaliers, marches)
+    if let Some(k) = args.iter().position(|a| a == "--ray") {
+        use parry3d::math::Vector;
+        use parry3d::query::{Ray, RayCast};
+        let mesh = cs_viewer_lib::vision::load_mesh(&i.map).unwrap();
+        let slot: usize = args[k + 1].parse().unwrap();
+        let tick: i32 = args[k + 2].parse().unwrap();
+        let f = &m.frames[(tick / FRAME_STEP) as usize * i.players.len() * PLAYER_FIELDS + slot * PLAYER_FIELDS..];
+        println!("{} ({:.0},{:.0},{:.0}) yaw {:.0}", i.players[slot].name, f[0], f[1], f[2], f[3]);
+        let v = cs_viewer_lib::vision::round_vision(&m, &mesh, i.rounds.iter().position(|r| tick <= r.official_end_tick).unwrap()).unwrap();
+        let v: Vec<f32> = v.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+        let fi = ((tick - v[0] as i32) / v[2] as i32) as usize;
+        let rays = &v[5 + (fi * i.players.len() + slot) * 64..][..64];
+        for a in [-40.0f32, -20.0, 0.0, 20.0, 40.0] {
+            let y = (f[3] + a).to_radians();
+            let ray = Ray::new(Vector::new(f[0], f[1], f[2] + 64.0), Vector::new(y.cos(), y.sin(), 0.0));
+            let flat = mesh.cast_local_ray(&ray, 2500.0, false).unwrap_or(2500.0);
+            println!("  {a:>4}° : horizontal {flat:>4.0} | cône {:>4.0}", rays[((a + 45.0) / 90.0 * 63.0).round() as usize]);
+        }
+    }
+
     // --check-smokes : sur les kills « à travers la smoke », le cône du tueur atteint-il la victime,
     // avec smokes toujours pleines puis avec le modèle de smokes cassées ?
     if args.iter().any(|a| a == "--check-smokes") {
