@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=block" rel="stylesheet">
+<style>
+  /* DA « riso » : affiche imprimée en risographie, deux encres (jaune + noir) qui se chevauchent,
+     trame de points, léger décalage de calage, grain du papier */
+  :root { --y: {{ us.color }}; --k: #1a1a1a; --paper: #f2ede1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: "Space Mono", monospace; color: var(--k); background: var(--paper); position: relative; }
+  .grain { position: absolute; inset: 0; z-index: 50; pointer-events: none; mix-blend-mode: multiply; opacity: .55;
+           background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .ink-y { color: var(--y); mix-blend-mode: multiply; }
+  .dots { position: absolute; background-image: radial-gradient(var(--y) 38%, transparent 40%); background-size: 14px 14px; mix-blend-mode: multiply; }
+  {% set h = cards[0] %}
+
+  .sun { position: absolute; width: 760px; height: 760px; border-radius: 50%; left: 520px; top: -190px; background: var(--y); mix-blend-mode: multiply; }
+  .dots.a { left: -40px; top: 520px; width: 620px; height: 420px; transform: rotate(-8deg);
+            -webkit-mask-image: linear-gradient(115deg, #000 20%, transparent 75%); }
+
+  .name { position: absolute; left: 36px; top: 250px; font-family: Anton; font-size: 360px; line-height: .8; text-transform: uppercase; letter-spacing: -.01em; white-space: nowrap; }
+  .name.k { color: var(--k); mix-blend-mode: multiply; }
+  .name.y { color: var(--y); mix-blend-mode: multiply; transform: translate(9px, -6px); }
+
+  .top { position: absolute; left: 48px; right: 48px; top: 36px; display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; z-index: 5; }
+  .hero { position: absolute; left: 48px; top: 96px; z-index: 5; }
+  .hero .t { font-family: Anton; font-size: 64px; line-height: 1; text-transform: uppercase; }
+  .hero .p { font-size: 18px; margin-top: 6px; }
+  .stamp { position: absolute; right: 60px; top: 330px; z-index: 6; border: 5px solid var(--k); padding: 10px 22px 14px; transform: rotate(6deg);
+           background: var(--paper); text-align: center; box-shadow: 8px 8px 0 var(--y); }
+  .stamp .n { font-family: Anton; font-size: 150px; line-height: .9; }
+  .stamp .u { font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .1em; }
+
+  .row { position: absolute; left: 48px; right: 48px; bottom: 44px; display: grid; grid-template-columns: repeat(3, 1fr) 300px; gap: 22px; z-index: 5; }
+  .cell { border-top: 4px solid var(--k); padding-top: 12px; position: relative; }
+  .cell .t { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .cell .v { font-family: Anton; font-size: 64px; line-height: 1; margin-top: 4px; }
+  .cell .v small { font-family: "Space Mono"; font-size: 15px; font-weight: 700; margin-left: 6px; text-transform: uppercase; }
+  .cell .w { font-size: 17px; font-weight: 700; }
+  .cell .w::before { content: "→ "; }
+  .score { background: var(--k); color: var(--paper); padding: 14px 20px; display: flex; flex-direction: column; justify-content: center; }
+  .score .l { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+  .score .s { font-family: Anton; font-size: 66px; line-height: 1; }
+  .score .s b { color: var(--y); font-weight: 400; }
+  .score .m { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+</style>
+</head>
+<body>
+  <div class="sun"></div>
+  <div class="dots a"></div>
+  <div class="name k">{{ h.player }}</div>
+  <div class="name y">{{ h.player }}</div>
+
+  <div class="top"><span>Les awards du match</span><span>{{ map }} / {{ date }}</span></div>
+  <div class="hero"><div class="t">{{ h.title }}</div><div class="p">{{ h.phrase }}</div></div>
+  <div class="stamp"><div class="n">{{ h.num }}</div><div class="u">{{ h.unit }}</div></div>
+
+  <div class="row">
+    {% for c in cards[1:] %}
+    <div class="cell"><div class="t">{{ c.title }}</div><div class="v">{{ c.num }}<small>{{ c.unit }}</small></div><div class="w">{{ c.player }}</div></div>
+    {% endfor %}
+    <div class="score"><span class="l">Score final</span><span class="s"><b>{{ us.score }}</b>–{{ them.score }}</span><span class="m">{{ us.name }} vs {{ them.name }}</span></div>
+  </div>
+  <div class="grain"></div>
+</body>
+</html>

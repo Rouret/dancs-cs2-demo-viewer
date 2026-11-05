@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  :root { --a: {{ us.color }}; --bg: #050506; --fg: #f2f2f0; --muted: #6a6e75; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--fg); background: var(--bg); display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 40px 64px 0; font-size: 13px; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); }
+  header .sc { color: var(--fg); font-family: "Big Shoulders Display"; font-weight: 900; font-size: 30px; letter-spacing: .06em; }
+  header .sc i { font-style: normal; color: var(--a); }
+  main { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .col { position: relative; padding: 0 48px 56px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+  .col + .col { border-left: 1px solid rgba(255,255,255,.08); }
+  .col::before { content: ""; position: absolute; inset: auto 0 0 0; height: 60%;
+                 background: linear-gradient(to top, color-mix(in srgb, var(--c) 14%, transparent), transparent); }
+  .n { position: relative; font-family: "Big Shoulders Display"; font-weight: 900; font-size: 250px; line-height: .8;
+       color: transparent; -webkit-text-stroke: 3px var(--c); letter-spacing: -.01em; white-space: nowrap; }
+  .u { position: relative; font-family: "Big Shoulders Display"; font-weight: 700; font-size: 34px; color: var(--c); text-transform: uppercase; letter-spacing: .08em; margin-top: 14px; }
+  .p { position: relative; font-family: "Big Shoulders Display"; font-weight: 900; font-size: 76px; line-height: 1; margin-top: 34px; }
+  .t { position: relative; font-size: 14px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; margin-top: 14px; }
+  .ph { position: relative; font-size: 15px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+  <header>
+    <span>{{ event }} · {{ map }} · {{ date }}</span>
+    <span class="sc">{{ us.name }} <i>{{ us.score }}</i> – {{ them.score }} {{ them.name }}</span>
+  </header>
+  <main>
+    {% for c in cards %}
+    <div class="col" style="--c: {{ c.color }}">
+      <div class="n">{{ c.num }}</div>
+      <div class="u">{{ c.unit }}</div>
+      <div class="p">{{ c.player }}</div>
+      <div class="t">{{ c.title }}</div>
+      <div class="ph">{{ c.phrase }}</div>
+    </div>
+    {% endfor %}
+  </main>
+</body>
+</html>

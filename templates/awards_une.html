@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Oswald:wght@500;700&display=block" rel="stylesheet">
+<style>
+  /* DA « la Une » : première page d'un quotidien sportif, papier journal, encre noire, surligneur jaune */
+  :root { --a: {{ us.color }}; --paper: #f1ece0; --ink: #141210; --grey: #6d675c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: "Source Serif 4", serif; color: var(--ink); padding: 30px 56px 0;
+         background:
+           url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+           radial-gradient(ellipse at 30% 20%, #f6f2e8, #e7e0cf 90%);
+         display: flex; flex-direction: column; }
+  .strap { display: flex; justify-content: space-between; font-family: Oswald; font-weight: 500; font-size: 13px; letter-spacing: .22em; text-transform: uppercase; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+  .mast { text-align: center; font-family: UnifrakturMaguntia; font-size: 104px; line-height: 1; padding: 6px 0 2px; letter-spacing: .01em; }
+  .rule2 { border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); height: 7px; }
+  .dateline { display: flex; justify-content: space-between; font-family: Oswald; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; padding: 7px 0; border-bottom: 1px solid var(--ink); }
+
+  .page { flex: 1; display: grid; grid-template-columns: 1fr 1px 400px; gap: 36px; padding: 26px 0 22px; min-height: 0; }
+  .vr { background: var(--ink); }
+  section { display: flex; flex-direction: column; }
+  section .lead { margin-top: auto; padding-bottom: 14px; }
+  {% set h = cards[0] %}
+  .kicker { font-family: Oswald; font-weight: 700; font-size: 15px; letter-spacing: .24em; text-transform: uppercase; }
+  .kicker span { background: var(--a); padding: 2px 8px; }
+  h1 { font-family: "Playfair Display"; font-weight: 900; font-size: 112px; line-height: .93; letter-spacing: -.015em; margin-top: 16px; }
+  .deck { font-style: italic; font-size: 24px; line-height: 1.3; margin-top: 18px; color: #2b2823; max-width: 900px; }
+  .lead { display: grid; grid-template-columns: auto 1fr; gap: 34px; align-items: end; margin-top: 26px; }
+  .fig { font-family: "Playfair Display"; font-weight: 900; font-size: 230px; line-height: .78; letter-spacing: -.03em; }
+  .fig small { font-size: 50px; font-style: italic; letter-spacing: 0; margin-left: 8px; }
+  .fig mark { background: linear-gradient(transparent 52%, var(--a) 52%, var(--a) 92%, transparent 92%); color: inherit; padding: 0 6px; }
+  .body { columns: 2; column-gap: 28px; column-rule: 1px solid #b9b2a3; font-size: 15px; line-height: 1.45; text-align: justify; hyphens: auto; }
+  .body::first-letter { font-family: "Playfair Display"; font-weight: 900; font-size: 56px; float: left; line-height: .8; padding: 4px 6px 0 0; }
+
+  aside h2 { font-family: Oswald; font-weight: 700; font-size: 15px; letter-spacing: .24em; text-transform: uppercase; border-bottom: 3px solid var(--ink); padding-bottom: 8px; }
+  .brief { padding: 15px 0 14px; border-bottom: 1px solid #b9b2a3; }
+  .brief .t { font-family: Oswald; font-weight: 500; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--grey); }
+  .brief .hl { font-family: "Playfair Display"; font-weight: 700; font-size: 25px; line-height: 1.08; margin-top: 4px; }
+  .brief .n { font-family: "Playfair Display"; font-weight: 900; font-style: italic; font-size: 20px; margin-top: 4px; }
+
+  .ticker { margin: 0 -56px; background: var(--ink); color: var(--paper); display: flex; align-items: center; height: 58px; font-family: Oswald; text-transform: uppercase; }
+  .ticker .lab { background: var(--a); color: var(--ink); height: 100%; display: flex; align-items: center; padding: 0 28px 0 56px; font-weight: 700; font-size: 16px; letter-spacing: .22em; }
+  .ticker .sc { padding: 0 28px; font-weight: 700; font-size: 28px; letter-spacing: .08em; }
+  .ticker .sc b { color: var(--a); }
+  .ticker .rest { font-size: 14px; letter-spacing: .22em; opacity: .7; }
+</style>
+</head>
+<body>
+  <div class="strap"><span>{{ event }}</span><span>Édition spéciale · {{ map }}</span><span>Prix : 1 eco round</span></div>
+  <div class="mast">Le Vitaliste</div>
+  <div class="rule2"></div>
+  <div class="dateline"><span>{{ date }}</span><span>{{ us.name }} {{ us.score }} – {{ them.score }} {{ them.name }}</span><span>{{ rounds }} rounds joués</span></div>
+  <div class="page">
+    <section>
+      <div class="kicker"><span>{{ h.title }}</span></div>
+      <h1>{{ h.headline }}</h1>
+      <div class="deck">{{ h.phrase }} : personne n'a fait mieux sur {{ map }}. Récit d'un match où {{ h.player }} a marqué les esprits.</div>
+      <div class="lead">
+        <div class="fig"><mark>{{ h.num }}</mark><small>{{ h.unit }}</small></div>
+        <div class="body">Sur {{ rounds }} rounds face à {{ them.name }}, la statistique ne laisse aucune place au doute. {{ h.player }} termine en tête du classement « {{ h.title|lower }} » avec {{ h.num }} {{ h.unit }}, loin devant le reste du serveur. Une performance qui en dit long sur son style de jeu et sur l'état d'esprit de {{ us.name }}, {{ 'vainqueur' if won else 'battu' }} {{ us.score }} à {{ them.score }}.</div>
+      </div>
+    </section>
+    <div class="vr"></div>
+    <aside>
+      <h2>Les brèves</h2>
+      {% for c in cards[1:] %}
+      <div class="brief">
+        <div class="t">{{ c.title }}</div>
+        <div class="hl">{{ c.headline }}</div>
+        <div class="n">{{ c.num }} {{ c.unit }}</div>
+      </div>
+      {% endfor %}
+    </aside>
+  </div>
+  <div class="ticker"><span class="lab">Score final</span><span class="sc">{{ us.name }} <b>{{ us.score }}</b> – {{ them.score }} {{ them.name }}</span><span class="rest">{{ map }} · {{ event }}</span></div>
+</body>
+</html>

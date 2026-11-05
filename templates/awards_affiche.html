@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;800&display=block" rel="stylesheet">
+<style>
+  :root { --a: {{ us.color }}; --ink: #0b0b0b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: Archivo, sans-serif; color: var(--ink); background: var(--a);
+         padding: 52px 64px; display: grid; grid-template-columns: 520px 1fr; gap: 64px; }
+  .left { display: flex; flex-direction: column; }
+  .tag { font-weight: 800; font-size: 15px; letter-spacing: .24em; text-transform: uppercase; }
+  h1 { font-family: "Archivo Black"; font-size: 112px; line-height: .86; letter-spacing: -.04em; text-transform: uppercase; margin-top: 26px; }
+  .score { margin-top: auto; font-family: "Archivo Black"; font-size: 168px; line-height: .8; letter-spacing: -.05em; white-space: nowrap; }
+  .score .them { -webkit-text-stroke: 4px var(--ink); color: transparent; }
+  .vs { font-weight: 800; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; margin-top: 20px; display: flex; justify-content: space-between; border-top: 4px solid var(--ink); padding-top: 14px; }
+
+  ol { list-style: none; display: flex; flex-direction: column; border-top: 4px solid var(--ink); }
+  li { flex: 1; display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 22px; border-bottom: 2px solid var(--ink); }
+  li .i { font-weight: 800; font-size: 18px; }
+  li .t { font-weight: 800; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; opacity: .7; }
+  li .p { font-family: "Archivo Black"; font-size: 46px; line-height: 1; letter-spacing: -.02em; margin-top: 4px; }
+  li.opp .p { -webkit-text-stroke: 2px var(--ink); color: transparent; }
+  li .v { font-family: "Archivo Black"; font-size: 58px; letter-spacing: -.03em; text-align: right; line-height: 1; }
+  li .v small { font-family: Archivo; font-weight: 800; font-size: 20px; letter-spacing: 0; margin-left: 6px; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="tag">{{ event }} · {{ map }}</div>
+    <h1>Les<br>awards</h1>
+    <div class="score">{{ us.score }}<span class="them">–{{ them.score }}</span></div>
+    <div class="vs"><span>{{ us.name }} vs {{ them.name }}</span><span>{{ date }}</span></div>
+  </div>
+  <ol>
+    {% for c in cards %}
+    <li class="{{ '' if c.ours else 'opp' }}">
+      <div class="i">{{ '%02d' % loop.index }}</div>
+      <div><div class="t">{{ c.title }}</div><div class="p">{{ c.player }}</div></div>
+      <div class="v">{{ c.num }}<small>{{ c.unit }}</small></div>
+    </li>
+    {% endfor %}
+  </ol>
+</body>
+</html>

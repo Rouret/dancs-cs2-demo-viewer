@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  /* DA « la ruche », version complète : toutes les stats de la version d'origine, en nid d'abeille
+     qui se lit de gauche à droite (rangées de 5, 4, 5). Le titre et le score sont des alvéoles. */
+  :root { --y: {{ us.color }}; --o: {{ them.color }}; --bg: #0b0a08; --fg: #f5f1e6; --muted: #8a8476; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--fg); position: relative;
+         background:
+           radial-gradient(900px 520px at 50% 48%, color-mix(in srgb, var(--y) 13%, transparent), transparent 70%),
+           url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'><path d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 97' fill='none' stroke='%23ffffff' stroke-opacity='.035' stroke-width='1.2'/></svg>"),
+           var(--bg); }
+  .stripes { position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+             background: repeating-linear-gradient(-45deg, var(--y) 0 22px, var(--bg) 22px 44px); }
+
+  .comb { position: absolute; --w: 278px; --h: calc(var(--w) * 1.1547);
+          left: calc(({{ W }}px - var(--w) * 5) / 2); top: 30px; }
+  .hex { position: absolute; width: var(--w); height: var(--h); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+         background: var(--y); display: flex; align-items: center; justify-content: center; transform: scale(.955); }
+  .hex .in { position: absolute; inset: 4px; clip-path: inherit; background: #15130f; }
+  .hex .c { position: relative; text-align: center; padding: 0 34px; width: 100%; }
+
+  .ours { color: #120f08; }
+  .ours .in { display: none; }
+  .opp .n { color: var(--o); }
+  .t { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.25; }
+  .n { font-family: Unbounded; font-weight: 900; font-size: 46px; line-height: 1; margin-top: 9px; letter-spacing: -.03em; white-space: nowrap; }
+  .n small { font-family: Inter; font-size: 13px; font-weight: 700; letter-spacing: 0; margin-left: 4px; }
+  .p { font-family: Unbounded; font-weight: 700; font-size: 20px; margin-top: 8px; }
+  .note { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-top: 6px;
+          border: 1.5px solid currentColor; border-radius: 99px; padding: 1px 8px; }
+  .r { font-size: 11.5px; font-weight: 500; margin-top: 8px; opacity: .72; white-space: nowrap; }
+  .r b { font-weight: 700; }
+
+  .title .in { background: #0b0a08; }
+  .title { background: rgba(255,255,255,.14); }
+  .title .tag { font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); line-height: 1.5; }
+  .title h1 { font-family: Unbounded; font-weight: 900; font-size: 31px; line-height: .95; letter-spacing: -.03em; text-transform: uppercase; margin: 10px 0; }
+  .title h1 span { color: var(--y); }
+
+  .score { background: var(--fg); color: #120f08; }
+  .score .in { display: none; }
+  .score .n { font-size: 62px; }
+  .score .vs { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin-top: 8px; }
+
+  .empty { background: rgba(255,255,255,.06); }
+  .empty .in { background: var(--bg); }
+</style>
+</head>
+<body>
+  {# rangées de 5, 4 (décalée d'une demi-alvéole), 5 : le titre en premier, le score en dernier #}
+  {% set slots = [] %}
+  {% for r, n in [(0, 5), (1, 4), (2, 5)] %}{% for c in range(n) %}{% set _ = slots.append((c + (0.5 if r == 1 else 0), r * 0.75)) %}{% endfor %}{% endfor %}
+  {% set n_cards = [cards|length, 12]|min %}
+  <div class="comb">
+    {% for x, y in slots %}
+    {% set i = loop.index0 %}
+    {% set style = "left: calc(var(--w) * %s); top: calc(var(--h) * %s)"|format(x, y) %}
+    {% if i == 0 %}
+    <div class="hex title" style="{{ style }}"><div class="in"></div><div class="c">
+      <div class="tag">ESL Pro League – {{ map }}</div>
+      <h1>Les awards <span>de la ruche</span></h1>
+      <div class="tag">{{ date }}</div>
+    </div></div>
+    {% elif i == slots|length - 1 %}
+    <div class="hex score" style="{{ style }}"><div class="in"></div><div class="c">
+      <div class="t">Score final</div>
+      <div class="n">{{ us.score }}–{{ them.score }}</div>
+      <div class="vs">{{ us.name }} vs {{ them.name }}</div>
+    </div></div>
+    {% elif i <= n_cards %}
+    {% set c = cards[i - 1] %}
+    <div class="hex {{ 'ours' if c.ours else 'opp' }}" style="{{ style }}"><div class="in"></div><div class="c">
+      <div class="t">{{ c.title }}</div>
+      <div class="n">{{ c.num }}<small>{{ c.unit }}</small></div>
+      <div class="p">{{ c.player }}</div>
+      {% if c.note %}<div class="note">{{ c.note }}</div>
+      {% elif c.second %}<div class="r">{% if c.second.tie %}Ex æquo avec <b>{{ c.second.name }}</b>{% else %}2e <b>{{ c.second.name }}</b> {{ c.second.value }}{% endif %}</div>{% endif %}
+    </div></div>
+    {% else %}
+    <div class="hex empty" style="{{ style }}"><div class="in"></div></div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  <div class="stripes"></div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  :root { --a: {{ us.color }}; --bg: #07080a; --fg: #f4f4f2; --muted: #6f737a; --line: rgba(255,255,255,.1); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--fg); background: var(--bg);
+         display: grid; grid-template-columns: 1.15fr 1fr; }
+  {% set hero = cards[0] %}
+  .hero { position: relative; padding: 56px 64px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+  .kicker { font-size: 13px; font-weight: 600; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+  .kicker b { color: var(--a); font-weight: 700; }
+  .htitle { font-family: Anton; font-size: 34px; text-transform: uppercase; letter-spacing: .02em; margin-top: auto; }
+  .hphrase { color: var(--muted); font-size: 16px; margin-top: 6px; }
+  .big { font-family: Anton; line-height: .82; color: {{ hero.color }}; margin-top: 26px; display: flex; align-items: flex-end; gap: 16px; }
+  .big .n { font-size: 300px; letter-spacing: -.02em; }
+  .big .u { font-size: 56px; padding-bottom: 18px; }
+  .hplayer { font-family: Anton; font-size: 64px; text-transform: none; margin-top: 30px; line-height: 1; }
+  .hplayer::before { content: ""; display: inline-block; width: 46px; height: 6px; background: {{ hero.color }}; vertical-align: middle; margin-right: 18px; }
+
+  .side { padding: 56px 64px; display: flex; flex-direction: column; }
+  .score { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+  .score .t { font-family: Anton; font-size: 54px; line-height: 1; }
+  .score .t span { font-size: 18px; font-family: Inter; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-left: 10px; vertical-align: middle; }
+  .score .t.lose { color: #3d4046; }
+  .score .sep { color: var(--muted); font-family: Anton; font-size: 28px; }
+  .meta { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); padding: 18px 0 8px; display: flex; justify-content: space-between; }
+  ul { list-style: none; flex: 1; display: flex; flex-direction: column; }
+  li { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: 0; }
+  li .l { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  li .p { font-family: Anton; font-size: 36px; margin-top: 6px; line-height: 1; }
+  li .v { font-family: Anton; font-size: 56px; line-height: 1; text-align: right; }
+  li .v small { font-size: 22px; margin-left: 6px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="kicker"><b>Award</b> &nbsp;du match &nbsp;·&nbsp; {{ map }}</div>
+    <div class="htitle">{{ hero.title }}</div>
+    <div class="hphrase">{{ hero.phrase }}</div>
+    <div class="big"><span class="n">{{ hero.num }}</span><span class="u">{{ hero.unit }}</span></div>
+    <div class="hplayer">{{ hero.player }}</div>
+  </section>
+  <section class="side">
+    <div class="score">
+      <div class="t {{ '' if won else 'lose' }}">{{ us.score }}<span>{{ us.name }}</span></div>
+      <div class="sep">—</div>
+      <div class="t {{ 'lose' if won else '' }}"><span style="margin:0 10px 0 0">{{ them.name }}</span>{{ them.score }}</div>
+    </div>
+    <div class="meta"><span>{{ event }}</span><span>{{ date }}</span></div>
+    <ul>
+      {% for c in cards[1:] %}
+      <li>
+        <div><div class="l">{{ c.title }}</div><div class="p" style="color: {{ c.color }}">{{ c.player }}</div></div>
+        <div class="v">{{ c.num }}<small>{{ c.unit }}</small></div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</body>
+</html>

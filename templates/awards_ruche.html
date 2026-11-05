@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  /* DA « la ruche » : l'abeille de Vitality — alvéoles hexagonales, rayures jaune/noir, miel */
+  :root { --y: {{ us.color }}; --bg: #0b0a08; --fg: #f5f1e6; --muted: #8a8476; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: {{ W }}px; height: {{ H }}px; overflow: hidden; }
+  body { font-family: Inter, sans-serif; color: var(--fg); position: relative;
+         background:
+           radial-gradient(700px 500px at 72% 50%, color-mix(in srgb, var(--y) 16%, transparent), transparent 70%),
+           url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'><path d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 97' fill='none' stroke='%23ffffff' stroke-opacity='.035' stroke-width='1.2'/></svg>"),
+           var(--bg); }
+  .stripes { position: absolute; left: 0; right: 0; bottom: 0; height: 26px;
+             background: repeating-linear-gradient(-45deg, var(--y) 0 26px, var(--bg) 26px 52px); }
+  .left { position: absolute; left: 64px; top: 64px; bottom: 80px; width: 560px; display: flex; flex-direction: column; }
+  .tag { font-weight: 700; font-size: 14px; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: Unbounded; font-weight: 900; font-size: 104px; line-height: .92; letter-spacing: -.03em; text-transform: uppercase; margin-top: 26px; }
+  h1 span { color: var(--y); }
+  .head { margin: auto 0; padding-bottom: 40px; }
+  .meta { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .meta b { color: var(--fg); }
+
+  /* 7 alvéoles : le score au centre, 6 awards autour (hexagones « pointe en haut ») */
+  .comb { position: absolute; --w: 262px; --h: calc(var(--w) * 1.1547); left: 760px; top: 36px;
+          width: calc(var(--w) * 3); height: calc(var(--h) * 2.5); }
+  .hex { position: absolute; width: var(--w); height: var(--h); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+         background: var(--y); display: flex; align-items: center; justify-content: center; transform: scale(.955); }
+  .hex .in { position: absolute; inset: 4px; clip-path: inherit; background: #15130f; }
+  .hex.ours .in { display: none; }
+  .hex .c { position: relative; text-align: center; padding: 0 30px; }
+  .hex .t { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.25; }
+  .hex .n { font-family: Unbounded; font-weight: 900; font-size: 54px; line-height: 1; margin-top: 10px; letter-spacing: -.03em; white-space: nowrap; }
+  .hex .n small { font-family: Inter; font-size: 15px; font-weight: 700; letter-spacing: 0; margin-left: 4px; }
+  .hex .p { font-family: Unbounded; font-weight: 700; font-size: 21px; margin-top: 10px; }
+  .hex.ours { color: #120f08; }
+  .hex.opp { color: var(--fg); }
+  .hex.opp .n { color: var(--opp); }
+  .hex.mid { background: var(--fg); color: #120f08; }
+  .hex.mid .n { font-size: 74px; }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="head">
+      <div class="tag">ESL Pro League – {{ map }}</div>
+      <h1>Les<br>awards<br><span>de la<br>ruche</span></h1>
+    </div>
+    <div class="meta"><span><b>{{ us.name }}</b> vs {{ them.name }}</span><span>{{ date }}</span></div>
+  </div>
+  {% set pos = [(0.5, 0), (1.5, 0), (2, 0.75), (1.5, 1.5), (0.5, 1.5), (0, 0.75)] %}
+  <div class="comb" style="--opp: {{ them.color }}">
+    <div class="hex mid" style="left: var(--w); top: calc(var(--h) * .75)"><div class="c"><div class="t">Score final</div><div class="n">{{ us.score }}–{{ them.score }}</div><div class="t">{{ 'Victoire' if won else 'Défaite' }}</div></div></div>
+    {% for c in cards %}{% set x, y = pos[loop.index0] %}
+    <div class="hex {{ 'ours' if c.ours else 'opp' }}" style="left: calc(var(--w) * {{ x }}); top: calc(var(--h) * {{ y }})">
+      <div class="in"></div>
+      <div class="c"><div class="t">{{ c.title }}</div><div class="n">{{ c.num }}<small>{{ c.unit }}</small></div><div class="p">{{ c.player }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="stripes"></div>
+</body>
+</html>
