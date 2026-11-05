@@ -1,0 +1,418 @@
+import { RoundFrames } from "../lib/frames";
+import { MapCalibration, RADAR_SIZE } from "../lib/maps";
+import { BombEvent, FLAG, Kill, MatchInfo, Nade, NadeKind } from "../lib/types";
+
+export const COLORS = {
+  ct: "#5aa9ff",
+  t: "#f2a93b",
+  ctDim: "rgba(90,169,255,0.55)",
+  tDim: "rgba(242,169,59,0.55)",
+  outline: "#0b0f14",
+  text: "#f4f6f8",
+  bomb: "#ff4d4d",
+  nade: {
+    smoke: "#d5dbe3",
+    flash: "#ffffff",
+    he: "#ff6161",
+    molotov: "#ff8a2a",
+    decoy: "#b48cff",
+  } as Record<NadeKind, string>,
+};
+
+/** Rayons d'effet en unités du jeu. */
+const SMOKE_RADIUS = 144;
+const FIRE_RADIUS = 120;
+
+export interface Camera {
+  /** Pixels écran par pixel radar. */
+  scale: number;
+  /** Point du radar (en pixels radar) au centre de l'écran. */
+  cx: number;
+  cy: number;
+}
+
+export interface Layers {
+  names: boolean;
+  trails: boolean;
+  deaths: boolean;
+}
+
+/** Données d'un round préparées une fois (et non à chaque image). */
+export interface RoundScene {
+  kills: (Kill & { vx: number; vy: number; ax: number; ay: number; aSide: number; vSide: number })[];
+  nades: Nade[];
+  bomb: BombEvent[];
+  c4Item: number;
+}
+
+export function prepareScene(info: MatchInfo, round: number, frames: RoundFrames): RoundScene {
+  const tmp = new Float32Array(6);
+  const kills = info.kills
+    .filter((k) => k.round === round)
+    .map((k) => {
+      let vx = NaN, vy = NaN, ax = NaN, ay = NaN, aSide = 0, vSide = 0;
+      // Position juste avant la mort (au tick du kill le joueur est déjà marqué mort).
+      if (k.victim !== null && frames.position(k.victim, k.tick - 2, tmp)) {
+        vx = tmp[0]; vy = tmp[1]; vSide = tmp[4];
+      }
+      if (k.attacker !== null && frames.position(k.attacker, k.tick, tmp)) {
+        ax = tmp[0]; ay = tmp[1]; aSide = tmp[4];
+      }
+      return { ...k, vx, vy, ax, ay, aSide, vSide };
+    });
+  const r = info.rounds[round];
+  return {
+    kills,
+    nades: info.nades.filter((n) => n.round === round),
+    bomb: info.bomb.filter((b) => b.tick >= r.startTick && b.tick <= r.officialEndTick),
+    c4Item: info.items.indexOf("C4 Explosive"),
+  };
+}
+
+export interface DrawArgs {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  dpr: number;
+  cam: Camera;
+  fitScale: number;
+  cal: MapCalibration;
+  radar: HTMLImageElement | null;
+  info: MatchInfo;
+  frames: RoundFrames;
+  scene: RoundScene;
+  tick: number;
+  selected: number | null;
+  hovered: number | null;
+  layers: Layers;
+  /** Positions écran des joueurs dessinés (pour le clic). */
+  hits: { slot: number; x: number; y: number; r: number }[];
+}
+
+const sideColor = (flags: number, dim = false) =>
+  flags & FLAG.CT ? (dim ? COLORS.ctDim : COLORS.ct) : flags & FLAG.T ? (dim ? COLORS.tDim : COLORS.t) : "#9aa4b1";
+
+export function draw(a: DrawArgs) {
+  const { ctx, width: w, height: h, dpr, cam, cal, tick, info, frames, scene } = a;
+  const tr = a.info.tickrate;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  // Jeu -> écran
+  const k = cam.scale / cal.scale; // pixels écran par unité du jeu
+  const ox = w / 2 - cam.cx * cam.scale + (-cal.posX / cal.scale) * cam.scale;
+  const oy = h / 2 - cam.cy * cam.scale + (cal.posY / cal.scale) * cam.scale;
+  const sx = (x: number) => ox + x * k;
+  const sy = (y: number) => oy - y * k;
+
+  // --- radar
+  const rx = w / 2 - cam.cx * cam.scale;
+  const ry = h / 2 - cam.cy * cam.scale;
+  if (a.radar && a.radar.complete && a.radar.naturalWidth > 0) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(a.radar, rx, ry, RADAR_SIZE * cam.scale, RADAR_SIZE * cam.scale);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.strokeStyle = "#2a323d";
+    ctx.strokeRect(rx, ry, RADAR_SIZE * cam.scale, RADAR_SIZE * cam.scale);
+  }
+
+  const zoomRel = cam.scale / a.fitScale;
+  const pr = Math.min(15, 6.5 * Math.sqrt(Math.max(0.6, zoomRel))); // rayon joueur (px écran)
+
+  // --- molotovs
+  for (const n of scene.nades) {
+    if (n.kind !== "molotov" || n.detonateTick === null) continue;
+    const end = n.endTick ?? n.detonateTick + 7 * tr;
+    if (tick < n.detonateTick || tick > end) continue;
+    const fade = Math.min(1, (tick - n.detonateTick) / 16, (end - tick) / 32);
+    const r = FIRE_RADIUS * k;
+    const g = ctx.createRadialGradient(sx(n.x), sy(n.y), r * 0.15, sx(n.x), sy(n.y), r);
+    g.addColorStop(0, `rgba(255,120,30,${0.55 * fade})`);
+    g.addColorStop(1, `rgba(255,60,20,${0.18 * fade})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(sx(n.x), sy(n.y), r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255,110,40,${0.8 * fade})`;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    timerLabel(ctx, sx(n.x), sy(n.y), (end - tick) / tr, r, fade);
+  }
+
+  // --- smokes
+  for (const n of scene.nades) {
+    if (n.kind !== "smoke" || n.detonateTick === null) continue;
+    const end = n.endTick ?? n.detonateTick + 18 * tr;
+    if (tick < n.detonateTick || tick > end) continue;
+    const grow = Math.min(1, (tick - n.detonateTick) / 40);
+    const fade = Math.min(1, (end - tick) / 64);
+    const r = SMOKE_RADIUS * k * (0.55 + 0.45 * grow);
+    ctx.fillStyle = `rgba(200,207,216,${0.62 * fade})`;
+    ctx.beginPath();
+    ctx.arc(sx(n.x), sy(n.y), r, 0, Math.PI * 2);
+    ctx.fill();
+    const thrower = n.thrower !== null ? throwerFlags(frames, n.thrower, n.detonateTick) : 0;
+    ctx.strokeStyle = sideColor(thrower);
+    ctx.globalAlpha = 0.85 * fade;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    timerLabel(ctx, sx(n.x), sy(n.y), (end - tick) / tr, r, fade, "#1b2129");
+  }
+
+  // --- morts
+  if (a.layers.deaths) {
+    for (const kl of scene.kills) {
+      if (tick < kl.tick || Number.isNaN(kl.vx)) continue;
+      const x = sx(kl.vx), y = sy(kl.vy);
+      const s = pr * 0.62;
+      ctx.strokeStyle = sideColor(kl.vSide, true);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - s, y - s);
+      ctx.lineTo(x + s, y + s);
+      ctx.moveTo(x + s, y - s);
+      ctx.lineTo(x - s, y + s);
+      ctx.stroke();
+    }
+  }
+
+  // --- lignes de kill récentes (1,5 s)
+  for (const kl of scene.kills) {
+    const age = tick - kl.tick;
+    if (age < 0 || age > 1.5 * tr || Number.isNaN(kl.ax) || Number.isNaN(kl.vx)) continue;
+    const alpha = 1 - age / (1.5 * tr);
+    ctx.strokeStyle = sideColor(kl.aSide);
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sx(kl.ax), sy(kl.ay));
+    ctx.lineTo(sx(kl.vx), sy(kl.vy));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+
+  // --- grenades en vol (+ trajectoire)
+  for (const n of scene.nades) {
+    const p = n.path;
+    if (p.length < 4) continue;
+    const t0 = p[0], t1 = p[p.length - 4];
+    if (tick < t0 || tick > t1) continue;
+    const color = COLORS.nade[n.kind];
+    // index du dernier point passé
+    let i = 0;
+    while (i + 4 < p.length && p[i + 4] <= tick) i += 4;
+    let hx = p[i + 1], hy = p[i + 2];
+    if (i + 4 < p.length) {
+      const f = (tick - p[i]) / Math.max(1, p[i + 4] - p[i]);
+      hx += (p[i + 5] - hx) * f;
+      hy += (p[i + 6] - hy) * f;
+    }
+    if (a.layers.trails) {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(sx(p[1]), sy(p[2]));
+      for (let j = 4; j <= i; j += 4) ctx.lineTo(sx(p[j + 1]), sy(p[j + 2]));
+      ctx.lineTo(sx(hx), sy(hy));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = color;
+    ctx.strokeStyle = COLORS.outline;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(sx(hx), sy(hy), Math.max(3, pr * 0.42), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // --- explosions flash / HE (onde de 0,4 s)
+  for (const n of scene.nades) {
+    if ((n.kind !== "flash" && n.kind !== "he") || n.detonateTick === null) continue;
+    const age = tick - n.detonateTick;
+    if (age < 0 || age > 26) continue;
+    const f = age / 26;
+    const r = (n.kind === "he" ? 220 : 160) * k * (0.25 + 0.75 * f);
+    ctx.strokeStyle = COLORS.nade[n.kind];
+    ctx.globalAlpha = 1 - f;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(sx(n.x), sy(n.y), r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = n.kind === "he" ? "rgba(255,97,97,0.25)" : "rgba(255,255,255,0.35)";
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // --- bombe posée
+  const plant = scene.bomb.find((b) => b.kind === "plant" && b.tick <= tick);
+  if (plant) {
+    const after = scene.bomb.find((b) => (b.kind === "defuse" || b.kind === "explode") && b.tick >= plant.tick);
+    const x = sx(plant.x), y = sy(plant.y);
+    if (after && tick >= after.tick) {
+      const age = tick - after.tick;
+      if (after.kind === "explode" && age < 1.2 * tr) {
+        const f = age / (1.2 * tr);
+        ctx.fillStyle = `rgba(255,77,77,${0.45 * (1 - f)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 500 * k * (0.3 + 0.7 * f), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      bombIcon(ctx, x, y, pr, after.kind === "defuse" ? COLORS.ct : "#7a2a2a", 1);
+    } else {
+      const remaining = 40 - (tick - plant.tick) / tr;
+      const pulse = 0.5 + 0.5 * Math.sin((tick / tr) * Math.PI * (remaining < 10 ? 6 : 2));
+      ctx.strokeStyle = COLORS.bomb;
+      ctx.globalAlpha = 0.35 + 0.5 * pulse;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, pr * 1.9 + pulse * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      bombIcon(ctx, x, y, pr, COLORS.bomb, 1);
+      label(ctx, `${Math.max(0, remaining).toFixed(1)} s`, x, y + pr * 1.9 + 12, COLORS.bomb, 11);
+    }
+  }
+
+  // --- joueurs
+  a.hits.length = 0;
+  const tmp = new Float32Array(6);
+  const n = info.players.length;
+  const order: number[] = [];
+  for (let s = 0; s < n; s++) if (s !== a.selected) order.push(s);
+  if (a.selected !== null) order.push(a.selected); // le joueur sélectionné par-dessus
+  for (const s of order) {
+    if (!frames.position(s, tick, tmp)) continue;
+    const fl = tmp[4];
+    if (!(fl & FLAG.ALIVE) || tmp[5] <= 0) continue;
+    const x = sx(tmp[0]), y = sy(tmp[1]);
+    const lower = cal.lowerZ !== undefined && tmp[2] < cal.lowerZ;
+    const isSel = s === a.selected;
+    const isHov = s === a.hovered;
+    const r = isSel ? pr * 1.2 : pr;
+    const color = sideColor(fl);
+    ctx.globalAlpha = lower ? 0.5 : 1;
+
+    // direction du regard
+    const yaw = (tmp[3] * Math.PI) / 180;
+    const dx = Math.cos(yaw), dy = -Math.sin(yaw);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + dx * (r + 7), y + dy * (r + 7));
+    ctx.lineTo(x + -dy * r * 0.75 + dx * r * 0.4, y + dx * r * 0.75 + dy * r * 0.4);
+    ctx.lineTo(x + dy * r * 0.75 + dx * r * 0.4, y - dx * r * 0.75 + dy * r * 0.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // corps
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = isSel ? 2.5 : isHov ? 2 : 1.5;
+    ctx.strokeStyle = isSel || isHov ? "#ffffff" : COLORS.outline;
+    ctx.stroke();
+
+    // vie : arc sombre sur la part perdue
+    const hp = tmp[5];
+    if (hp < 100) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, r - 1, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (100 - hp)) / 100);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(10,12,16,0.55)";
+      ctx.fill();
+    }
+
+    if (fl & FLAG.DEFUSING) {
+      const pulse = 0.5 + 0.5 * Math.sin(tick / 6);
+      ctx.strokeStyle = COLORS.ct;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r + 4 + pulse * 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (scene.c4Item > 0 && frames.hasItem(s, tick, scene.c4Item)) {
+      bombIcon(ctx, x + r * 0.9, y - r * 0.9, pr * 0.55, COLORS.bomb, 1);
+    }
+
+    if (a.layers.names || isSel || isHov) {
+      label(ctx, info.players[s].name, x, y + r + 12, COLORS.text, isSel ? 12 : 11, isSel);
+      if (zoomRel > 2.2 || isSel) {
+        const st = frames.state(s, tick);
+        label(ctx, `${st.weapon}  ${st.hp} HP`, x, y + r + 25, "rgba(244,246,248,0.75)", 10);
+      }
+    }
+    ctx.globalAlpha = 1;
+    a.hits.push({ slot: s, x, y, r: r + 4 });
+  }
+}
+
+function throwerFlags(frames: RoundFrames, slot: number, tick: number): number {
+  const t = new Float32Array(6);
+  return frames.position(slot, tick, t) ? t[4] : 0;
+}
+
+function label(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+  size = 11,
+  bold = false,
+) {
+  ctx.font = `${bold ? 700 : 600} ${size}px Inter, "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(8,10,14,0.9)";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function timerLabel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  seconds: number,
+  radius: number,
+  alpha: number,
+  color = "#fff",
+) {
+  if (radius < 18 || seconds <= 0) return;
+  ctx.globalAlpha = alpha;
+  ctx.font = `700 ${Math.min(14, radius / 2.4)}px Inter, "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(Math.ceil(seconds).toString(), x, y);
+  ctx.globalAlpha = 1;
+}
+
+function bombIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, alpha: number) {
+  const s = Math.max(4, size);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = COLORS.outline;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x - s * 0.8, y - s * 0.55, s * 1.6, s * 1.1, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#1a0d0d";
+  ctx.fillRect(x - s * 0.45, y - s * 0.2, s * 0.9, s * 0.4);
+  ctx.globalAlpha = 1;
+}

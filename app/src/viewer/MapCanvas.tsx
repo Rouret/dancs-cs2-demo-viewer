@@ -1,0 +1,254 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
+import { useViewer } from "../lib/store";
+import { Camera, draw, Layers, prepareScene } from "./render";
+
+const MIN_ZOOM = 0.6; // relatif à « carte entière »
+const MAX_ZOOM = 14;
+
+/**
+ * Carte 2D : rendu Canvas dans sa propre boucle (aucun re-rendu React par image),
+ * zoom molette centré sur le curseur, déplacement à la souris, clic = sélection d'un joueur.
+ */
+export function MapCanvas() {
+  const info = useViewer((s) => s.info)!;
+  const frames = useViewer((s) => s.frames);
+  const round = useViewer((s) => s.round);
+  const selected = useViewer((s) => s.selected);
+
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cam = useRef<Camera>({ scale: 1, cx: RADAR_SIZE / 2, cy: RADAR_SIZE / 2 });
+  const fit = useRef(1);
+  const size = useRef({ w: 0, h: 0 });
+  const hits = useRef<{ slot: number; x: number; y: number; r: number }[]>([]);
+  const hovered = useRef<number | null>(null);
+  const [layers, setLayers] = useState<Layers>({ names: true, trails: true, deaths: true });
+  const [follow, setFollow] = useState(false);
+  const [zoomPct, setZoomPct] = useState(100);
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
+  const followRef = useRef(follow);
+  followRef.current = follow;
+
+  const cal = useMemo(() => calibration(info.map), [info.map]);
+  const radar = useMemo(() => {
+    const img = new Image();
+    img.src = radarUrl(info.map);
+    return img;
+  }, [info.map]);
+  const scene = useMemo(
+    () => (frames ? prepareScene(info, round, frames) : null),
+    [info, round, frames],
+  );
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+
+  const fitView = () => {
+    const { w, h } = size.current;
+    fit.current = Math.min(w, h) / RADAR_SIZE;
+    cam.current = { scale: fit.current, cx: RADAR_SIZE / 2, cy: RADAR_SIZE / 2 };
+    setZoomPct(100);
+  };
+
+  // Taille du canvas (netteté sur écrans haute densité)
+  useEffect(() => {
+    const wrap = wrapRef.current!;
+    const canvas = canvasRef.current!;
+    const ro = new ResizeObserver(() => {
+      const r = wrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const first = size.current.w === 0;
+      const prevFit = fit.current;
+      size.current = { w: r.width, h: r.height };
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+      canvas.style.width = `${r.width}px`;
+      canvas.style.height = `${r.height}px`;
+      if (first) fitView();
+      else {
+        // garde le même niveau de zoom relatif après un redimensionnement
+        fit.current = Math.min(r.width, r.height) / RADAR_SIZE;
+        cam.current.scale *= fit.current / prevFit;
+      }
+    });
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, []);
+
+  // Boucle de rendu
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext("2d")!;
+    let raf = 0;
+    const loop = () => {
+      const s = useViewer.getState();
+      const sc = sceneRef.current;
+      if (s.frames && sc && size.current.w > 0) {
+        if (followRef.current && s.selected !== null) {
+          const st = new Float32Array(6);
+          if (s.frames.position(s.selected, s.tick, st)) {
+            const [px, py] = toRadar(cal, st[0], st[1]);
+            // suivi amorti, pour éviter les à-coups
+            cam.current.cx += (px - cam.current.cx) * 0.2;
+            cam.current.cy += (py - cam.current.cy) * 0.2;
+          }
+        }
+        draw({
+          ctx,
+          width: size.current.w,
+          height: size.current.h,
+          dpr: window.devicePixelRatio || 1,
+          cam: cam.current,
+          fitScale: fit.current,
+          cal,
+          radar,
+          info: s.info!,
+          frames: s.frames,
+          scene: sc,
+          tick: s.tick,
+          selected: s.selected,
+          hovered: hovered.current,
+          layers: layersRef.current,
+          hits: hits.current,
+        });
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [cal, radar]);
+
+  // --- zoom / déplacement
+  const zoomAt = (factor: number, sx: number, sy: number) => {
+    const c = cam.current;
+    const { w, h } = size.current;
+    const next = Math.max(fit.current * MIN_ZOOM, Math.min(fit.current * MAX_ZOOM, c.scale * factor));
+    // le point du radar sous le curseur reste sous le curseur
+    const rx = c.cx + (sx - w / 2) / c.scale;
+    const ry = c.cy + (sy - h / 2) / c.scale;
+    c.scale = next;
+    c.cx = rx - (sx - w / 2) / next;
+    c.cy = ry - (sy - h / 2) / next;
+    setZoomPct(Math.round((next / fit.current) * 100));
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      // pavé tactile (pinch = ctrl+molette) et molette classique
+      const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      zoomAt(Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null);
+
+  const hitTest = (x: number, y: number) => {
+    let best: number | null = null;
+    let bestD = Infinity;
+    for (const h of hits.current) {
+      const d = Math.hypot(h.x - x, h.y - y);
+      if (d <= h.r && d < bestD) {
+        best = h.slot;
+        bestD = d;
+      }
+    }
+    return best;
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    (e.target as Element).setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const d = drag.current;
+    if (d) {
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 3) return;
+      if (!d.moved) setFollow(false); // déplacer la vue arrête le suivi
+      d.moved = true;
+      cam.current.cx -= dx / cam.current.scale;
+      cam.current.cy -= dy / cam.current.scale;
+      d.x = e.clientX;
+      d.y = e.clientY;
+    } else {
+      hovered.current = hitTest(e.clientX - r.left, e.clientY - r.top);
+      canvasRef.current!.style.cursor = hovered.current !== null ? "pointer" : "grab";
+    }
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d && !d.moved && e.button === 0) {
+      const r = canvasRef.current!.getBoundingClientRect();
+      const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+      if (hit !== null) useViewer.getState().select(hit);
+    }
+  };
+
+  // Raccourcis clavier propres à la carte
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      const { w, h } = size.current;
+      if (e.key === "+" || e.key === "=") zoomAt(1.25, w / 2, h / 2);
+      else if (e.key === "-") zoomAt(0.8, w / 2, h / 2);
+      else if (e.key === "0") fitView();
+      else if (e.key.toLowerCase() === "n") setLayers((l) => ({ ...l, names: !l.names }));
+      else if (e.key.toLowerCase() === "f" && useViewer.getState().selected !== null) setFollow((f) => !f);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (selected === null) setFollow(false);
+  }, [selected]);
+
+  const toggle = (k: keyof Layers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
+  const center = () => [size.current.w / 2, size.current.h / 2] as const;
+
+  return (
+    <div className="map-wrap" ref={wrapRef}>
+      <canvas
+        ref={canvasRef}
+        className="map-canvas"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={() => (hovered.current = null)}
+        onDoubleClick={fitView}
+      />
+      <div className="map-tools">
+        <button title="Zoomer (+)" onClick={() => zoomAt(1.3, ...center())}>+</button>
+        <button title="Dézoomer (-)" onClick={() => zoomAt(1 / 1.3, ...center())}>−</button>
+        <button title="Carte entière (0 ou double-clic)" onClick={fitView} className="wide">
+          {zoomPct}%
+        </button>
+      </div>
+      <div className="map-layers">
+        <button className={layers.names ? "on" : ""} onClick={() => toggle("names")} title="Noms (N)">
+          Noms
+        </button>
+        <button className={layers.trails ? "on" : ""} onClick={() => toggle("trails")}>
+          Trajectoires
+        </button>
+        <button className={layers.deaths ? "on" : ""} onClick={() => toggle("deaths")}>
+          Morts
+        </button>
+        {selected !== null && (
+          <button className={follow ? "on" : ""} onClick={() => setFollow((f) => !f)} title="Suivre (F)">
+            Suivre {info.players[selected].name}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

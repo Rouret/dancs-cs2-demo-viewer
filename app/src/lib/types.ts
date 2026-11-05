@@ -1,0 +1,115 @@
+// Miroir des structures Rust (src-tauri/src/model.rs).
+
+export interface Player {
+  steamid: string;
+  name: string;
+}
+
+export interface Round {
+  num: number;
+  startTick: number;
+  freezeEndTick: number;
+  endTick: number;
+  officialEndTick: number;
+  winner: "CT" | "T" | string;
+  reason: string;
+  ctTeam: string;
+  tTeam: string;
+  scoreCt: number;
+  scoreT: number;
+}
+
+export interface Kill {
+  tick: number;
+  round: number;
+  attacker: number | null;
+  victim: number | null;
+  assister: number | null;
+  weapon: string;
+  headshot: boolean;
+  wallbang: boolean;
+  throughSmoke: boolean;
+  noscope: boolean;
+  attackerBlind: boolean;
+  flashAssist: boolean;
+}
+
+export interface Damage {
+  tick: number;
+  attacker: number | null;
+  victim: number | null;
+  dmg: number;
+  weapon: string;
+}
+
+export type NadeKind = "smoke" | "flash" | "he" | "molotov" | "decoy";
+
+export interface Nade {
+  kind: NadeKind;
+  thrower: number | null;
+  round: number;
+  throwTick: number;
+  detonateTick: number | null;
+  endTick: number | null;
+  x: number;
+  y: number;
+  z: number;
+  /** [tick, x, y, z] aplati */
+  path: number[];
+}
+
+export interface BombEvent {
+  kind: "plant" | "defuse" | "explode" | "plant_begin" | "defuse_begin";
+  tick: number;
+  player: number | null;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface MatchInfo {
+  id: string;
+  fileName: string;
+  map: string;
+  tickrate: number;
+  frameStep: number;
+  playerFields: number;
+  invSlots: number;
+  server: string;
+  players: Player[];
+  items: string[];
+  rounds: Round[];
+  kills: Kill[];
+  nades: Nade[];
+  bomb: BombEvent[];
+  damages: Damage[];
+}
+
+/** Drapeaux d'état d'un joueur (voir model.rs). */
+export const FLAG = {
+  ALIVE: 1,
+  HELMET: 2,
+  DEFUSER: 4,
+  DEFUSING: 8,
+  CT: 16,
+  T: 32,
+} as const;
+
+export type Side = "CT" | "T";
+
+/** État d'un joueur à un instant donné (interpolé). */
+export interface PlayerState {
+  present: boolean;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  hp: number;
+  armor: number;
+  money: number;
+  flags: number;
+  alive: boolean;
+  side: Side | null;
+  weapon: string;
+  inventory: string[];
+}

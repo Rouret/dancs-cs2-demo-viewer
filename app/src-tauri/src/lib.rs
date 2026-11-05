@@ -1,0 +1,48 @@
+pub mod demo;
+pub mod model;
+
+use demo::ParsedMatch;
+use model::MatchInfo;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tauri::ipc::Response;
+use tauri::State;
+
+/// La démo actuellement ouverte.
+#[derive(Default)]
+struct AppState {
+    current: Mutex<Option<Arc<ParsedMatch>>>,
+}
+
+/// Parse une démo (en tâche de fond) et renvoie ses infos. Les images restent côté Rust.
+#[tauri::command]
+async fn open_demo(path: String, state: State<'_, AppState>) -> Result<MatchInfo, String> {
+    let p = PathBuf::from(&path);
+    if p.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) != Some("dem".into()) {
+        return Err("Ce fichier n'est pas une démo .dem".into());
+    }
+    let parsed = tauri::async_runtime::spawn_blocking(move || demo::parse(&p))
+        .await
+        .map_err(|e| e.to_string())??;
+    let info = parsed.info.clone();
+    *state.current.lock().unwrap() = Some(Arc::new(parsed));
+    Ok(info)
+}
+
+/// Images de positions d'un round, en binaire (Float32Array côté interface).
+#[tauri::command]
+fn round_frames(round: usize, state: State<'_, AppState>) -> Result<Response, String> {
+    let cur = state.current.lock().unwrap().clone().ok_or("Aucune démo ouverte")?;
+    let bytes = cur.round_frames(round).ok_or("Round introuvable")?;
+    Ok(Response::new(bytes))
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AppState::default())
+        .invoke_handler(tauri::generate_handler![open_demo, round_frames])
+        .run(tauri::generate_context!())
+        .expect("erreur au lancement de l'application");
+}

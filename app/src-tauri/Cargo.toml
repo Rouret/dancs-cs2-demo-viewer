@@ -1,0 +1,42 @@
+[package]
+name = "cs-viewer"
+version = "0.1.0"
+description = "Viewer et analyse de démos CS2"
+authors = ["ROURET Lucas"]
+default-run = "cs-viewer"
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "cs_viewer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Parseur de démos CS2 (le cœur Rust de demoparser2), figé sur un commit précis.
+parser = { path = "../vendor/demoparser/parser" }
+ahash = "0.8"
+memmap2 = "0.9"
+
+# Le parseur est lent sans optimisations : on optimise les dépendances même en mode dev.
+[profile.dev.package."*"]
+opt-level = 3
+
+
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
