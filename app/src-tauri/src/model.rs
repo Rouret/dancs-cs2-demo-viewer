@@ -43,6 +43,9 @@ pub struct MatchInfo {
     pub nades: Vec<Nade>,
     pub bomb: Vec<BombEvent>,
     pub damages: Vec<Damage>,
+    /// Sons émis par les joueurs (player_sound du jeu), aplatis par 4 :
+    /// [tick, joueur, rayon en unités, 1 si bruit de pas sinon 0].
+    pub sounds: Vec<i32>,
 }
 
 #[derive(Serialize, Clone)]
@@ -96,6 +99,8 @@ pub struct Damage {
     pub victim: Option<usize>,
     pub dmg: i32,
     pub weapon: String,
+    /// Dégâts sur un coéquipier (exclus des stats).
+    pub team: bool,
 }
 
 #[derive(Serialize, Clone)]

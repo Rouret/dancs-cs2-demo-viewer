@@ -1,4 +1,6 @@
-import { loadout, shortWeapon } from "../lib/items";
+import { itemIcon } from "../lib/icons";
+import { loadout } from "../lib/items";
+import { Icon } from "./Icon";
 import { useViewer } from "../lib/store";
 import { FLAG, PlayerState, Round, Side } from "../lib/types";
 
@@ -94,29 +96,26 @@ function PlayerRow({
       </div>
       {!dead && (
         <div className="player-gear">
-          <span className={`weapon${holding === lo.primary ? " held" : ""}`}>
-            {lo.primary ? shortWeapon(lo.primary) : ""}
-          </span>
-          <span className={`weapon sec${holding === lo.secondary ? " held" : ""}`}>
-            {lo.secondary ? shortWeapon(lo.secondary) : ""}
-          </span>
+          <GearIcon item={lo.primary} held={holding} size={17} />
+          <GearIcon item={lo.secondary} held={holding} size={14} />
+          {holding === lo.knife && <GearIcon item={lo.knife} held={holding} size={12} />}
+          {lo.zeus && <GearIcon item="Zeus x27" held={holding} size={13} />}
           <span className="gear-icons">
             {lo.grenades.map((g, k) => (
-              <span
-                key={k}
-                className={`nade nade-${g.kind}${holding === g.name ? " held" : ""}`}
-                title={g.name}
-              >
-                {g.short}
-              </span>
+              <GearIcon key={k} item={g.name} held={holding} size={15} />
             ))}
             {st.armor > 0 && (
-              <span className="armor" title={st.flags & FLAG.HELMET ? "Kevlar + casque" : "Kevlar"}>
-                {st.flags & FLAG.HELMET ? "K+H" : "K"}
-              </span>
+              <Icon
+                name={st.flags & FLAG.HELMET ? "armor_helmet" : "armor"}
+                size={14}
+                className="gear-static"
+                title={st.flags & FLAG.HELMET ? `Kevlar + casque (${st.armor})` : `Kevlar (${st.armor})`}
+              />
             )}
-            {st.flags & FLAG.DEFUSER ? <span className="kit" title="Kit de désamorçage">KIT</span> : null}
-            {lo.bomb && <span className="c4" title="Porte la bombe">C4</span>}
+            {st.flags & FLAG.DEFUSER ? (
+              <Icon name="defuser" size={14} className="gear-kit" title="Kit de désamorçage" />
+            ) : null}
+            {lo.bomb && <Icon name="c4" size={15} className="gear-c4" title="Porte la bombe" />}
           </span>
         </div>
       )}
@@ -124,3 +123,9 @@ function PlayerRow({
   );
 }
 
+
+/** Icône d'un objet de l'inventaire, mise en avant s'il est en main. */
+function GearIcon({ item, held, size }: { item: string | null; held: string; size: number }) {
+  if (!item) return null;
+  return <Icon name={itemIcon(item)} size={size} title={item} className={item === held ? "gear held" : "gear"} />;
+}

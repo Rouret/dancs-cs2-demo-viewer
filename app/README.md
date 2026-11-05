@@ -27,6 +27,10 @@ Pour produire l'installeur Windows : `npm run tauri build`.
 | 0, double-clic | carte entière |
 | clic sur un joueur | sélection ; F pour le suivre |
 | N | afficher / masquer les noms |
+| W | afficher / masquer l'arme en main |
+| S | afficher / masquer la portée des sons |
+
+Les icônes viennent du jeu : `python scripts/extract_icons.py` (depuis la racine du dépôt) les régénère dans `public/icons`.
 
 ## Architecture
 

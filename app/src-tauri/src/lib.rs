@@ -6,7 +6,7 @@ use model::MatchInfo;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::ipc::Response;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 /// La démo actuellement ouverte.
 #[derive(Default)]
@@ -16,12 +16,16 @@ struct AppState {
 
 /// Parse une démo (en tâche de fond) et renvoie ses infos. Les images restent côté Rust.
 #[tauri::command]
-async fn open_demo(path: String, state: State<'_, AppState>) -> Result<MatchInfo, String> {
+async fn open_demo(path: String, app: AppHandle, state: State<'_, AppState>) -> Result<MatchInfo, String> {
     let p = PathBuf::from(&path);
     if p.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) != Some("dem".into()) {
         return Err("Ce fichier n'est pas une démo .dem".into());
     }
-    let parsed = tauri::async_runtime::spawn_blocking(move || demo::parse(&p))
+    let parsed = tauri::async_runtime::spawn_blocking(move || {
+        demo::parse_with_progress(&p, &|pr| {
+            let _ = app.emit("parse-progress", pr);
+        })
+    })
         .await
         .map_err(|e| e.to_string())??;
     let info = parsed.info.clone();

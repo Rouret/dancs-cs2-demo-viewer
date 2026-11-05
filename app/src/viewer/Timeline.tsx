@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmt } from "../lib/clock";
 import { SPEEDS, useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
+import { TintIcon } from "./Icon";
 
 /** Barre de lecture : contrôles, timeline du round avec ses événements, choix du round. */
 export function Timeline() {
@@ -93,18 +94,39 @@ export function Timeline() {
         <div className="track-freeze" style={{ left: 0, width: pct(r.freezeEndTick) }} />
         <div className="track-after" style={{ left: pct(r.endTick), right: 0 }} />
         <div className="track-fill" ref={fillRef} />
-        {kills.map((k, i) => (
-          <div
-            key={i}
-            className={`mk kill ${killerSide(k.attacker, k.tick)}`}
-            style={{ left: pct(k.tick) }}
-            title={`${k.attacker !== null ? info.players[k.attacker].name : "Monde"} → ${k.victim !== null ? info.players[k.victim].name : "?"}`}
-          />
-        ))}
+        {kills.map((k, i) => {
+          const side = killerSide(k.attacker, k.tick);
+          return (
+            <div
+              key={i}
+              className={`mk kill ${side}`}
+              style={{ left: pct(k.tick) }}
+              title={`${k.attacker !== null ? info.players[k.attacker].name : "Monde"} → ${k.victim !== null ? info.players[k.victim].name : "?"}${k.headshot ? " (HS)" : ""}`}
+            >
+              <TintIcon
+                name={k.headshot ? "icon_headshot" : "icon_suicide"}
+                folder="deathnotice"
+                size={12}
+                color={side === "ct" ? "var(--ct)" : side === "t" ? "var(--t)" : "#9aa4b1"}
+              />
+            </div>
+          );
+        })}
         {bomb
           .filter((b) => b.kind === "plant" || b.kind === "defuse" || b.kind === "explode")
           .map((b, i) => (
-            <div key={i} className={`mk bomb ${b.kind}`} style={{ left: pct(b.tick) }} title={b.kind} />
+            <div
+              key={i}
+              className={`mk bomb ${b.kind}`}
+              style={{ left: pct(b.tick) }}
+              title={b.kind === "plant" ? "Bombe posée" : b.kind === "defuse" ? "Bombe désamorcée" : "Bombe explosée"}
+            >
+              <TintIcon
+                name={b.kind === "plant" ? "c4" : b.kind === "defuse" ? "defuser" : "planted_c4"}
+                size={14}
+                color={b.kind === "defuse" ? "var(--ct)" : "var(--red)"}
+              />
+            </div>
           ))}
         <div className="mk end" style={{ left: pct(r.endTick) }} title="Fin du round" />
         <div className="cursor" ref={cursorRef} />

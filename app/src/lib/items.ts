@@ -29,16 +29,17 @@ export interface Loadout {
   grenades: { short: string; kind: string; name: string }[];
   bomb: boolean;
   zeus: boolean;
+  knife: string | null;
 }
 
 export function loadout(inventory: string[]): Loadout {
-  const out: Loadout = { primary: null, secondary: null, grenades: [], bomb: false, zeus: false };
+  const out: Loadout = { primary: null, secondary: null, grenades: [], bomb: false, zeus: false, knife: null };
   for (const it of inventory) {
     const g = GRENADES[it];
     if (g) out.grenades.push({ ...g, name: it });
     else if (it === "C4 Explosive") out.bomb = true;
     else if (it.startsWith("Zeus")) out.zeus = true;
-    else if (isKnife(it)) continue;
+    else if (isKnife(it)) out.knife = it;
     else if (PISTOLS.has(it)) out.secondary = it;
     else out.primary = it;
   }

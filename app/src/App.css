@@ -83,10 +83,30 @@ button {
 .loading {
   margin-top: 26px;
   display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.progress {
+  height: 8px;
+  background: var(--panel-2);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #a48bff);
+  border-radius: 4px;
+  transition: width 0.12s linear;
+}
+.progress-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .spinner {
   width: 18px;
@@ -442,8 +462,7 @@ button {
 .player-gear {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 8px;
   min-height: 18px;
 }
 .weapon {
@@ -460,8 +479,28 @@ button {
 .gear-icons {
   margin-left: auto;
   display: flex;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
+}
+.icon {
+  display: block;
+  flex: none;
+}
+.icon.gear {
+  opacity: 0.5;
+}
+.icon.gear.held {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.35));
+}
+.icon.gear-static {
+  opacity: 0.75;
+}
+.icon.gear-kit {
+  filter: brightness(0) saturate(100%) invert(62%) sepia(54%) saturate(2400%) hue-rotate(190deg);
+}
+.icon.gear-c4 {
+  filter: brightness(0) saturate(100%) invert(45%) sepia(90%) saturate(3000%) hue-rotate(340deg);
 }
 .nade,
 .armor,
@@ -518,8 +557,10 @@ button {
 }
 .killfeed h3 {
   margin: 0;
-  padding: 12px 14px 8px;
-  font-size: 13px;
+  padding: 10px 14px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
 }
 .kf-list {
   overflow-y: auto;
@@ -572,13 +613,15 @@ button {
 .kf-assist {
   font-size: 11px;
   opacity: 0.8;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .kf-weapon {
-  color: var(--muted);
-  font-size: 11px;
   display: flex;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
+  padding: 0 2px;
 }
 .tag {
   font-style: normal;
@@ -674,7 +717,7 @@ button {
 }
 .track {
   position: relative;
-  height: 26px;
+  height: 34px;
   background: var(--panel-2);
   border-radius: 6px;
   cursor: pointer;
@@ -710,38 +753,60 @@ button {
 }
 .mk {
   position: absolute;
-  pointer-events: none;
   transform: translateX(-50%);
 }
 .mk.kill {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  top: 10px;
-  background: #9aa4b1;
+  top: 50%;
+  margin-top: -6px;
+  line-height: 0;
 }
 .mk.kill.ct {
-  background: var(--ct);
-  top: 4px;
+  top: 3px;
+  margin-top: 0;
 }
 .mk.kill.t {
-  background: var(--t);
-  top: 16px;
+  top: auto;
+  bottom: 3px;
+  margin-top: 0;
 }
 .mk.bomb {
-  width: 3px;
   top: 0;
   bottom: 0;
-  background: var(--red);
+  display: flex;
+  align-items: center;
 }
-.mk.bomb.defuse {
+.mk.bomb::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--red);
+  opacity: 0.45;
+}
+.mk.bomb.defuse::before {
   background: var(--ct);
+}
+.mk.bomb .tint-icon {
+  position: relative;
 }
 .mk.end {
   width: 2px;
   top: 0;
   bottom: 0;
   background: #556172;
+  pointer-events: none;
+}
+.tint-icon {
+  display: block;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
 }
 .track-hover {
   position: absolute;
@@ -791,4 +856,104 @@ button {
 .round.current {
   box-shadow: inset 0 0 0 1.5px #fff;
   color: #fff;
+}
+
+/* ---------- onglets de droite ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  padding: 7px 12px;
+  border-radius: 7px 7px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tabs button.on {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.tabs button:hover {
+  color: var(--text);
+}
+
+/* ---------- stats joueurs ---------- */
+.stats {
+  padding: 10px;
+  overflow-y: auto;
+}
+.stats-scope {
+  display: flex;
+  background: var(--panel-2);
+  border-radius: 7px;
+  padding: 2px;
+  margin-bottom: 10px;
+}
+.stats-scope button {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.stats-scope button.on {
+  background: #2b3542;
+  color: var(--text);
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.stats-table th {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 4px 3px;
+  text-align: right;
+}
+.stats-table td {
+  padding: 6px 3px;
+  text-align: right;
+  border-top: 1px solid var(--line);
+}
+.stats-table .name {
+  text-align: left;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.stats-table td.name.ct {
+  color: var(--ct);
+}
+.stats-table td.name.t {
+  color: var(--t);
+}
+.stats-table tr.t + tr.t td,
+.stats-table tr.ct + tr.ct td {
+  border-top-color: transparent;
+}
+.stats-table tbody tr {
+  cursor: pointer;
+}
+.stats-table tbody tr:hover td {
+  background: var(--panel-2);
+}
+.stats-table tr.selected td {
+  background: #202937;
+}
+.stats-table .strong {
+  font-weight: 700;
+}
+.stats-note {
+  margin-top: 10px;
 }

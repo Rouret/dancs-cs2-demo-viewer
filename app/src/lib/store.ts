@@ -3,6 +3,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { RoundFrames } from "./frames";
 import { MatchInfo } from "./types";
 
+export interface ParseProgress {
+  stage: string;
+  done: number;
+  next: number;
+  sizeMb: number;
+  /** Moment de réception (performance.now), pour l'avance douce entre deux étapes. */
+  at: number;
+}
+
 export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 
 interface ViewerState {
@@ -16,6 +25,8 @@ interface ViewerState {
   playing: boolean;
   speed: number;
   selected: number | null;
+  /** Avancement du parsing (événements « parse-progress » de Rust). */
+  progress: ParseProgress | null;
 
   openDemo: (path: string) => Promise<void>;
   closeDemo: () => void;
@@ -55,9 +66,10 @@ export const useViewer = create<ViewerState>((set, get) => ({
   playing: false,
   speed: 1,
   selected: null,
+  progress: null,
 
   openDemo: async (path) => {
-    set({ status: "loading", error: null, playing: false });
+    set({ status: "loading", error: null, playing: false, progress: null });
     cache.clear();
     try {
       const info = IN_TAURI

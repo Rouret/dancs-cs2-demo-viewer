@@ -40,6 +40,8 @@ export interface Damage {
   victim: number | null;
   dmg: number;
   weapon: string;
+  /** Dégâts sur un coéquipier. */
+  team: boolean;
 }
 
 export type NadeKind = "smoke" | "flash" | "he" | "molotov" | "decoy";
@@ -83,6 +85,8 @@ export interface MatchInfo {
   nades: Nade[];
   bomb: BombEvent[];
   damages: Damage[];
+  /** [tick, joueur, rayon, pas (1/0)] aplati par 4. */
+  sounds: number[];
 }
 
 /** Drapeaux d'état d'un joueur (voir model.rs). */

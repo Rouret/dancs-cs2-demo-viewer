@@ -7,7 +7,10 @@ use std::time::Instant;
 fn main() {
     let path = std::env::args().nth(1).expect("chemin de la démo");
     let t = Instant::now();
-    let m = demo::parse(std::path::Path::new(&path)).expect("parse");
+    let m = demo::parse_with_progress(std::path::Path::new(&path), &|p| {
+        println!("  [{:>5.2}s] {:>3.0}% -> {:>3.0}%  {}", t.elapsed().as_secs_f64(), p.done * 100.0, p.next * 100.0, p.stage)
+    })
+    .expect("parse");
     let i = &m.info;
     println!("parse total : {:.2}s", t.elapsed().as_secs_f64());
     println!("map {} | {} images | {} objets", i.map, m.frame_count, i.items.len());

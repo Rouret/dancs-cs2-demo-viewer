@@ -55,6 +55,7 @@ const EVENTS: &[&str] = &[
     "bomb_planted", "bomb_defused", "bomb_exploded", "bomb_beginplant", "bomb_begindefuse",
     "smokegrenade_detonate", "smokegrenade_expired", "flashbang_detonate", "hegrenade_detonate",
     "inferno_startburn", "inferno_expire", "decoy_started", "decoy_detonate",
+    "player_sound",
 ];
 
 fn settings<'a>(
@@ -97,16 +98,61 @@ fn run(mmap: &Mmap, s: ParserInputs) -> Result<DemoOutput, String> {
     Parser::new(s, ParsingMode::Normal).parse_demo(mmap).map_err(|e| format!("{e}"))
 }
 
+/// Avancement du parsing, remonté à l'interface (barre de progression).
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Progress {
+    /// Étape en cours, lisible.
+    pub stage: String,
+    /// Part du travail terminée, de 0 à 1.
+    pub done: f32,
+    /// Part attendue à la fin de l'étape en cours (l'interface avance en douceur jusque-là).
+    pub next: f32,
+    /// Taille du fichier, pour estimer la durée des étapes.
+    pub size_mb: f32,
+}
+
+/// Parse sans suivi d'avancement.
 pub fn parse(path: &Path) -> Result<ParsedMatch, String> {
+    parse_with_progress(path, &|_| {})
+}
+
+pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<ParsedMatch, String> {
     let file = File::open(path).map_err(|e| format!("Impossible d'ouvrir la démo : {e}"))?;
     let mmap = unsafe { Mmap::map(&file) }.map_err(|e| format!("Lecture impossible : {e}"))?;
+    let size_mb = mmap.len() as f32 / 1_000_000.0;
+    let report = |stage: &str, done: f32, next: f32| {
+        progress(Progress { stage: stage.into(), done, next, size_mb })
+    };
     let huf = create_huffman_lookup_table();
 
+    // Les trois passes tournent en parallèle : chacune qui se termine fait avancer la barre.
+    // Elles représentent ~85 % du temps total.
+    let passes_done = std::sync::atomic::AtomicU32::new(0);
+    let pass_finished = |name: &str| {
+        let n = passes_done.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        let done = 0.05 + 0.8 * n as f32 / 3.0;
+        let next = if n == 3 { 0.97 } else { 0.05 + 0.8 * (n + 1) as f32 / 3.0 };
+        report(if n == 3 { "Construction du replay" } else { name }, done, next);
+    };
+    report("Lecture de la démo", 0.02, 0.32);
     let (ev, (ticks, nades)) = rayon_join3(
         // Ces deux props « de partie » sont ajoutées à chaque événement (warmup, redémarrages).
-        || run(&mmap, settings(&huf, &[], &["is_warmup_period", "total_rounds_played"], EVENTS, false)),
-        || run(&mmap, settings(&huf, PLAYER_PROPS, &[], &[], false)),
-        || run(&mmap, settings(&huf, &[], &[], &[], true)),
+        || {
+            let r = run(&mmap, settings(&huf, &[], &["is_warmup_period", "total_rounds_played"], EVENTS, false));
+            pass_finished("Kills, rounds et bombe lus");
+            r
+        },
+        || {
+            let r = run(&mmap, settings(&huf, PLAYER_PROPS, &[], &[], false));
+            pass_finished("Positions des joueurs lues");
+            r
+        },
+        || {
+            let r = run(&mmap, settings(&huf, &[], &[], &[], true));
+            pass_finished("Grenades lues");
+            r
+        },
     );
     let (ev, ticks, nades) = (ev?, ticks?, nades?);
 
@@ -150,8 +196,17 @@ pub fn parse(path: &Path) -> Result<ParsedMatch, String> {
     let mut kills = vec![];
     let mut damages = vec![];
     let mut bomb = vec![];
+    let mut sounds = vec![];
     for e in events {
         match e.name.as_str() {
+            "player_sound" => {
+                if let Some(p) = slot(e, "user") {
+                    if round_of(e.tick) != NO_ROUND {
+                        let radius = field_i64(e, "radius").unwrap_or(0) as i32;
+                        sounds.extend_from_slice(&[e.tick, p as i32, radius, field_bool(e, "step") as i32]);
+                    }
+                }
+            }
             "player_death" => kills.push(Kill {
                 tick: e.tick,
                 round: round_of(e.tick),
@@ -166,13 +221,23 @@ pub fn parse(path: &Path) -> Result<ParsedMatch, String> {
                 attacker_blind: field_bool(e, "attackerblind"),
                 flash_assist: field_bool(e, "assistedflash"),
             }),
-            "player_hurt" => damages.push(Damage {
-                tick: e.tick,
-                attacker: slot(e, "attacker"),
-                victim: slot(e, "user"),
-                dmg: field_i64(e, "dmg_health").unwrap_or(0) as i32,
-                weapon: field_str(e, "weapon").unwrap_or_default(),
-            }),
+            "player_hurt" => {
+                let attacker = slot(e, "attacker");
+                let victim = slot(e, "user");
+                let side = |p: usize| side_at(&frames, frame_count, players.len(), p, e.tick);
+                let team = match (attacker, victim) {
+                    (Some(a), Some(v)) => a != v && side(a) != 0 && side(a) == side(v),
+                    _ => false,
+                };
+                damages.push(Damage {
+                    tick: e.tick,
+                    attacker,
+                    victim,
+                    dmg: field_i64(e, "dmg_health").unwrap_or(0) as i32,
+                    weapon: field_str(e, "weapon").unwrap_or_default(),
+                    team,
+                })
+            }
             "bomb_planted" | "bomb_defused" | "bomb_exploded" | "bomb_beginplant" | "bomb_begindefuse" => {
                 let kind = match e.name.as_str() {
                     "bomb_planted" => "plant",
@@ -224,7 +289,9 @@ pub fn parse(path: &Path) -> Result<ParsedMatch, String> {
         nades: nades_out,
         bomb,
         damages,
+        sounds,
     };
+    report("Prêt", 1.0, 1.0);
     Ok(ParsedMatch { info, frames, frame_count })
 }
 
@@ -478,6 +545,13 @@ fn build_frames(
         }
     }
     (frames, frame_count, items)
+}
+
+/// Camp d'un joueur à un tick (flags CT / T, 0 si inconnu).
+fn side_at(frames: &[f32], frame_count: usize, n: usize, slot: usize, tick: i32) -> u32 {
+    let fi = ((tick / FRAME_STEP).max(0) as usize).min(frame_count.saturating_sub(1));
+    let fl = frames[fi * n * PLAYER_FIELDS + slot * PLAYER_FIELDS + 7] as u32;
+    fl & (flags::CT | flags::T)
 }
 
 fn position_at(frames: &[f32], frame_count: usize, n: usize, slot: usize, tick: i32) -> (f32, f32, f32) {

@@ -1,5 +1,6 @@
 import { RoundFrames } from "../lib/frames";
 import { MapCalibration, RADAR_SIZE } from "../lib/maps";
+import { canvasIcon, itemIcon, NADE_ICONS } from "../lib/icons";
 import { BombEvent, FLAG, Kill, MatchInfo, Nade, NadeKind } from "../lib/types";
 
 export const COLORS = {
@@ -35,6 +36,10 @@ export interface Layers {
   names: boolean;
   trails: boolean;
   deaths: boolean;
+  /** Arme en main sous chaque joueur. */
+  weapons: boolean;
+  /** Portée réelle des sons émis : pas, sauts, armes. */
+  sounds: boolean;
 }
 
 /** Données d'un round préparées une fois (et non à chaque image). */
@@ -43,6 +48,8 @@ export interface RoundScene {
   nades: Nade[];
   bomb: BombEvent[];
   c4Item: number;
+  /** Sons du round, position déjà résolue. */
+  sounds: { tick: number; x: number; y: number; radius: number; step: boolean; side: number }[];
 }
 
 export function prepareScene(info: MatchInfo, round: number, frames: RoundFrames): RoundScene {
@@ -61,7 +68,16 @@ export function prepareScene(info: MatchInfo, round: number, frames: RoundFrames
       return { ...k, vx, vy, ax, ay, aSide, vSide };
     });
   const r = info.rounds[round];
+  const sounds: RoundScene["sounds"] = [];
+  const sd = info.sounds ?? [];
+  for (let i = 0; i < sd.length; i += 4) {
+    const t = sd[i];
+    if (t < r.startTick || t > r.officialEndTick) continue;
+    if (!frames.position(sd[i + 1], t, tmp)) continue;
+    sounds.push({ tick: t, x: tmp[0], y: tmp[1], radius: sd[i + 2], step: sd[i + 3] === 1, side: tmp[4] });
+  }
   return {
+    sounds,
     kills,
     nades: info.nades.filter((n) => n.round === round),
     bomb: info.bomb.filter((b) => b.tick >= r.startTick && b.tick <= r.officialEndTick),
@@ -164,6 +180,32 @@ export function draw(a: DrawArgs) {
     timerLabel(ctx, sx(n.x), sy(n.y), (end - tick) / tr, r, fade, "#1b2129");
   }
 
+  // --- sons : cercle du rayon réel d'écoute, qui s'estompe en 0,5 s
+  if (a.layers.sounds) {
+    const life = 0.5 * tr;
+    for (const snd of scene.sounds) {
+      const age = tick - snd.tick;
+      if (age < 0 || age > life) continue;
+      const f = age / life;
+      const r = snd.radius * k;
+      if (r < 2) continue;
+      ctx.globalAlpha = (snd.step ? 0.42 : 0.55) * (1 - f);
+      ctx.strokeStyle = sideColor(snd.side);
+      ctx.lineWidth = snd.step ? 1.2 : 1.6;
+      if (!snd.step) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(sx(snd.x), sy(snd.y), r * (0.92 + 0.08 * f), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (snd.step) {
+        ctx.fillStyle = sideColor(snd.side);
+        ctx.globalAlpha = 0.05 * (1 - f);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // --- morts
   if (a.layers.deaths) {
     for (const kl of scene.kills) {
@@ -227,13 +269,27 @@ export function draw(a: DrawArgs) {
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = color;
-    ctx.strokeStyle = COLORS.outline;
-    ctx.lineWidth = 1.5;
+    // tête de la grenade : son icône, pour voir tout de suite ce qui est lancé
+    const ih = Math.max(13, pr * 2.1);
+    const icon = canvasIcon(NADE_ICONS[n.kind], color, ih * a.dpr);
+    const x = sx(hx), y = sy(hy);
+    ctx.fillStyle = "rgba(8,10,14,0.78)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(sx(hx), sy(hy), Math.max(3, pr * 0.42), 0, Math.PI * 2);
+    ctx.arc(x, y, ih * 0.62, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    if (icon) {
+      const w = icon.width / a.dpr, h = icon.height / a.dpr;
+      const fit = Math.min(1, (ih * 0.95) / Math.max(w, h));
+      ctx.drawImage(icon, x - (w * fit) / 2, y - (h * fit) / 2, w * fit, h * fit);
+    } else {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // --- explosions flash / HE (onde de 0,4 s)
@@ -268,7 +324,7 @@ export function draw(a: DrawArgs) {
         ctx.arc(x, y, 500 * k * (0.3 + 0.7 * f), 0, Math.PI * 2);
         ctx.fill();
       }
-      bombIcon(ctx, x, y, pr, after.kind === "defuse" ? COLORS.ct : "#7a2a2a", 1);
+      bombIcon(ctx, x, y, pr, after.kind === "defuse" ? COLORS.ct : "#9a3a3a", 1, a.dpr);
     } else {
       const remaining = 40 - (tick - plant.tick) / tr;
       const pulse = 0.5 + 0.5 * Math.sin((tick / tr) * Math.PI * (remaining < 10 ? 6 : 2));
@@ -279,7 +335,7 @@ export function draw(a: DrawArgs) {
       ctx.arc(x, y, pr * 1.9 + pulse * 3, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      bombIcon(ctx, x, y, pr, COLORS.bomb, 1);
+      bombIcon(ctx, x, y, pr, COLORS.bomb, 1, a.dpr);
       label(ctx, `${Math.max(0, remaining).toFixed(1)} s`, x, y + pr * 1.9 + 12, COLORS.bomb, 11);
     }
   }
@@ -343,16 +399,30 @@ export function draw(a: DrawArgs) {
       ctx.stroke();
     }
     if (scene.c4Item > 0 && frames.hasItem(s, tick, scene.c4Item)) {
-      bombIcon(ctx, x + r * 0.9, y - r * 0.9, pr * 0.55, COLORS.bomb, 1);
+      bombIcon(ctx, x + r * 0.95, y - r * 0.95, pr * 0.5, COLORS.bomb, 1, a.dpr);
     }
 
+    let ly = y + r + 12;
     if (a.layers.names || isSel || isHov) {
-      label(ctx, info.players[s].name, x, y + r + 12, COLORS.text, isSel ? 12 : 11, isSel);
-      if (zoomRel > 2.2 || isSel) {
-        const st = frames.state(s, tick);
-        label(ctx, `${st.weapon}  ${st.hp} HP`, x, y + r + 25, "rgba(244,246,248,0.75)", 10);
+      label(ctx, info.players[s].name, x, ly, COLORS.text, isSel ? 12 : 11, isSel);
+      ly += 13;
+    }
+    if (a.layers.weapons || isSel) {
+      const wIcon = itemIcon(frames.weaponAt(s, tick));
+      const ih = Math.min(16, Math.max(10, pr * 1.45));
+      const icon = wIcon ? canvasIcon(wIcon, "#eef2f6", ih * a.dpr) : null;
+      if (icon) {
+        const w = icon.width / a.dpr, h = icon.height / a.dpr;
+        // fond sombre pour rester lisible sur toutes les zones du radar
+        ctx.fillStyle = "rgba(8,10,14,0.62)";
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2 - 3, ly - h / 2 - 2, w + 6, h + 4, 3);
+        ctx.fill();
+        ctx.drawImage(icon, x - w / 2, ly - h / 2, w, h);
+        ly += h + 6;
       }
     }
+    if (isSel) label(ctx, `${hp} HP`, x, ly, "rgba(244,246,248,0.8)", 10);
     ctx.globalAlpha = 1;
     a.hits.push({ slot: s, x, y, r: r + 4 });
   }
@@ -402,8 +472,20 @@ function timerLabel(
   ctx.globalAlpha = 1;
 }
 
-function bombIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, alpha: number) {
+function bombIcon(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, alpha: number, dpr = 1) {
   const s = Math.max(4, size);
+  const icon = canvasIcon("c4", color, s * 1.9 * dpr);
+  if (icon) {
+    const w = icon.width / dpr, h = icon.height / dpr;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(8,10,14,0.8)";
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(w, h) * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(icon, x - w / 2, y - h / 2, w, h);
+    ctx.globalAlpha = 1;
+    return;
+  }
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
   ctx.strokeStyle = COLORS.outline;

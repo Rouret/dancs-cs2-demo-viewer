@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { REASONS, roundClock } from "../lib/clock";
 import { startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
 import { KillFeed } from "./KillFeed";
+import { RoundStats } from "./RoundStats";
 import { MapCanvas } from "./MapCanvas";
 import { TeamPanels } from "./TeamPanel";
 import { Timeline } from "./Timeline";
@@ -78,12 +79,30 @@ export function Viewer() {
         <MapCanvas />
       </main>
       <aside className="right">
-        <KillFeed />
+        <RightPanel />
       </aside>
       <footer className="bottom">
         <Timeline />
       </footer>
     </div>
+  );
+}
+
+/** Colonne de droite : kill feed et stats des joueurs, en onglets. */
+function RightPanel() {
+  const [tab, setTab] = useState<"kills" | "stats">("kills");
+  return (
+    <>
+      <div className="tabs">
+        <button className={tab === "kills" ? "on" : ""} onClick={() => setTab("kills")}>
+          Kills
+        </button>
+        <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>
+          Stats joueurs
+        </button>
+      </div>
+      {tab === "kills" ? <KillFeed /> : <RoundStats />}
+    </>
   );
 }
 

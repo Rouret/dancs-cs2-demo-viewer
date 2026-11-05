@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { REASONS, sinceFreeze } from "../lib/clock";
+import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
+import { Icon } from "./Icon";
 import { useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
 
@@ -52,17 +54,17 @@ export function KillFeed() {
                 {!suicide && <span className={`kf-name ${sideOf(k.attacker, k.tick)}`}>{name(k.attacker)}</span>}
                 {k.assister !== null && (
                   <span className={`kf-assist ${sideOf(k.assister, k.tick)}`}>
-                    {k.flashAssist ? "+ flash " : "+ "}
+                    +{k.flashAssist && <Icon name="flashbang_assist" size={11} title="Assist flash" />}
                     {name(k.assister)}
                   </span>
                 )}
-                <span className="kf-weapon">
-                  {killWeapon(k.weapon)}
-                  {k.headshot && <i className="tag hs">HS</i>}
-                  {k.wallbang && <i className="tag">WB</i>}
-                  {k.throughSmoke && <i className="tag">SMOKE</i>}
-                  {k.noscope && <i className="tag">NS</i>}
-                  {k.attackerBlind && <i className="tag">AVEUGLÉ</i>}
+                <span className="kf-weapon" title={killWeapon(k.weapon)}>
+                  {k.attackerBlind && <Icon name="blind_kill" folder="deathnotice" size={14} title="Tueur aveuglé" />}
+                  <Icon name={killIcon(k.weapon)} size={15} title={killWeapon(k.weapon)} />
+                  {k.noscope && <Icon name="noscope" folder="deathnotice" size={14} title="Sans lunette" />}
+                  {k.throughSmoke && <Icon name="smoke_kill" folder="deathnotice" size={14} title="À travers la smoke" />}
+                  {k.wallbang && <Icon name="penetrate" folder="deathnotice" size={14} title="Wallbang" />}
+                  {k.headshot && <Icon name="icon_headshot" folder="deathnotice" size={14} title="Headshot" />}
                 </span>
                 <span className={`kf-name ${sideOf(k.victim, k.tick - 2)}`}>{name(k.victim)}</span>
               </span>

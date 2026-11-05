@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
+import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
 import { useViewer } from "../lib/store";
 import { Camera, draw, Layers, prepareScene } from "./render";
 
 const MIN_ZOOM = 0.6; // relatif à « carte entière »
+const LAYERS_KEY = "cs-viewer.layers";
+const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, sounds: false };
+
+/** Options d'affichage de la carte, mémorisées d'une session à l'autre. */
+function loadLayers(): Layers {
+  try {
+    return { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") };
+  } catch {
+    return DEFAULT_LAYERS;
+  }
+}
 const MAX_ZOOM = 14;
 
 /**
@@ -23,15 +35,25 @@ export function MapCanvas() {
   const size = useRef({ w: 0, h: 0 });
   const hits = useRef<{ slot: number; x: number; y: number; r: number }[]>([]);
   const hovered = useRef<number | null>(null);
-  const [layers, setLayers] = useState<Layers>({ names: true, trails: true, deaths: true });
+  const [layers, setLayers] = useState<Layers>(loadLayers);
   const [follow, setFollow] = useState(false);
   const [zoomPct, setZoomPct] = useState(100);
   const layersRef = useRef(layers);
   layersRef.current = layers;
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAYERS_KEY, JSON.stringify(layers));
+    } catch {
+      /* stockage indisponible : on garde juste l'état en mémoire */
+    }
+  }, [layers]);
   const followRef = useRef(follow);
   followRef.current = follow;
 
   const cal = useMemo(() => calibration(info.map), [info.map]);
+  useEffect(() => {
+    preloadIcons([...Object.values(NADE_ICONS), "c4", ...info.items.map((i) => itemIcon(i) ?? "").filter(Boolean)]);
+  }, [info]);
   const radar = useMemo(() => {
     const img = new Image();
     img.src = radarUrl(info.map);
@@ -202,6 +224,8 @@ export function MapCanvas() {
       else if (e.key === "-") zoomAt(0.8, w / 2, h / 2);
       else if (e.key === "0") fitView();
       else if (e.key.toLowerCase() === "n") setLayers((l) => ({ ...l, names: !l.names }));
+      else if (e.key.toLowerCase() === "w") setLayers((l) => ({ ...l, weapons: !l.weapons }));
+      else if (e.key.toLowerCase() === "s") setLayers((l) => ({ ...l, sounds: !l.sounds }));
       else if (e.key.toLowerCase() === "f" && useViewer.getState().selected !== null) setFollow((f) => !f);
     };
     window.addEventListener("keydown", onKey);
@@ -237,11 +261,25 @@ export function MapCanvas() {
         <button className={layers.names ? "on" : ""} onClick={() => toggle("names")} title="Noms (N)">
           Noms
         </button>
+        <button className={layers.weapons ? "on" : ""} onClick={() => toggle("weapons")} title="Arme en main (W)">
+          Armes
+        </button>
         <button className={layers.trails ? "on" : ""} onClick={() => toggle("trails")}>
           Trajectoires
         </button>
         <button className={layers.deaths ? "on" : ""} onClick={() => toggle("deaths")}>
           Morts
+        </button>
+        <button
+          className={layers.sounds ? "on" : ""}
+          onClick={() => toggle("sounds")}
+          title={[
+            "Sons (S) : portée réelle d'écoute de chaque bruit émis.",
+            "Trait plein = pas en courant (1100 u). Pointillés = saut, atterrissage, arme.",
+            "Marcher ou s'accroupir ne fait aucun bruit : pas de cercle.",
+          ].join("\n")}
+        >
+          Sons
         </button>
         {selected !== null && (
           <button className={follow ? "on" : ""} onClick={() => setFollow((f) => !f)} title="Suivre (F)">

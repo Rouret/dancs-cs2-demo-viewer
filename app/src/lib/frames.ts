@@ -50,6 +50,13 @@ export class RoundFrames {
     return true;
   }
 
+  /** Nom de l'arme en main à ce tick. */
+  weaponAt(slot: number, tick: number): string {
+    const f = Math.round((tick - this.firstTick) / this.info.frameStep);
+    const b = this.base(Math.max(0, Math.min(this.count - 1, f)), slot);
+    return this.info.items[this.data[b + 8]] ?? "";
+  }
+
   /** Le joueur a-t-il cet objet (index dans info.items) dans son inventaire à ce tick ? */
   hasItem(slot: number, tick: number, item: number): boolean {
     const f = Math.round((tick - this.firstTick) / this.info.frameStep);
