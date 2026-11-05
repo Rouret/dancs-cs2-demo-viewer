@@ -8,3 +8,4 @@ vpk
 lz4
 playwright
 jinja2
+huggingface_hub
