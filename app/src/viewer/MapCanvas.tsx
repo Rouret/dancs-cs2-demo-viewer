@@ -4,6 +4,7 @@ import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
 import { useViewer } from "../lib/store";
 import { loadVision, RoundVision } from "../lib/vision";
 import { Camera, draw, Layers, prepareScene } from "./render";
+import { MapOverlay, mapOverlays, mapPanels, MapPointer } from "./extensions";
 
 const MIN_ZOOM = 0.6; // relatif à « carte entière »
 const LAYERS_KEY = "cs-viewer.layers";
@@ -157,6 +158,13 @@ export function MapCanvas() {
           layers: layersRef.current,
           hits: hits.current,
         });
+        if (mapOverlays.length) {
+          const dpr = window.devicePixelRatio || 1;
+          for (const o of mapOverlays) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            o.draw({ ctx, info: s.info!, frames: s.frames, tick: s.tick, toScreen });
+          }
+        }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -193,6 +201,28 @@ export function MapCanvas() {
 
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null);
 
+  // Jeu <-> écran, pour les modules enregistrés dans extensions.ts
+  const toScreen = (x: number, y: number): [number, number] => {
+    const c = cam.current;
+    return [
+      size.current.w / 2 + ((x - cal.posX) / cal.scale - c.cx) * c.scale,
+      size.current.h / 2 + ((cal.posY - y) / cal.scale - c.cy) * c.scale,
+    ];
+  };
+  const pointer = (e: React.PointerEvent): MapPointer => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const c = cam.current;
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    return {
+      x: cal.posX + ((sx - size.current.w / 2) / c.scale + c.cx) * cal.scale,
+      y: cal.posY - ((sy - size.current.h / 2) / c.scale + c.cy) * cal.scale,
+      sx,
+      sy,
+      alt: e.altKey,
+    };
+  };
+  const captured = useRef<MapOverlay | null>(null);
+
   const hitTest = (x: number, y: number) => {
     let best: number | null = null;
     let bestD = Infinity;
@@ -209,9 +239,15 @@ export function MapCanvas() {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.button !== 1) return;
     (e.target as Element).setPointerCapture(e.pointerId);
+    if (e.button === 0 && mapOverlays.length) {
+      const p = pointer(e);
+      captured.current = mapOverlays.find((o) => o.onPointerDown?.(p)) ?? null;
+      if (captured.current) return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (captured.current) return void captured.current.onPointerMove?.(pointer(e));
     const r = canvasRef.current!.getBoundingClientRect();
     const d = drag.current;
     if (d) {
@@ -229,6 +265,11 @@ export function MapCanvas() {
     }
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    if (captured.current) {
+      captured.current.onPointerUp?.(pointer(e));
+      captured.current = null;
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     if (d && !d.moved && e.button === 0) {
@@ -274,6 +315,9 @@ export function MapCanvas() {
         onPointerLeave={() => (hovered.current = null)}
         onDoubleClick={fitView}
       />
+      {mapPanels.map((Panel, i) => (
+        <Panel key={i} />
+      ))}
       <div className="map-tools">
         <button title="Zoomer (+)" onClick={() => zoomAt(1.3, ...center())}>+</button>
         <button title="Dézoomer (-)" onClick={() => zoomAt(1 / 1.3, ...center())}>−</button>

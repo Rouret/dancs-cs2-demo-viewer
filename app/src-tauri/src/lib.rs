@@ -1,4 +1,6 @@
 pub mod demo;
+#[cfg(feature = "dev-tools")]
+pub mod dev_tools;
 pub mod model;
 pub mod vision;
 
@@ -71,10 +73,13 @@ async fn round_vision(round: usize, state: State<'_, AppState>) -> Result<Respon
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![open_demo, round_frames, round_vision])
-        .run(tauri::generate_context!())
+    let app = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).manage(AppState::default());
+    #[cfg(not(feature = "dev-tools"))]
+    let app = app.invoke_handler(tauri::generate_handler![open_demo, round_frames, round_vision]);
+    #[cfg(feature = "dev-tools")]
+    let app = app.invoke_handler(tauri::generate_handler![
+        open_demo, round_frames, round_vision, dev_tools::zones_load, dev_tools::zones_save
+    ]);
+    app.run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");
 }

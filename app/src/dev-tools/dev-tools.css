@@ -1,0 +1,79 @@
+.dt-zones {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 250px;
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(13, 17, 23, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px;
+  font-size: 12px;
+}
+.dt-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.dt-zones button {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.dt-zones button:hover:not(:disabled),
+.dt-zones button.on {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.dt-zones button:disabled {
+  opacity: 0.4;
+}
+.dt-zones input,
+.dt-zones select {
+  min-width: 0;
+  flex: 1;
+  height: 26px;
+  padding: 0 6px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.dt-list {
+  margin: 0;
+  padding-left: 22px;
+}
+.dt-list li {
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.dt-list li.on {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.dt-site {
+  margin-left: 6px;
+  color: var(--red);
+  font-size: 11px;
+}
+.dt-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dt-muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.dt-zones .dt-danger {
+  color: var(--red);
+}

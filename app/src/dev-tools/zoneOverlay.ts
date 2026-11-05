@@ -1,0 +1,152 @@
+import { FLAG } from "../lib/types";
+import type { MapOverlay, MapPointer, MapView } from "../viewer/extensions";
+import { useZones, zoneOf } from "./zones";
+
+const HANDLE_PX = 7;
+const pos = new Float32Array(6);
+let dragging: { zone: number; vertex: number } | null = null;
+let lastToScreen: MapView["toScreen"] | null = null;
+
+/** Nombre de T vivants dans chaque zone à ce tick. */
+function tCounts(v: MapView, n: number): number[] {
+  const { zones } = useZones.getState();
+  const counts = new Array(n).fill(0);
+  for (let slot = 0; slot < v.info.players.length; slot++) {
+    if (!v.frames.position(slot, v.tick, pos)) continue;
+    const flags = pos[4];
+    if (!(flags & FLAG.T) || !(flags & FLAG.ALIVE) || pos[5] <= 0) continue;
+    const z = zoneOf(zones, pos[0], pos[1], pos[2]);
+    if (z >= 0) counts[z]++;
+  }
+  return counts;
+}
+
+function path(ctx: CanvasRenderingContext2D, pts: [number, number][], toScreen: MapView["toScreen"], close: boolean) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => {
+    const [sx, sy] = toScreen(x, y);
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  });
+  if (close) ctx.closePath();
+}
+
+function dot(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, fill: string) {
+  ctx.beginPath();
+  ctx.arc(sx, sy, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = "#0b0f14";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+const midpoint = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+export const zoneOverlay: MapOverlay = {
+  draw(v) {
+    lastToScreen = v.toScreen;
+    const st = useZones.getState();
+    if (st.map !== v.info.map || (!st.visible && !st.editing)) return;
+    const { ctx, toScreen } = v;
+    const counts = tCounts(v, st.zones.length);
+
+    st.zones.forEach((zn, i) => {
+      if (zn.polygon.length < 3) return;
+      const n = counts[i];
+      path(ctx, zn.polygon, toScreen, true);
+      ctx.fillStyle = n ? `rgba(242,169,59,${Math.min(0.6, 0.12 + 0.1 * n)})` : "rgba(255,255,255,0.04)";
+      ctx.fill();
+      const sel = st.editing && st.selected === i;
+      ctx.setLineDash(zn.site ? [] : [5, 4]);
+      ctx.strokeStyle = sel ? "#4dd2ff" : zn.site ? "rgba(255,93,93,0.9)" : "rgba(255,255,255,0.45)";
+      ctx.lineWidth = sel ? 2.5 : 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      let cx = 0, cy = 0;
+      for (const [x, y] of zn.polygon) {
+        const [sx, sy] = toScreen(x, y);
+        cx += sx / zn.polygon.length;
+        cy += sy / zn.polygon.length;
+      }
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = n ? `${zn.name} – ${n} T` : zn.name;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(11,15,20,0.85)";
+      ctx.strokeText(label, cx, cy);
+      ctx.fillStyle = n ? "#ffd27a" : "rgba(244,246,248,0.8)";
+      ctx.fillText(label, cx, cy);
+    });
+
+    if (st.editing && st.selected !== null && st.zones[st.selected]) {
+      const poly = st.zones[st.selected].polygon;
+      poly.forEach((p, i) => {
+        const [mx, my] = toScreen(...midpoint(p, poly[(i + 1) % poly.length]));
+        dot(ctx, mx, my, 3, "rgba(77,210,255,0.5)");
+      });
+      for (const [x, y] of poly) dot(ctx, ...toScreen(x, y), 4.5, "#4dd2ff");
+    }
+
+    if (st.drawing?.length) {
+      path(ctx, st.drawing, toScreen, false);
+      ctx.strokeStyle = "#4dff9a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      st.drawing.forEach(([x, y], i) => dot(ctx, ...toScreen(x, y), i === 0 ? 6 : 4, "#4dff9a"));
+    }
+  },
+
+  onPointerDown(p: MapPointer) {
+    const st = useZones.getState();
+    if (!st.editing || !lastToScreen) return false;
+    const near = (x: number, y: number) => {
+      const [sx, sy] = lastToScreen!(x, y);
+      return Math.hypot(sx - p.sx, sy - p.sy) <= HANDLE_PX;
+    };
+    const pt: [number, number] = [Math.round(p.x), Math.round(p.y)];
+
+    if (st.drawing) {
+      const first = st.drawing[0];
+      if (st.drawing.length >= 3 && near(...first)) st.finishDrawing();
+      else useZones.setState({ drawing: [...st.drawing, pt] });
+      return true;
+    }
+
+    if (st.selected === null || !st.zones[st.selected]) return false;
+    const zi = st.selected;
+    const poly = st.zones[zi].polygon;
+    const vi = poly.findIndex(([x, y]) => near(x, y));
+    if (vi >= 0) {
+      if (p.alt) {
+        if (poly.length > 3) replace(zi, poly.filter((_, i) => i !== vi));
+      } else dragging = { zone: zi, vertex: vi };
+      return true;
+    }
+    const ei = poly.findIndex((a, i) => near(...midpoint(a, poly[(i + 1) % poly.length])));
+    if (ei >= 0) {
+      replace(zi, [...poly.slice(0, ei + 1), pt, ...poly.slice(ei + 1)]);
+      dragging = { zone: zi, vertex: ei + 1 };
+      return true;
+    }
+    return false;
+  },
+
+  onPointerMove(p) {
+    if (!dragging) return;
+    const poly = [...useZones.getState().zones[dragging.zone].polygon];
+    poly[dragging.vertex] = [Math.round(p.x), Math.round(p.y)];
+    replace(dragging.zone, poly);
+  },
+
+  onPointerUp() {
+    dragging = null;
+  },
+};
+
+function replace(zone: number, polygon: [number, number][]) {
+  const st = useZones.getState();
+  st.set(st.zones.map((z, i) => (i === zone ? { ...z, polygon } : z)));
+}

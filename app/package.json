@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:tools": "tauri dev --features dev-tools --config src-tauri/tauri.devtools.json"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
