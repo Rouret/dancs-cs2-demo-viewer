@@ -55,6 +55,8 @@ export interface RoundScene {
   c4Item: number;
   /** Sons du round, position déjà résolue. */
   sounds: { tick: number; x: number; y: number; radius: number; step: boolean; side: number }[];
+  /** Balles tirées à travers une smoke, origine du tireur déjà résolue. */
+  smokeShots: { tick: number; player: number; smoke: Nade; x: number; y: number; yaw: number; side: number }[];
 }
 
 export function prepareScene(info: MatchInfo, round: number, frames: RoundFrames): RoundScene {
@@ -81,8 +83,16 @@ export function prepareScene(info: MatchInfo, round: number, frames: RoundFrames
     if (!frames.position(sd[i + 1], t, tmp)) continue;
     sounds.push({ tick: t, x: tmp[0], y: tmp[1], radius: sd[i + 2], step: sd[i + 3] === 1, side: tmp[4] });
   }
+  const smokeShots: RoundScene["smokeShots"] = [];
+  const ss = info.smokeShots ?? [];
+  for (let i = 0; i < ss.length; i += 4) {
+    const smoke = info.nades[ss[i + 2]];
+    if (smoke?.round !== round || !frames.position(ss[i + 1], ss[i], tmp)) continue;
+    smokeShots.push({ tick: ss[i], player: ss[i + 1], smoke, x: tmp[0], y: tmp[1], yaw: ss[i + 3], side: tmp[4] });
+  }
   return {
     sounds,
+    smokeShots,
     kills,
     nades: info.nades.filter((n) => n.round === round),
     bomb: info.bomb.filter((b) => b.tick >= r.startTick && b.tick <= r.officialEndTick),
@@ -177,17 +187,50 @@ export function draw(a: DrawArgs) {
     const grow = Math.min(1, (tick - n.detonateTick) / 40);
     const fade = Math.min(1, (end - tick) / 64);
     const r = SMOKE_RADIUS * k * (0.55 + 0.45 * grow);
-    ctx.fillStyle = `rgba(200,207,216,${0.62 * fade})`;
+    const { holes, spammed } = smokeBreak(n, tick, scene);
+    const broken = holes.length > 0 || spammed;
+    // trous des HE découpés dans la smoke
+    ctx.save();
+    for (const hole of holes) {
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.arc(sx(hole.x), sy(hole.y), hole.r * k, 0, Math.PI * 2);
+      ctx.clip("evenodd");
+    }
+    ctx.fillStyle = `rgba(200,207,216,${(broken ? 0.4 : 0.62) * fade})`;
     ctx.beginPath();
     ctx.arc(sx(n.x), sy(n.y), r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
     const thrower = n.thrower !== null ? throwerFlags(frames, n.thrower, n.detonateTick) : 0;
     ctx.strokeStyle = sideColor(thrower);
     ctx.globalAlpha = 0.85 * fade;
     ctx.lineWidth = 1.5;
+    if (broken) ctx.setLineDash([4, 3]);
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     timerLabel(ctx, sx(n.x), sy(n.y), (end - tick) / tr, r, fade, "#1b2129");
+    if (broken && r >= 18) label(ctx, "cassée", sx(n.x), sy(n.y) + Math.min(r * 0.55, 18), "#ffd36b", 10, true);
+
+    // balles qui traversent la smoke : traçantes de 0,2 s
+    for (const s of scene.smokeShots) {
+      const age = tick - s.tick;
+      if (s.smoke !== n || age < 0 || age > 12) continue;
+      const yaw = (s.yaw * Math.PI) / 180;
+      const dx = Math.cos(yaw), dy = Math.sin(yaw);
+      const lx = n.x - s.x, ly = n.y - s.y;
+      const b = lx * dx + ly * dy;
+      const exit = b + Math.sqrt(Math.max(0, b * b - (lx * lx + ly * ly - SMOKE_RADIUS ** 2))) + 60;
+      ctx.strokeStyle = sideColor(s.side);
+      ctx.globalAlpha = 0.8 * (1 - age / 12);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx(s.x), sy(s.y));
+      ctx.lineTo(sx(s.x + dx * exit), sy(s.y + dy * exit));
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
 
   // --- sons : cercle du rayon réel d'écoute, qui s'estompe en 0,5 s
@@ -436,6 +479,33 @@ export function draw(a: DrawArgs) {
     ctx.globalAlpha = 1;
     a.hits.push({ slot: s, x, y, r: r + 4 });
   }
+}
+
+// Smokes cassées : miroir des constantes de vision.rs.
+const HE_HOLE_RADIUS = 130;
+const HE_HOLE_TICKS = 192;
+const SPAM_MIN = 2;
+const SPAM_TICKS = 64;
+
+/** Trous des HE (unités du jeu) et spam en cours sur une smoke, comme le calcul de vision Rust. */
+function smokeBreak(n: Nade, tick: number, scene: RoundScene) {
+  const holes: { x: number; y: number; r: number }[] = [];
+  for (const g of scene.nades) {
+    if (g.kind !== "he" || g.detonateTick === null || g.detonateTick < n.detonateTick!) continue;
+    const age = tick - g.detonateTick;
+    if (age < 0 || age >= HE_HOLE_TICKS) continue;
+    if (Math.hypot(g.x - n.x, g.y - n.y) >= SMOKE_RADIUS + HE_HOLE_RADIUS || Math.abs(g.z - n.z) >= 200) continue;
+    holes.push({ x: g.x, y: g.y, r: HE_HOLE_RADIUS * Math.min(1, 2 * (1 - age / HE_HOLE_TICKS)) });
+  }
+  const count = new Map<number, number>();
+  let spammed = false;
+  for (const s of scene.smokeShots) {
+    if (s.smoke !== n || tick < s.tick || tick - s.tick >= SPAM_TICKS) continue;
+    const c = (count.get(s.player) ?? 0) + 1;
+    count.set(s.player, c);
+    if (c >= SPAM_MIN) spammed = true;
+  }
+  return { holes, spammed };
 }
 
 const visionBuf = new Float32Array(256);

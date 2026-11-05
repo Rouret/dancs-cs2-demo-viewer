@@ -56,7 +56,7 @@ const EVENTS: &[&str] = &[
     "bomb_planted", "bomb_defused", "bomb_exploded", "bomb_beginplant", "bomb_begindefuse",
     "smokegrenade_detonate", "smokegrenade_expired", "flashbang_detonate", "hegrenade_detonate",
     "inferno_startburn", "inferno_expire", "decoy_started", "decoy_detonate",
-    "player_sound",
+    "player_sound", "fire_bullets",
 ];
 
 fn settings<'a>(
@@ -198,6 +198,8 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
     let mut damages = vec![];
     let mut bomb = vec![];
     let mut sounds = vec![];
+    // Tirs : (tick, joueur, origine x y z, pitch, yaw), pour les smokes cassées par le spam.
+    let mut shots: Vec<(i32, usize, [f32; 5])> = vec![];
     for e in events {
         match e.name.as_str() {
             "player_sound" => {
@@ -206,6 +208,18 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
                         let radius = field_i64(e, "radius").unwrap_or(0) as i32;
                         sounds.extend_from_slice(&[e.tick, p as i32, radius, field_bool(e, "step") as i32]);
                     }
+                }
+            }
+            "fire_bullets" => {
+                if let (Some(p), Some(x), Some(y), Some(z), Some(pitch), Some(yaw)) = (
+                    slot(e, "user"),
+                    field_f32(e, "origin_x"),
+                    field_f32(e, "origin_y"),
+                    field_f32(e, "origin_z"),
+                    field_f32(e, "angles_x"),
+                    field_f32(e, "angles_y"),
+                ) {
+                    shots.push((e.tick, p, [x, y, z, pitch, yaw]));
                 }
             }
             "player_death" => kills.push(Kill {
@@ -269,6 +283,7 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
     kills.retain(|k| k.round != NO_ROUND);
     let mut nades_out = build_nades(&nades, events, &slot_of, &round_of);
     nades_out.retain(|n| n.round != NO_ROUND);
+    let smoke_shots = crate::vision::smoke_shots(&shots, &nades_out, 64);
 
     let file_name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     let info = MatchInfo {
@@ -291,6 +306,7 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
         bomb,
         damages,
         sounds,
+        smoke_shots,
     };
     report("Prêt", 1.0, 1.0);
     Ok(ParsedMatch { info, frames, frame_count })

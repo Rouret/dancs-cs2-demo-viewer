@@ -1,4 +1,5 @@
-//! Cône de vision des joueurs, coupé par la géométrie de la map et par les smokes.
+//! Cône de vision des joueurs, coupé par la géométrie de la map et par les smokes,
+//! en tenant compte des smokes cassées par une HE ou par le spam.
 //!
 //! Le maillage de collision vient d'awpy-data (`<map>.mesh`, format « AWMH »), téléchargé par
 //! `scripts/download_geometry.py` dans `app/geometry/`. Pour chaque joueur vivant, on lance des
@@ -63,6 +64,11 @@ fn parse_mesh(d: &[u8]) -> Result<TriMesh, String> {
 /// [tick de la 1re image, nb d'images, VISION_STEP, RAYS, FOV, puis images * joueurs * RAYS
 /// distances]. Rayon i à l'angle yaw - FOV/2 + i * FOV/(RAYS-1). Joueur mort ou absent : 0.
 pub fn round_vision(m: &ParsedMatch, mesh: &TriMesh, round: usize) -> Option<Vec<u8>> {
+    round_vision_with(m, mesh, round, true)
+}
+
+/// `breaks` = false : smokes toujours pleines (pour mesurer l'apport du modèle, voir probe).
+pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: bool) -> Option<Vec<u8>> {
     let info = &m.info;
     let r = info.rounds.get(round)?;
     let n = info.players.len();
@@ -72,29 +78,46 @@ pub fn round_vision(m: &ParsedMatch, mesh: &TriMesh, round: usize) -> Option<Vec
         return None;
     }
     let count = ((last - first) / VISION_STEP + 1) as usize;
-    // Smokes du round : (x, y, z au sol, début, fin).
-    let smokes: Vec<(f32, f32, f32, i32, i32)> = info
+    let tr = info.tickrate;
+    let smokes: Vec<RoundSmoke> = info
         .nades
         .iter()
-        .filter(|g| g.kind == "smoke" && g.round == round)
-        .filter_map(|g| {
-            let d = g.detonate_tick?;
-            Some((g.x, g.y, g.z, d, g.end_tick.unwrap_or(d + 18 * info.tickrate)))
-        })
+        .enumerate()
+        .filter(|(_, g)| g.round == round)
+        .filter_map(|(i, g)| smoke_span(g, tr).map(|(start, end)| RoundSmoke { idx: i, x: g.x, y: g.y, z: g.z, start, end }))
+        .collect();
+    // HE du round : (explosion, x, y, z)
+    let hes: Vec<(i32, f32, f32, f32)> = info
+        .nades
+        .iter()
+        .filter(|g| breaks && g.kind == "he" && g.round == round)
+        .filter_map(|g| Some((g.detonate_tick?, g.x, g.y, g.z)))
+        .collect();
+    // Balles à travers les smokes du round : (tick, joueur, index de la smoke)
+    let shots: Vec<(i32, usize, usize)> = info
+        .smoke_shots
+        .chunks(4)
+        .filter(|_| breaks)
+        .map(|c| (c[0] as i32, c[1] as usize, c[2] as usize))
+        .filter(|s| smokes.iter().any(|k| k.idx == s.2))
         .collect();
 
     let per_frame = n * RAYS;
     let mut dist = vec![0f32; count * per_frame];
     let threads = std::thread::available_parallelism().map_or(4, |t| t.get());
     let chunk = count.div_ceil(threads).max(1);
-    std::thread::scope(|s| {
+    std::thread::scope(|sc| {
         for (c, out) in dist.chunks_mut(chunk * per_frame).enumerate() {
-            let smokes = &smokes;
-            s.spawn(move || {
+            let (smokes, hes, shots) = (&smokes, &hes, &shots);
+            sc.spawn(move || {
                 for (k, frame_out) in out.chunks_mut(per_frame).enumerate() {
                     let tick = first + ((c * chunk + k) as i32) * VISION_STEP;
                     let base = (tick / FRAME_STEP) as usize * n * PLAYER_FIELDS;
-                    let active: Vec<_> = smokes.iter().filter(|s| tick >= s.3 && tick <= s.4).collect();
+                    let active: Vec<SmokeState> = smokes
+                        .iter()
+                        .filter(|s| tick >= s.start && tick <= s.end)
+                        .map(|s| SmokeState::at(s, tick, hes, shots, n))
+                        .collect();
                     for slot in 0..n {
                         let p = &m.frames[base + slot * PLAYER_FIELDS..][..PLAYER_FIELDS];
                         let fl = p[7] as u32;
@@ -102,17 +125,19 @@ pub fn round_vision(m: &ParsedMatch, mesh: &TriMesh, round: usize) -> Option<Vec
                             continue;
                         }
                         let eye = p[2] + if fl & flags::DUCKING != 0 { EYE_DUCKING } else { EYE_STANDING };
+                        // smokes qui bloquent ce joueur : à sa hauteur, et pas cassées par son propre spam
+                        let blocking: Vec<&SmokeState> = active
+                            .iter()
+                            .filter(|s| !s.spammed_by[slot] && eye > s.z - 60.0 && eye < s.z + SMOKE_HEIGHT)
+                            .collect();
                         for (i, d) in frame_out[slot * RAYS..][..RAYS].iter_mut().enumerate() {
                             let a = (p[3] - FOV / 2.0 + FOV * i as f32 / (RAYS - 1) as f32).to_radians();
                             let (dx, dy) = (a.cos(), a.sin());
                             let ray = Ray::new(Vector::new(p[0], p[1], eye), Vector::new(dx, dy, 0.0));
                             let mut t = mesh.cast_local_ray(&ray, RANGE, false).unwrap_or(RANGE);
-                            for s in &active {
-                                // la smoke : un cylindre de 144 u de rayon, posé au sol
-                                if eye > s.2 - 60.0 && eye < s.2 + 220.0 {
-                                    if let Some(h) = ray_circle(p[0], p[1], dx, dy, s.0, s.1, SMOKE_RADIUS) {
-                                        t = t.min(h);
-                                    }
+                            for s in &blocking {
+                                if let Some(h) = s.block(p[0], p[1], dx, dy) {
+                                    t = t.min(h);
                                 }
                             }
                             *d = t;
@@ -129,16 +154,122 @@ pub fn round_vision(m: &ParsedMatch, mesh: &TriMesh, round: usize) -> Option<Vec
     Some(out.iter().flat_map(|v| v.to_le_bytes()).collect())
 }
 
-/// Premier point (t >= 0) où le rayon 2D (dx, dy unitaire) entre dans le cercle ; 0 s'il part de dedans.
-fn ray_circle(ox: f32, oy: f32, dx: f32, dy: f32, cx: f32, cy: f32, r: f32) -> Option<f32> {
-    let (lx, ly) = (cx - ox, cy - oy);
-    let c = lx * lx + ly * ly - r * r;
-    if c <= 0.0 {
-        return Some(0.0);
+// ---------- smokes cassées ----------
+// Valeurs approchées, à recaler sur le jeu (voir `probe --check-smokes`). Miroir dans render.ts.
+
+/// Trou ouvert par une HE qui explose dans une smoke : rayon, puis durée avant qu'il soit rebouché.
+const HE_HOLE_RADIUS: f32 = 130.0;
+const HE_HOLE_TICKS: i32 = 192; // 3 s
+/// Un joueur voit à travers une smoke s'il y a tiré au moins SPAM_MIN balles dans la dernière seconde.
+const SPAM_MIN: usize = 2;
+const SPAM_TICKS: i32 = 64;
+const SMOKE_HEIGHT: f32 = 200.0;
+/// Au-delà, une balle ne compte plus pour casser une smoke.
+const MAX_SHOT_RANGE: f32 = 3000.0;
+
+/// (éclatement, fin) d'une smoke qui a éclaté.
+fn smoke_span(g: &Nade, tickrate: i32) -> Option<(i32, i32)> {
+    let d = g.detonate_tick.filter(|_| g.kind == "smoke")?;
+    Some((d, g.end_tick.unwrap_or(d + 18 * tickrate)))
+}
+
+struct RoundSmoke {
+    /// index dans `MatchInfo::nades`
+    idx: usize,
+    x: f32,
+    y: f32,
+    z: f32,
+    start: i32,
+    end: i32,
+}
+
+/// État d'une smoke à un tick : trous laissés par les HE, joueurs qui la spamment.
+struct SmokeState {
+    x: f32,
+    y: f32,
+    z: f32,
+    holes: Vec<(f32, f32, f32)>,
+    spammed_by: Vec<bool>,
+}
+
+impl SmokeState {
+    fn at(s: &RoundSmoke, tick: i32, hes: &[(i32, f32, f32, f32)], shots: &[(i32, usize, usize)], players: usize) -> SmokeState {
+        let holes = hes
+            .iter()
+            .filter(|h| h.0 >= s.start && tick >= h.0 && tick - h.0 < HE_HOLE_TICKS)
+            .filter(|h| (h.1 - s.x).hypot(h.2 - s.y) < SMOKE_RADIUS + HE_HOLE_RADIUS && (h.3 - s.z).abs() < SMOKE_HEIGHT)
+            .map(|h| (h.1, h.2, he_hole_radius(tick - h.0)))
+            .collect();
+        let mut count = vec![0usize; players];
+        for sh in shots {
+            if sh.2 == s.idx && tick >= sh.0 && tick - sh.0 < SPAM_TICKS && sh.1 < players {
+                count[sh.1] += 1;
+            }
+        }
+        SmokeState { x: s.x, y: s.y, z: s.z, holes, spammed_by: count.iter().map(|&c| c >= SPAM_MIN).collect() }
     }
+
+    /// Distance où le rayon 2D est arrêté par la smoke (hors des trous), None s'il passe.
+    fn block(&self, ox: f32, oy: f32, dx: f32, dy: f32) -> Option<f32> {
+        let (t0, t1) = chord(ox, oy, dx, dy, self.x, self.y, SMOKE_RADIUS)?;
+        let mut t = t0.max(0.0);
+        while t <= t1 {
+            let (px, py) = (ox + dx * t, oy + dy * t);
+            if !self.holes.iter().any(|h| (px - h.0).powi(2) + (py - h.1).powi(2) < h.2 * h.2) {
+                return Some(t);
+            }
+            t += 8.0;
+        }
+        None
+    }
+}
+
+/// Le trou reste ouvert la moitié du temps, puis se rebouche.
+fn he_hole_radius(age: i32) -> f32 {
+    HE_HOLE_RADIUS * (2.0 * (1.0 - age as f32 / HE_HOLE_TICKS as f32)).min(1.0)
+}
+
+/// Balles qui traversent une smoke active : [tick, joueur, index de la smoke, yaw] aplati.
+/// Tir = (tick, joueur, [origine x, y, z, pitch, yaw]). shortcut: les murs entre le tireur et la
+/// smoke sont ignorés (le maillage n'est pas chargé au parsing) ; rare en pratique.
+pub fn smoke_shots(shots: &[(i32, usize, [f32; 5])], nades: &[Nade], tickrate: i32) -> Vec<f32> {
+    let spans: Vec<(usize, i32, i32)> =
+        nades.iter().enumerate().filter_map(|(i, g)| smoke_span(g, tickrate).map(|(d, e)| (i, d, e))).collect();
+    let mut out = vec![];
+    for &(tick, p, [x, y, z, pitch, yaw]) in shots {
+        let (dx, dy) = (yaw.to_radians().cos(), yaw.to_radians().sin());
+        // pitch > 0 : regard vers le bas ; descente par unité horizontale
+        let slope = pitch.clamp(-89.0, 89.0).to_radians().tan();
+        for &(i, d, e) in &spans {
+            let g = &nades[i];
+            if tick < d || tick > e {
+                continue;
+            }
+            let Some((t0, t1)) = chord(x, y, dx, dy, g.x, g.y, SMOKE_RADIUS) else { continue };
+            // tireur dans la smoke, ou trop loin : ne compte pas
+            if t0 <= 0.0 || t0 > MAX_SHOT_RANGE {
+                continue;
+            }
+            let zm = z - slope * (t0 + t1) / 2.0;
+            // une balle peut traverser plusieurs smokes à la suite : elle compte pour chacune
+            if zm > g.z - 20.0 && zm < g.z + SMOKE_HEIGHT {
+                out.extend_from_slice(&[tick as f32, p as f32, i as f32, yaw]);
+            }
+        }
+    }
+    out
+}
+
+/// Entrée et sortie du rayon 2D (dx, dy unitaire) dans le cercle, si la sortie est devant.
+fn chord(ox: f32, oy: f32, dx: f32, dy: f32, cx: f32, cy: f32, r: f32) -> Option<(f32, f32)> {
+    let (lx, ly) = (cx - ox, cy - oy);
     let b = lx * dx + ly * dy;
-    let disc = b * b - c;
-    (b > 0.0 && disc >= 0.0).then(|| b - disc.sqrt())
+    let disc = b * b - (lx * lx + ly * ly - r * r);
+    if disc < 0.0 {
+        return None;
+    }
+    let q = disc.sqrt();
+    (b + q > 0.0).then_some((b - q, b + q))
 }
 
 #[cfg(test)]
@@ -164,9 +295,41 @@ mod tests {
         let away = Ray::new(Vector::new(0.0, 0.0, 0.0), Vector::new(-1.0, 0.0, 0.0));
         assert!(mesh.cast_local_ray(&away, RANGE, false).is_none());
 
-        assert_eq!(ray_circle(0.0, 0.0, 1.0, 0.0, 300.0, 0.0, 144.0), Some(156.0));
-        assert_eq!(ray_circle(0.0, 0.0, -1.0, 0.0, 300.0, 0.0, 144.0), None);
-        assert_eq!(ray_circle(0.0, 0.0, 1.0, 0.0, 50.0, 0.0, 144.0), Some(0.0));
+        assert_eq!(chord(0.0, 0.0, 1.0, 0.0, 300.0, 0.0, 144.0), Some((156.0, 444.0)));
+        assert_eq!(chord(0.0, 0.0, -1.0, 0.0, 300.0, 0.0, 144.0), None);
+        assert_eq!(chord(0.0, 0.0, 1.0, 0.0, 50.0, 0.0, 144.0), Some((-94.0, 194.0)));
         assert!(parse_mesh(b"NOPE").is_err());
+    }
+
+    #[test]
+    fn smoke_cassee_par_une_he_et_par_le_spam() {
+        let mut s = SmokeState { x: 300.0, y: 0.0, z: 0.0, holes: vec![], spammed_by: vec![false] };
+        assert_eq!(s.block(0.0, 0.0, 1.0, 0.0), Some(156.0));
+        // trou de HE au centre : le rayon y entre mais bute sur le bord encore plein
+        s.holes.push((300.0, 0.0, 130.0));
+        assert_eq!(s.block(0.0, 0.0, 1.0, 0.0), Some(156.0));
+        // trou qui couvre toute la traversée : le rayon passe
+        s.holes[0].2 = 200.0;
+        assert_eq!(s.block(0.0, 0.0, 1.0, 0.0), None);
+        assert_eq!(he_hole_radius(0), HE_HOLE_RADIUS);
+        assert_eq!(he_hole_radius(HE_HOLE_TICKS), 0.0);
+
+        let nades = [Nade {
+            kind: "smoke".into(),
+            thrower: None,
+            round: 0,
+            throw_tick: 0,
+            detonate_tick: Some(0),
+            end_tick: Some(1000),
+            x: 500.0,
+            y: 0.0,
+            z: 0.0,
+            path: vec![],
+        }];
+        // tir horizontal à hauteur des yeux : traverse ; vers le sol : non ; à l'opposé : non
+        let shot = |pitch: f32, yaw: f32| (10, 0, [0.0, 0.0, 64.0, pitch, yaw]);
+        assert_eq!(smoke_shots(&[shot(0.0, 0.0)], &nades, 64), vec![10.0, 0.0, 0.0, 0.0]);
+        assert!(smoke_shots(&[shot(45.0, 0.0)], &nades, 64).is_empty());
+        assert!(smoke_shots(&[shot(0.0, 180.0)], &nades, 64).is_empty());
     }
 }

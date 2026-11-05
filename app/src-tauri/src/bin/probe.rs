@@ -77,4 +77,64 @@ fn main() {
         }
         println!("exporté dans {}", dir.display());
     }
+
+    // --check-smokes : sur les kills « à travers la smoke », le cône du tueur atteint-il la victime,
+    // avec smokes toujours pleines puis avec le modèle de smokes cassées ?
+    if args.iter().any(|a| a == "--check-smokes") {
+        let mesh = cs_viewer_lib::vision::load_mesh(&i.map).expect("géométrie");
+        println!("smokes cassées : {} balles à travers une smoke", i.smoke_shots.len() / 4);
+        let n = i.players.len();
+        let pos = |slot: usize, tick: i32| {
+            let f = &m.frames[(tick / FRAME_STEP) as usize * n * PLAYER_FIELDS + slot * PLAYER_FIELDS..];
+            (f[0], f[1], f[3])
+        };
+        let mut seen = [0, 0];
+        let mut total = 0;
+        for (r, _) in i.rounds.iter().enumerate() {
+            let ks: Vec<_> = i.kills.iter().filter(|k| k.round == r && k.through_smoke).collect();
+            if ks.is_empty() {
+                continue;
+            }
+            for (b, breaks) in [false, true].into_iter().enumerate() {
+                let v = cs_viewer_lib::vision::round_vision_with(&m, &mesh, r, breaks).unwrap();
+                let v: Vec<f32> = v.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+                let (first, step, rays, fov) = (v[0] as i32, v[2] as i32, v[3] as usize, v[4]);
+                for k in &ks {
+                    let (Some(a), Some(vi)) = (k.attacker, k.victim) else { continue };
+                    let tv = first + (k.tick - 2 - first) / step * step;
+                    let (ax, ay, yaw) = pos(a, tv);
+                    let (vx, vy, _) = pos(vi, k.tick - 2);
+                    let rel = ((vy - ay).atan2(vx - ax).to_degrees() - yaw + 540.0) % 360.0 - 180.0;
+                    if b == 0 {
+                        total += 1;
+                    }
+                    if rel.abs() > fov / 2.0 {
+                        continue;
+                    }
+                    let ray = ((rel + fov / 2.0) / fov * (rays - 1) as f32).round() as usize;
+                    let d = v[5 + (((tv - first) / step) as usize * n + a) * rays + ray];
+                    let dv = (vx - ax).hypot(vy - ay);
+                    let ok = d >= dv - 40.0;
+                    if ok {
+                        seen[b] += 1;
+                    }
+                    if breaks {
+                        let shots = i.smoke_shots.chunks(4).filter(|s| s[1] as usize == a && k.tick - s[0] as i32 >= 0 && k.tick - (s[0] as i32) < 64).count();
+                        // distance du premier mur vers la victime, sans aucune smoke
+                        use parry3d::query::{Ray, RayCast};
+                        let f = &m.frames[(tv / FRAME_STEP) as usize * n * PLAYER_FIELDS + a * PLAYER_FIELDS..];
+                        let dir = parry3d::math::Vector::new((vx - ax) / dv, (vy - ay) / dv, 0.0);
+                        let ray = Ray::new(parry3d::math::Vector::new(ax, ay, f[2] + 64.0), dir);
+                        let wall = mesh.cast_local_ray(&ray, 2500.0, false).unwrap_or(2500.0);
+                        println!(
+                            "  r{:>2} t{} {} -> {} {:<10} rel {:>4.0}° dist {:>4.0} rayon {:>4.0} mur {:>4.0} balles/1s {} {}",
+                            r + 1, k.tick, i.players[a].name, i.players[vi].name, k.weapon, rel, dv, d, wall, shots,
+                            if ok { "VU" } else { "-" }
+                        );
+                    }
+                }
+            }
+        }
+        println!("kills à travers la smoke : {total} | victime visible : {} sans le modèle, {} avec", seen[0], seen[1]);
+    }
 }

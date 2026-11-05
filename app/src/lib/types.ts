@@ -87,6 +87,8 @@ export interface MatchInfo {
   damages: Damage[];
   /** [tick, joueur, rayon, pas (1/0)] aplati par 4. */
   sounds: number[];
+  /** Balles à travers une smoke : [tick, joueur, index de la smoke dans nades, yaw] aplati par 4. */
+  smokeShots: number[];
 }
 
 /** Drapeaux d'état d'un joueur (voir model.rs). */
