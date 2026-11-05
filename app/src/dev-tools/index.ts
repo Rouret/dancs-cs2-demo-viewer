@@ -3,7 +3,8 @@
 import { mapOverlays, mapPanels } from "../viewer/extensions";
 import { zoneOverlay } from "./zoneOverlay";
 import { ZonePanel } from "./ZonePanel";
+import { ProposalPanel } from "./ProposalPanel";
 import "./dev-tools.css";
 
 mapOverlays.push(zoneOverlay);
-mapPanels.push(ZonePanel);
+mapPanels.push(ZonePanel, ProposalPanel);

@@ -84,3 +84,44 @@ pub fn round_keys(path: &Path, m: &ParsedMatch) -> Result<DemoRounds, String> {
             .collect(),
     })
 }
+
+/// Propositions automatiques (source 'auto') de data/labels.db pour une démo, dernière taxonomie.
+#[derive(Serialize)]
+pub struct AutoLabels {
+    /// Définition de la taxonomie (JSON), pour séparer dimensions jugées et calculées.
+    pub taxonomy: String,
+    /// [freeze_end_tick, dimension, valeur JSON, confiance]
+    pub labels: Vec<(i64, String, String, f64)>,
+}
+
+#[tauri::command]
+pub async fn auto_labels(path: String) -> Result<AutoLabels, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = repo().join("data").join("labels.db");
+        if !db.exists() {
+            return Err("data/labels.db absent : lancer scripts/autolabel.py".into());
+        }
+        let sha = sha256_file(Path::new(&path))?;
+        let con = rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|e| e.to_string())?;
+        let (version, taxonomy): (i64, String) = con
+            .query_row("SELECT version, definition_json FROM taxonomies ORDER BY version DESC LIMIT 1", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .map_err(|e| format!("Aucune taxonomie dans labels.db : {e}"))?;
+        let mut q = con
+            .prepare(
+                "SELECT freeze_end_tick, dimension, value_json, auto_confidence FROM labels \
+                 WHERE demo_id = ?1 AND taxonomy_version = ?2 AND source = 'auto' ORDER BY id",
+            )
+            .map_err(|e| e.to_string())?;
+        let labels = q
+            .query_map(rusqlite::params![sha, version], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        Ok(AutoLabels { taxonomy, labels })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

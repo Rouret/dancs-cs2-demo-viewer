@@ -78,7 +78,8 @@ pub fn run() {
     let app = app.invoke_handler(tauri::generate_handler![open_demo, round_frames, round_vision]);
     #[cfg(feature = "dev-tools")]
     let app = app.invoke_handler(tauri::generate_handler![
-        open_demo, round_frames, round_vision, dev_tools::zones_load, dev_tools::zones_save
+        open_demo, round_frames, round_vision, dev_tools::zones_load, dev_tools::zones_save,
+        dev_tools::auto_labels
     ]);
     app.run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");

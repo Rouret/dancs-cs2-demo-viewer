@@ -77,3 +77,42 @@
 .dt-zones .dt-danger {
   color: var(--red);
 }
+
+.dt-props {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: rgba(13, 17, 23, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px;
+  font-size: 12px;
+}
+.dt-props button {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.dt-prop {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 4px;
+}
+.dt-prop.muted {
+  color: var(--muted);
+}
+.dt-prop i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+}
