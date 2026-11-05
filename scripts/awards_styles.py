@@ -36,7 +36,7 @@ HEADLINES = {
 }
 
 
-def build(m, d, a, team, n, keep_order=False) -> dict:
+def build(m, d, a, team, n, keep_order=False, first=None) -> dict:
     from render import team_color
     rs = rounds(d)
     rs = rs[rs["winner"].notna()]
@@ -68,6 +68,8 @@ def build(m, d, a, team, n, keep_order=False) -> dict:
             chosen.append(c)
             seen.add(c["player"])
     chosen += [c for c in cards if c not in chosen]
+    if first:  # cet award en premier (ex. celui de l'accroche du tweet)
+        chosen.sort(key=lambda c: c["key"] != first)
     return {"us": {"name": short(ours), "score": s_us, "color": c_us},
             "them": {"name": short(opp), "score": s_them, "color": c_them},
             "won": s_us > s_them, "rounds": s_us + s_them, "cards": chosen[:n], "map": m.removeprefix("de_").capitalize(),
