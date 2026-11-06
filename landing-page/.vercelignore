@@ -1,0 +1,4 @@
+# Outils locaux et captures sources : pas servis par le site
+tools/
+assets/viewer-*.png
+assets/match.png
