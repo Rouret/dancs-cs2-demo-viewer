@@ -1,4 +1,4 @@
-# CS Viewer
+# DanCS
 
 Application desktop Windows : on importe une démo CS2 (.dem) et on la rejoue en 2D.
 
