@@ -61,8 +61,9 @@ function Home() {
   return (
     <div className="home">
       <div className="home-card">
+        <img src="/logo.svg" alt="" width="96" height="96" />
         <h1>
-          CS <span>Viewer</span>
+          Dan<span>CS</span>
         </h1>
         <p className="muted">Replay 2D et analyse de démos CS2, en local.</p>
         {status === "loading" ? (

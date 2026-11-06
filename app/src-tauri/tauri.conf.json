@@ -22,12 +22,14 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
     }
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -36,6 +38,7 @@
       "icons/icon.ico"
     ],
     "publisher": "ROURET Lucas",
+    "homepage": "https://dancs.app",
     "copyright": "© 2026 ROURET Lucas",
     "category": "Utility",
     "shortDescription": "Viewer et analyse de démos CS2",

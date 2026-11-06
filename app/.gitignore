@@ -25,3 +25,6 @@ dist-ssr
 
 # démo exportée pour le mode navigateur (dev)
 public/dev-demo/
+
+# builds de release (npm run release)
+release
