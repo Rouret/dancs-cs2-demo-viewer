@@ -24,7 +24,7 @@ const EYE_DUCKING: f32 = 46.0;
 
 /// Dossier des maillages. shortcut: chemin du dépôt figé à la compilation, à remplacer par
 /// les ressources Tauri (`bundle.resources`) quand on distribuera l'application.
-fn geometry_dir() -> PathBuf {
+pub fn geometry_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../geometry")
 }
 

@@ -101,6 +101,7 @@ export const FLAG = {
   DEFUSING: 8,
   CT: 16,
   T: 32,
+  DUCKING: 64,
 } as const;
 
 export type Side = "CT" | "T";
