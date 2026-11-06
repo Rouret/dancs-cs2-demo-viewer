@@ -13,3 +13,6 @@ data/*
 
 # images et rendus générés : régénérables avec les scripts
 output/
+
+# builds de release (npm run release) : un dossier par version, binaires hors git
+release/

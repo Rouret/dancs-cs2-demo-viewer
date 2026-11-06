@@ -10,7 +10,6 @@ use crate::model::*;
 use parry3d::math::Vector;
 use parry3d::query::{Ray, RayCast};
 use parry3d::shape::TriMesh;
-use std::path::PathBuf;
 
 /// Ticks entre deux images de vision : 4 => 16 images/s, interpolées côté interface.
 pub const VISION_STEP: i32 = 4;
@@ -22,23 +21,38 @@ const SMOKE_RADIUS: f32 = 144.0;
 const EYE_STANDING: f32 = 64.0;
 const EYE_DUCKING: f32 = 46.0;
 
-/// Dossier des maillages : `geometry/` à côté du .exe (build portable), sinon celui du dépôt (dev).
-pub fn geometry_dir() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|d| d.join("geometry")))
-        .filter(|d| d.is_dir())
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../geometry"))
+/// Octets bruts de `<map>.mesh`. En release ils sont embarqués dans le .exe (build portable d'un seul
+/// fichier) ; en dev ils sont lus dans `app/geometry` pour ne pas tout recompiler.
+pub fn mesh_bytes(map: &str) -> Result<std::borrow::Cow<'static, [u8]>, String> {
+    #[cfg(not(debug_assertions))]
+    {
+        macro_rules! meshes {
+            ($($m:literal),*) => {
+                match map {
+                    $($m => Some(&include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../geometry/", $m, ".mesh"))[..]),)*
+                    _ => None,
+                }
+            };
+        }
+        let embedded = meshes!(
+            "de_ancient", "de_anubis", "de_cache", "de_dust2", "de_inferno", "de_mirage", "de_nuke",
+            "de_overpass", "de_train", "de_vertigo"
+        );
+        embedded.map(std::borrow::Cow::Borrowed).ok_or_else(|| format!("Pas de géométrie pour {map}"))
+    }
+    #[cfg(debug_assertions)]
+    {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../geometry").join(format!("{map}.mesh"));
+        std::fs::read(&path).map(std::borrow::Cow::Owned).map_err(|_| {
+            format!("Géométrie absente pour {map} : lancez scripts/download_geometry.py ({})", path.display())
+        })
+    }
 }
 
 /// Charge `<map>.mesh` (en-tête : "AWMH", version 1, nb sommets, nb triangles ; puis sommets
 /// f32 x3 et triangles u32 x3, little endian) et construit son BVH.
 pub fn load_mesh(map: &str) -> Result<TriMesh, String> {
-    let path = geometry_dir().join(format!("{map}.mesh"));
-    let d = std::fs::read(&path).map_err(|_| {
-        format!("Géométrie absente pour {map} : lancez scripts/download_geometry.py ({})", path.display())
-    })?;
-    parse_mesh(&d).map_err(|e| format!("{}: {e}", path.display()))
+    parse_mesh(&mesh_bytes(map)?).map_err(|e| format!("{map}.mesh : {e}"))
 }
 
 fn parse_mesh(d: &[u8]) -> Result<TriMesh, String> {

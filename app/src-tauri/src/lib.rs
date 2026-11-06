@@ -75,11 +75,9 @@ async fn round_vision(round: usize, state: State<'_, AppState>) -> Result<Respon
 #[tauri::command]
 async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
     let map = state.current.lock().unwrap().as_ref().ok_or("Aucune démo ouverte")?.info.map.clone();
-    let path = vision::geometry_dir().join(format!("{map}.mesh"));
-    let bytes = tauri::async_runtime::spawn_blocking(move || std::fs::read(&path))
+    let bytes = tauri::async_runtime::spawn_blocking(move || vision::mesh_bytes(&map).map(|b| b.into_owned()))
         .await
-        .map_err(|e| e.to_string())?
-        .map_err(|_| format!("Géométrie absente pour {map} : lancez scripts/download_geometry.py"))?;
+        .map_err(|e| e.to_string())??;
     Ok(Response::new(bytes))
 }
 

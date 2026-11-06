@@ -1,6 +1,7 @@
-// Build release Windows portable : un seul .exe dans release/, avec son empreinte SHA-256.
+// Build release Windows portable : un seul .exe (maillages des maps embarqués) rangé dans
+// release/<version>/ à la racine du dépôt, avec son SHA-256. Une version publiée n'est jamais écrasée.
 import { execSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
@@ -8,15 +9,16 @@ const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const cargo = readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "(.*)"$/m)[1];
 if (cargo !== version) throw new Error(`Versions désalignées : package.json ${version}, Cargo.toml ${cargo} (lancer npm version)`);
 
+const dir = join("..", "release", version);
+if (existsSync(dir)) throw new Error(`${dir} existe déjà : passer à une nouvelle version (npm version patch|minor|major)`);
+if (!existsSync("geometry")) throw new Error("geometry/ manquant (embarqué dans le .exe) : lancer scripts/download_geometry.py");
+
 execSync("npx tauri build --no-bundle", { stdio: "inherit" });
 
+const name = `DanCS-${version}-portable.exe`;
 const target = process.env.CARGO_TARGET_DIR ?? "src-tauri/target";
-const out = join("release", `DanCS-${version}-portable.exe`);
-mkdirSync("release", { recursive: true });
-copyFileSync(join(target, "release", "cs-viewer.exe"), out);
-const sha = createHash("sha256").update(readFileSync(out)).digest("hex");
-writeFileSync(`${out}.sha256`, `${sha}  DanCS-${version}-portable.exe\n`);
-// Maillages des maps (vue 3D et vision), lus à côté du .exe.
-if (!existsSync("geometry")) throw new Error("geometry/ manquant : lancer scripts/download_geometry.py");
-cpSync("geometry", join("release", "geometry"), { recursive: true });
-console.log(`\n${out}\nSHA-256 ${sha}`);
+mkdirSync(dir, { recursive: true });
+copyFileSync(join(target, "release", "cs-viewer.exe"), join(dir, name));
+const sha = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+writeFileSync(join(dir, `${name}.sha256`), `${sha}  ${name}\n`);
+console.log(`\n${join(dir, name)}\nSHA-256 ${sha}`);

@@ -14,7 +14,9 @@ DanCS ne vise que Windows 10/11 (x64). La forme de distribution est un **.exe po
 npm run release
 ```
 
-Produit `release/DanCS-<version>-portable.exe` et son `.sha256`. Le script refuse de construire si `package.json` et `Cargo.toml` ne sont pas sur la même version.
+Produit `release/<version>/DanCS-<version>-portable.exe` et son `.sha256`, à la racine du dépôt. Le dossier `release/` garde l'historique de toutes les versions (hors git, ce sont des binaires). Le script refuse de construire si `package.json` et `Cargo.toml` ne sont pas sur la même version, ou si cette version existe déjà dans `release/`.
+
+Le .exe est autonome : les maillages des maps (vue 3D et vision) sont embarqués dedans. Il faut donc `app/geometry/` au moment du build (`scripts/download_geometry.py`).
 
 Pré-requis côté utilisateur : le runtime WebView2, déjà présent sur Windows 11 et sur Windows 10 à jour. Les réglages (localStorage) sont rangés dans `%LOCALAPPDATA%\app.dancs\`, pas à côté du .exe.
 

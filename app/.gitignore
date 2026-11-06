@@ -26,7 +26,5 @@ dist-ssr
 # démo exportée pour le mode navigateur (dev)
 public/dev-demo/
 
-# builds de release (npm run release)
-release
 # maillages de collision des maps (scripts/download_geometry.py), assets Valve régénérables
 geometry/
