@@ -1,0 +1,199 @@
+{
+  "version": 2,
+  "created_at": "2026-11-05",
+  "doc": "docs/strat-labelling.md §1-2",
+  "round_time_s": 115,
+  "engagement": {
+    "rule": "premier instant où au moins min_t T vivants, et plus de la moitié des T vivants, sont dans la siteArea d'un même site, dont au moins min_t_on_site dans la zone du site elle-même ; ou le plant ; le plus tôt des deux. Le premier engagement est la référence, même s'il n'a pas lieu sur le site final.",
+    "min_t": 2,
+    "min_t_on_site": 1,
+    "majority_of_alive": true,
+    "zones": "siteArea",
+    "plant_counts": true
+  },
+  "judged": {
+    "tempo": {
+      "values": [
+        "rush",
+        "fast",
+        "default",
+        "slow"
+      ],
+      "guide": {
+        "rush_before_s": 25,
+        "fast_before_s": 45,
+        "default_before_s": 80,
+        "rush_min_grouped_t": 4
+      }
+    },
+    "executeType": {
+      "values": [
+        "fullExec",
+        "split",
+        "contact",
+        "mapTake",
+        "none"
+      ],
+      "definitions": {
+        "fullExec": "exec préparée : smokes posées avant d'entrer pour couper le site, flashes, entrée groupée ; peut suivre du contrôle de map",
+        "split": "au moins 2 accès différents avec au moins 2 T chacun, entrées à moins de 8 s d'écart",
+        "contact": "entrée face à une défense en place, sans smokes posées avant ; flashes, molly ou HE lancées en arrivant",
+        "mapTake": "site gagné par le contrôle de map : à l'entrée il reste au plus 1 CT ; un kill ou un utilitaire léger (smoke, flash, HE) possible, mais pas une exec",
+        "none": "pas d'engagement"
+      },
+      "guide": {
+        "entry_window_s": 8,
+        "fullexec_min_t": 3,
+        "fullexec_min_smokes": 2,
+        "fullexec_smoke_window_s": 15,
+        "split_min_t_per_access": 2,
+        "maptake_max_ct_defenders": 1,
+        "fullexec_smoke_after_entry_s": 3
+      }
+    },
+    "fake": {
+      "values": "null | {site: 'A'|'B', utilityHeavy: bool}",
+      "guide": {
+        "window_before_engagement_s": 30,
+        "min_utility": 2,
+        "min_t_contact": 2,
+        "heavy_min_utility": 3
+      }
+    },
+    "lurk": {
+      "values": [
+        false,
+        true
+      ],
+      "guide": {
+        "min_alone_s": 15
+      }
+    },
+    "rotate": {
+      "values": [
+        false,
+        true
+      ],
+      "guide": {
+        "after_s": 40,
+        "min_t": 3
+      }
+    },
+    "confidence": {
+      "values": [
+        "sure",
+        "unsure"
+      ],
+      "guide": {
+        "hesitation_s": 5
+      }
+    },
+    "skip": {
+      "values": [
+        false,
+        true
+      ]
+    }
+  },
+  "computed": {
+    "engagement": {
+      "rule": "voir engagement"
+    },
+    "finalSite": {
+      "values": [
+        "A",
+        "B",
+        null
+      ],
+      "rule": "site du plant, sinon site de l'engagement, sinon null"
+    },
+    "mapControl": {
+      "rule": "zones de la map où au moins 1 T est resté min_presence_s cumulées entre t=0 et engagement - margin_s",
+      "min_presence_s": 5,
+      "margin_s": 5
+    },
+    "buy": {
+      "rule": "scripts/patterns.py buy_type, côté T"
+    },
+    "roundAltered": {
+      "values": [
+        null,
+        "earlyPickT",
+        "earlyPickCT",
+        "ctPush",
+        "manAdvantage"
+      ],
+      "rule": "première cause dans le temps ; earlyPickT = un T tue un CT avant early_pick_before_s, earlyPickCT = l'inverse ; ctPush = un kill impliquant un CT situé dans ctPushZones avant l'engagement",
+      "early_pick_before_s": 20,
+      "man_advantage_min_gap": 2
+    }
+  },
+  "maps": {
+    "de_mirage": {
+      "zones": "data/zones/de_mirage.json",
+      "mapControl": [
+        "Mid",
+        "Top-Mid",
+        "Under",
+        "Window"
+      ],
+      "approach": {
+        "A": [
+          "Ramp",
+          "Palace",
+          "A"
+        ],
+        "B": [
+          "B-Apps",
+          "B-Site"
+        ]
+      },
+      "siteArea": {
+        "A": [
+          "A",
+          "CT",
+          "Jungle",
+          "Connector"
+        ],
+        "B": [
+          "B-Site",
+          "Market"
+        ]
+      },
+      "ctPushZones": [
+        "T",
+        "Top-Mid",
+        "Ramp",
+        "Palace",
+        "B-Apps"
+      ],
+      "execSmokeZones": {
+        "A": [
+          "A",
+          "CT",
+          "Jungle",
+          "Connector",
+          "Window"
+        ],
+        "B": [
+          "B-Site",
+          "Market",
+          "Window",
+          "Connector"
+        ]
+      }
+    }
+  },
+  "migration": {
+    "from": 1,
+    "notes": "executeType : contact est découpé en contact et mapTake ; les rounds labellisés contact repassent en file. fullExec ne dépend plus du nombre d'utilitaires mais des smokes posées avant l'entrée : fullExec repasse aussi en file.",
+    "map": {
+      "executeType": {
+        "split": "split",
+        "none": "none",
+        "contact": null,
+        "fullExec": null
+      }
+    }
+  }
+}

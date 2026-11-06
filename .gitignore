@@ -5,7 +5,11 @@ __pycache__/
 
 # données lourdes (démos HLTV, parsing, cache, modèle) : régénérables
 demos/
-data/
+data/*
+# zones dessinées à la main dans le viewer (outil de dev) : versionnées
+!data/zones/
+!data/taxonomy/
+!data/labels/
 
 # images et rendus générés : régénérables avec les scripts
 output/

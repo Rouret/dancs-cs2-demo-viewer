@@ -2,11 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
 import { useViewer } from "../lib/store";
-import { Camera, draw, Layers, prepareScene } from "./render";
+import { loadVision, RoundVision } from "../lib/vision";
+import { Camera, Layers, prepareScene } from "./render";
+import { draw, Hit, hitTest } from "./elements";
+import { MapOverlay, mapOverlays, mapPanels, MapPointer } from "./extensions";
+import { MapView3D } from "./MapView3D";
 
 const MIN_ZOOM = 0.6; // relatif à « carte entière »
 const LAYERS_KEY = "cs-viewer.layers";
-const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, sounds: false };
+const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, inventory: false, sounds: false,
+  vision: false, visionSelectedOnly: false, view3d: false, tps: false };
 
 /** Options d'affichage de la carte, mémorisées d'une session à l'autre. */
 function loadLayers(): Layers {
@@ -33,10 +38,12 @@ export function MapCanvas() {
   const cam = useRef<Camera>({ scale: 1, cx: RADAR_SIZE / 2, cy: RADAR_SIZE / 2 });
   const fit = useRef(1);
   const size = useRef({ w: 0, h: 0 });
-  const hits = useRef<{ slot: number; x: number; y: number; r: number }[]>([]);
+  const hits = useRef<Hit[]>([]);
   const hovered = useRef<number | null>(null);
   const [layers, setLayers] = useState<Layers>(loadLayers);
-  const [follow, setFollow] = useState(false);
+  const follow = useViewer((s) => s.follow);
+  const setFollow = (f: boolean | ((f: boolean) => boolean)) =>
+    useViewer.setState((s) => ({ follow: typeof f === "function" ? f(s.follow) : f }));
   const [zoomPct, setZoomPct] = useState(100);
   const layersRef = useRef(layers);
   layersRef.current = layers;
@@ -65,6 +72,26 @@ export function MapCanvas() {
   );
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+
+  // Cônes de vision : calculés par Rust en tâche de fond, la lecture n'attend pas.
+  const visionRef = useRef<RoundVision | null>(null);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  useEffect(() => {
+    visionRef.current = null;
+    if (!layers.vision) return;
+    let live = true;
+    loadVision(info, round)
+      .then((v) => {
+        if (!live) return;
+        visionRef.current = v;
+        setVisionError(null);
+        if (round + 1 < info.rounds.length) void loadVision(info, round + 1).catch(() => {});
+      })
+      .catch((e) => live && setVisionError(String(e)));
+    return () => {
+      live = false;
+    };
+  }, [info, round, layers.vision]);
 
   const fitView = () => {
     const { w, h } = size.current;
@@ -106,7 +133,7 @@ export function MapCanvas() {
     const loop = () => {
       const s = useViewer.getState();
       const sc = sceneRef.current;
-      if (s.frames && sc && size.current.w > 0) {
+      if (s.frames && sc && size.current.w > 0 && !layersRef.current.view3d) {
         if (followRef.current && s.selected !== null) {
           const st = new Float32Array(6);
           if (s.frames.position(s.selected, s.tick, st)) {
@@ -128,12 +155,20 @@ export function MapCanvas() {
           info: s.info!,
           frames: s.frames,
           scene: sc,
+          vision: visionRef.current,
           tick: s.tick,
           selected: s.selected,
           hovered: hovered.current,
           layers: layersRef.current,
           hits: hits.current,
         });
+        if (mapOverlays.length) {
+          const dpr = window.devicePixelRatio || 1;
+          for (const o of mapOverlays) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            o.draw({ ctx, info: s.info!, frames: s.frames, tick: s.tick, toScreen });
+          }
+        }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -170,25 +205,42 @@ export function MapCanvas() {
 
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null);
 
-  const hitTest = (x: number, y: number) => {
-    let best: number | null = null;
-    let bestD = Infinity;
-    for (const h of hits.current) {
-      const d = Math.hypot(h.x - x, h.y - y);
-      if (d <= h.r && d < bestD) {
-        best = h.slot;
-        bestD = d;
-      }
-    }
-    return best;
+  // Jeu <-> écran, pour les modules enregistrés dans extensions.ts
+  const toScreen = (x: number, y: number): [number, number] => {
+    const c = cam.current;
+    return [
+      size.current.w / 2 + ((x - cal.posX) / cal.scale - c.cx) * c.scale,
+      size.current.h / 2 + ((cal.posY - y) / cal.scale - c.cy) * c.scale,
+    ];
   };
+  const pointer = (e: React.PointerEvent): MapPointer => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const c = cam.current;
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    return {
+      x: cal.posX + ((sx - size.current.w / 2) / c.scale + c.cx) * cal.scale,
+      y: cal.posY - ((sy - size.current.h / 2) / c.scale + c.cy) * cal.scale,
+      sx,
+      sy,
+      alt: e.altKey,
+    };
+  };
+  const captured = useRef<MapOverlay | null>(null);
+
+  const hitAt = (x: number, y: number) => hitTest(hits.current, x, y);
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.button !== 1) return;
     (e.target as Element).setPointerCapture(e.pointerId);
+    if (e.button === 0 && mapOverlays.length) {
+      const p = pointer(e);
+      captured.current = mapOverlays.find((o) => o.onPointerDown?.(p)) ?? null;
+      if (captured.current) return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (captured.current) return void captured.current.onPointerMove?.(pointer(e));
     const r = canvasRef.current!.getBoundingClientRect();
     const d = drag.current;
     if (d) {
@@ -201,16 +253,21 @@ export function MapCanvas() {
       d.x = e.clientX;
       d.y = e.clientY;
     } else {
-      hovered.current = hitTest(e.clientX - r.left, e.clientY - r.top);
+      hovered.current = hitAt(e.clientX - r.left, e.clientY - r.top);
       canvasRef.current!.style.cursor = hovered.current !== null ? "pointer" : "grab";
     }
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    if (captured.current) {
+      captured.current.onPointerUp?.(pointer(e));
+      captured.current = null;
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     if (d && !d.moved && e.button === 0) {
       const r = canvasRef.current!.getBoundingClientRect();
-      const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+      const hit = hitAt(e.clientX - r.left, e.clientY - r.top);
       if (hit !== null) useViewer.getState().select(hit);
     }
   };
@@ -225,7 +282,11 @@ export function MapCanvas() {
       else if (e.key === "0") fitView();
       else if (e.key.toLowerCase() === "n") setLayers((l) => ({ ...l, names: !l.names }));
       else if (e.key.toLowerCase() === "w") setLayers((l) => ({ ...l, weapons: !l.weapons }));
+      else if (e.key.toLowerCase() === "i") setLayers((l) => ({ ...l, inventory: !l.inventory }));
       else if (e.key.toLowerCase() === "s") setLayers((l) => ({ ...l, sounds: !l.sounds }));
+      else if (e.key.toLowerCase() === "v") setLayers((l) => ({ ...l, vision: !l.vision }));
+      else if (e.key === "3") setLayers((l) => ({ ...l, view3d: !l.view3d }));
+      else if (e.key.toLowerCase() === "t") setLayers((l) => ({ ...l, tps: !l.tps }));
       else if (e.key.toLowerCase() === "f" && useViewer.getState().selected !== null) setFollow((f) => !f);
     };
     window.addEventListener("keydown", onKey);
@@ -239,10 +300,20 @@ export function MapCanvas() {
   const toggle = (k: keyof Layers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
   const center = () => [size.current.w / 2, size.current.h / 2] as const;
 
+  const view3d = layers.view3d;
+  const dimButton = (
+    <button className={view3d ? "on" : ""} onClick={() => toggle("view3d")} title="Vue 3D (3) : maillage de collision de la map">
+      {view3d ? "3D" : "2D"}
+    </button>
+  );
+
   return (
     <div className="map-wrap" ref={wrapRef}>
+      {view3d && <MapView3D scene={sceneRef} vision={visionRef} layers={layersRef} />}
+      {/* le canvas 2D reste monté (ses effets s'y attachent une fois), juste caché */}
       <canvas
         ref={canvasRef}
+        style={view3d ? { display: "none" } : undefined}
         className="map-canvas"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -250,19 +321,26 @@ export function MapCanvas() {
         onPointerLeave={() => (hovered.current = null)}
         onDoubleClick={fitView}
       />
-      <div className="map-tools">
+      {!view3d && mapPanels.map((Panel, i) => (
+        <Panel key={i} />
+      ))}
+      {!view3d && <div className="map-tools">
         <button title="Zoomer (+)" onClick={() => zoomAt(1.3, ...center())}>+</button>
         <button title="Dézoomer (-)" onClick={() => zoomAt(1 / 1.3, ...center())}>−</button>
         <button title="Carte entière (0 ou double-clic)" onClick={fitView} className="wide">
           {zoomPct}%
         </button>
-      </div>
+      </div>}
       <div className="map-layers">
+        {dimButton}
         <button className={layers.names ? "on" : ""} onClick={() => toggle("names")} title="Noms (N)">
           Noms
         </button>
         <button className={layers.weapons ? "on" : ""} onClick={() => toggle("weapons")} title="Arme en main (W)">
           Armes
+        </button>
+        <button className={layers.inventory ? "on" : ""} onClick={() => toggle("inventory")} title="Stuff disponible (I)">
+          Stuff
         </button>
         <button className={layers.trails ? "on" : ""} onClick={() => toggle("trails")}>
           Trajectoires
@@ -281,10 +359,41 @@ export function MapCanvas() {
         >
           Sons
         </button>
+        <button
+          className={layers.vision ? "on" : ""}
+          onClick={() => toggle("vision")}
+          title={
+            visionError && layers.vision
+              ? visionError
+              : "Vision (V) : ce que voit chaque joueur, coupé par les murs et les smokes.\nPitch, portes et pénétration ignorés."
+          }
+        >
+          Vision{visionError && layers.vision ? " ⚠" : ""}
+        </button>
+        {layers.vision && (
+          <button
+            className={layers.visionSelectedOnly ? "on" : ""}
+            onClick={() => toggle("visionSelectedOnly")}
+            title="Vision : n'afficher que le cône du joueur sélectionné"
+          >
+            Solo
+          </button>
+        )}
         {selected !== null && (
           <button className={follow ? "on" : ""} onClick={() => setFollow((f) => !f)} title="Suivre (F)">
             Suivre {info.players[selected].name}
           </button>
+        )}
+        {view3d && selected !== null && follow && (
+          <>
+            <button className={!layers.tps ? "on" : ""} onClick={() => setLayers((l) => ({ ...l, tps: false }))} title="Suivi vu de dessus">
+              Dessus
+            </button>
+            <button className={layers.tps ? "on" : ""} onClick={() => setLayers((l) => ({ ...l, tps: true }))}
+              title="Suivi derrière l'épaule (T)">
+              TPS
+            </button>
+          </>
         )}
       </div>
     </div>

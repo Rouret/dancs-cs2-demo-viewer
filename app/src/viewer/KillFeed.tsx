@@ -1,10 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { REASONS, sinceFreeze } from "../lib/clock";
 import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
 import { Icon } from "./Icon";
 import { useViewer } from "../lib/store";
-import { FLAG } from "../lib/types";
+import { FLAG, flashLevel, Kill } from "../lib/types";
+
+const UTIL_DMG = new Set(["hegrenade", "inferno", "molotov", "incgrenade"]);
+const MERGE_S = 8; // s : les dégâts d'une même molotov / HE sur une victime forment une seule ligne
+const DETAIL_KEY = "cs-viewer.killfeed-detail";
+
+/** Ligne du kill feed : un kill, ou en mode détail des dégâts d'utilitaire / un flash. */
+type FeedItem =
+  | { type: "kill"; tick: number; k: Kill }
+  | { type: "util"; tick: number; attacker: number | null; victim: number; weapon: string; dmg: number; team: boolean }
+  | { type: "flash"; tick: number; attacker: number; victim: number; dur: number };
 
 /** Kill feed du round : les kills apparaissent au fil de la lecture, un clic y saute. */
 export function KillFeed() {
@@ -13,10 +23,42 @@ export function KillFeed() {
   const frames = useViewer((s) => s.frames);
   const seek = useViewer((s) => s.seek);
   const setPlaying = useViewer((s) => s.setPlaying);
+  const [detail, setDetail] = useState(() => {
+    try {
+      return localStorage.getItem(DETAIL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const r = info.rounds[round];
-  const kills = info.kills.filter((k) => k.round === round);
-  // ne re-rend que quand un nouveau kill passe
-  const shown = useViewer((s) => kills.filter((k) => k.tick <= s.tick).length);
+
+  const items = useMemo(() => {
+    const out: FeedItem[] = info.kills.filter((k) => k.round === round).map((k) => ({ type: "kill", tick: k.tick, k }));
+    if (!detail) return out;
+    const inRound = (t: number) => t >= r.startTick && t <= r.officialEndTick;
+    const open = new Map<string, Extract<FeedItem, { type: "util" }>>();
+    for (const d of info.damages) {
+      if (!UTIL_DMG.has(d.weapon) || d.victim === null || !inRound(d.tick)) continue;
+      const key = `${d.attacker}:${d.victim}:${d.weapon === "hegrenade" ? "he" : "fire"}`;
+      const cur = open.get(key);
+      if (cur && d.tick - cur.tick <= MERGE_S * info.tickrate) {
+        cur.dmg += d.dmg;
+        continue;
+      }
+      const it = { type: "util" as const, tick: d.tick, attacker: d.attacker, victim: d.victim, weapon: d.weapon, dmg: d.dmg, team: d.team };
+      open.set(key, it);
+      out.push(it);
+    }
+    const b = info.blinds ?? [];
+    for (let i = 0; i < b.length; i += 4) {
+      if (!inRound(b[i]) || b[i + 2] < 0) continue;
+      out.push({ type: "flash", tick: b[i], attacker: b[i + 2], victim: b[i + 1], dur: b[i + 3] });
+    }
+    return out.sort((x, y) => x.tick - y.tick);
+  }, [info, round, r, detail]);
+
+  // ne re-rend que quand une nouvelle ligne passe
+  const shown = useViewer((s) => items.filter((it) => it.tick <= s.tick).length);
   const endShown = useViewer((s) => s.tick >= r.endTick);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -24,31 +66,82 @@ export function KillFeed() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [shown]);
 
+  const toggle = () =>
+    setDetail((d) => {
+      try {
+        localStorage.setItem(DETAIL_KEY, d ? "0" : "1");
+      } catch {
+        /* stockage indisponible : l'option reste valable pour la session */
+      }
+      return !d;
+    });
+
   const sideOf = (slot: number | null, tick: number) => {
     if (slot === null || !frames) return "";
     const fl = frames.state(slot, tick).flags;
     return fl & FLAG.CT ? "ct" : fl & FLAG.T ? "t" : "";
   };
   const name = (slot: number | null) => (slot === null ? "Monde" : info.players[slot].name);
+  const replay = (tick: number) => {
+    seek(tick - 3 * info.tickrate);
+    setPlaying(true);
+  };
 
   return (
     <div className="killfeed">
       <h3>
         Kills <span className="muted">round {r.num}</span>
+        <button
+          className={`kf-detail ${detail ? "on" : ""}`}
+          onClick={toggle}
+          title="Ajoute les dégâts de molotov et de HE et les flashs"
+        >
+          Détail
+        </button>
       </h3>
       <div className="kf-list" ref={listRef}>
-        {kills.slice(0, shown).map((k, i) => {
+        {items.slice(0, shown).map((it, i) => {
+          if (it.type === "util") {
+            const fire = it.weapon !== "hegrenade";
+            return (
+              <button key={i} className={`kf-row kf-minor${it.team ? " kf-team" : ""}`} title="Revoir ce moment" onClick={() => replay(it.tick)}>
+                <span className="kf-time">{sinceFreeze(info, r, it.tick)}</span>
+                <span className="kf-main">
+                  <span className={`kf-name ${sideOf(it.attacker, it.tick)}`}>{name(it.attacker)}</span>
+                  <span className="kf-weapon">
+                    <Icon name={fire ? "inferno" : "hegrenade"} size={14} title={fire ? "Molotov" : "HE"} />
+                  </span>
+                  <span className={`kf-name ${sideOf(it.victim, it.tick)}`}>{name(it.victim)}</span>
+                  <span className="kf-dmg">
+                    −{it.dmg} HP{it.team ? " (allié)" : it.attacker === it.victim ? " (soi-même)" : ""}
+                  </span>
+                </span>
+              </button>
+            );
+          }
+          if (it.type === "flash") {
+            const lvl = flashLevel(it.dur);
+            const mate = sideOf(it.attacker, it.tick) === sideOf(it.victim, it.tick) && it.attacker !== it.victim;
+            return (
+              <button key={i} className={`kf-row kf-minor${mate ? " kf-team" : ""}`} title="Revoir ce moment" onClick={() => replay(it.tick)}>
+                <span className="kf-time">{sinceFreeze(info, r, it.tick)}</span>
+                <span className="kf-main">
+                  <span className={`kf-name ${sideOf(it.attacker, it.tick)}`}>{name(it.attacker)}</span>
+                  <span className="kf-weapon">
+                    <Icon name="flashbang" size={14} title="Flash" />
+                  </span>
+                  <span className={`kf-name ${sideOf(it.victim, it.tick)}`}>{name(it.victim)}</span>
+                  <span className={`kf-dmg kf-flash-${lvl}`}>
+                    {lvl} {it.dur.toFixed(1)} s{mate ? " (allié)" : ""}
+                  </span>
+                </span>
+              </button>
+            );
+          }
+          const k = it.k;
           const suicide = k.attacker === null || k.attacker === k.victim;
           return (
-            <button
-              key={i}
-              className="kf-row"
-              title="Revoir ce kill"
-              onClick={() => {
-                seek(k.tick - 3 * info.tickrate);
-                setPlaying(true);
-              }}
-            >
+            <button key={i} className="kf-row" title="Revoir ce kill" onClick={() => replay(k.tick)}>
               <span className="kf-time">{sinceFreeze(info, r, k.tick)}</span>
               <span className="kf-main">
                 {!suicide && <span className={`kf-name ${sideOf(k.attacker, k.tick)}`}>{name(k.attacker)}</span>}
@@ -71,7 +164,7 @@ export function KillFeed() {
             </button>
           );
         })}
-        {shown === 0 && <div className="kf-empty">Aucun kill pour l'instant.</div>}
+        {shown === 0 && <div className="kf-empty">{detail ? "Rien pour l'instant." : "Aucun kill pour l'instant."}</div>}
         {endShown && (
           <div className={`kf-end ${r.winner === "CT" ? "ct" : "t"}`}>
             {r.winner === "CT" ? r.ctTeam : r.tTeam} gagne le round

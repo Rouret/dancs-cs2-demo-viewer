@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "version": "node scripts/sync-version.mjs && git add src-tauri/Cargo.toml",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "tauri:tools": "tauri dev --features dev-tools --config src-tauri/tauri.devtools.json"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -17,12 +18,15 @@
     "@tauri-apps/plugin-opener": "^2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "three": "^0.170.0",
+    "three-mesh-bvh": "^0.8.3",
     "zustand": "^5.0.16"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
+    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^6.0.2",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"

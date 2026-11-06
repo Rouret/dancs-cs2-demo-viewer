@@ -154,12 +154,15 @@ button {
 .topbar {
   grid-area: top;
   display: grid;
-  grid-template-columns: auto 1fr auto 1fr;
+  grid-template-columns: auto auto 1fr auto 1fr;
   align-items: center;
   gap: 16px;
   padding: 0 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
+  /* en fenêtre étroite, le contenu ne doit pas déborder sur la carte et capter ses clics */
+  overflow: hidden;
+  min-width: 0;
 }
 .back {
   padding: 6px 10px;
@@ -174,6 +177,12 @@ button {
   display: flex;
   flex-direction: column;
   line-height: 1.25;
+  min-width: 0;
+  white-space: nowrap;
+}
+.match-title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .match-title strong {
   text-transform: capitalize;
@@ -956,4 +965,289 @@ button {
 }
 .stats-note {
   margin-top: 10px;
+}
+
+/* ---------- vue match ---------- */
+.view-tabs {
+  margin-bottom: 0;
+}
+.view-tabs button {
+  padding: 5px 14px;
+}
+.match-view {
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  overflow-y: auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 16px;
+  align-content: start;
+}
+.mv-block {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+  overflow-x: auto;
+}
+.mv-block h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+.mv-stats .name {
+  max-width: 180px;
+}
+.match-view .stats-table tbody tr {
+  cursor: default;
+}
+.match-view .pos {
+  color: var(--green);
+}
+.match-view .neg {
+  color: var(--red);
+}
+.mv-filters {
+  display: flex;
+  flex-direction: column;
+}
+.mv-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.mv-filters button.ct {
+  color: var(--ct);
+}
+.mv-filters button.t {
+  color: var(--t);
+}
+.mv-radar {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto 6px;
+  background: #090c11;
+  border-radius: 8px;
+}
+.mv-total td {
+  font-weight: 700;
+  background: var(--panel-2);
+}
+.mv-errors td.mv-sub {
+  font-weight: 400;
+  padding-left: 14px;
+}
+.mv-matrix {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.mv-matrix th {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 6px;
+  white-space: nowrap;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mv-matrix thead th {
+  text-align: center;
+}
+.mv-matrix tbody th {
+  text-align: left;
+}
+.mv-matrix th.ct,
+.mv-matrix .corner .ct {
+  color: var(--ct);
+}
+.mv-matrix th.t,
+.mv-matrix .corner .t {
+  color: var(--t);
+}
+.mv-matrix .corner {
+  max-width: none;
+  color: var(--muted);
+  font-weight: 400;
+}
+.mv-matrix td {
+  text-align: center;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  min-width: 56px;
+}
+.mv-matrix td.pos {
+  background: rgba(62, 207, 142, 0.1);
+}
+.mv-matrix td.neg {
+  background: rgba(255, 93, 93, 0.1);
+}
+.mv-cell {
+  cursor: pointer;
+}
+.mv-cell:hover rect {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 2;
+}
+.mv-cell-label {
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #0b0f14;
+  pointer-events: none;
+}
+.mv-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 620px;
+  margin: 0 auto 8px;
+}
+.mv-ramp {
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+}
+.mv-legend-n {
+  margin-left: auto;
+}
+.match-view .stats-table tbody tr.mv-expandable {
+  cursor: pointer;
+}
+.mv-expandable:hover td {
+  background: var(--panel-2);
+}
+.mv-caret {
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+}
+.mv-open td {
+  padding: 2px 0 8px 28px;
+  text-align: left;
+}
+.mv-incidents {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.mv-incidents button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.mv-incidents button:hover {
+  background: var(--panel-2);
+  border-color: var(--line);
+}
+.mv-when {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+}
+.mv-incidents .ct {
+  color: var(--ct);
+}
+.mv-incidents .t {
+  color: var(--t);
+}
+.mv-kind.kill {
+  color: var(--red);
+}
+
+/* ---------- kill feed : mode détail ---------- */
+.killfeed h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kf-detail {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.kf-detail.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.kf-row.kf-minor {
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.kf-row.kf-minor .kf-name {
+  font-weight: 600;
+}
+.kf-row.kf-team {
+  border-color: rgba(255, 93, 93, 0.45);
+}
+.kf-dmg {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.kf-team .kf-dmg {
+  color: var(--red);
+}
+.kf-flash-blanc {
+  color: #fff;
+  font-weight: 700;
+}
+.kf-flash-léger {
+  opacity: 0.7;
+}
+
+/* Vue 3D */
+.map3d-cut,
+.map3d-error {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(13, 17, 23, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.map3d-error {
+  top: 56px;
+  bottom: auto;
+  color: #ff8a8a;
+}
+.map3d-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }

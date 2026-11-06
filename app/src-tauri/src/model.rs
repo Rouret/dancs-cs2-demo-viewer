@@ -22,6 +22,7 @@ pub mod flags {
     pub const DEFUSING: u32 = 8;
     pub const CT: u32 = 16;
     pub const T: u32 = 32;
+    pub const DUCKING: u32 = 64;
 }
 
 #[derive(Serialize, Clone)]
@@ -46,6 +47,11 @@ pub struct MatchInfo {
     /// Sons émis par les joueurs (player_sound du jeu), aplatis par 4 :
     /// [tick, joueur, rayon en unités, 1 si bruit de pas sinon 0].
     pub sounds: Vec<i32>,
+    /// Balles tirées à travers une smoke active, aplaties par 4 :
+    /// [tick, joueur, index de la smoke dans `nades`, yaw du tir].
+    pub smoke_shots: Vec<f32>,
+    /// Joueurs flashés, aplatis par 4 : [tick, joueur, lanceur (-1 si inconnu), durée en s].
+    pub blinds: Vec<f32>,
 }
 
 #[derive(Serialize, Clone)]

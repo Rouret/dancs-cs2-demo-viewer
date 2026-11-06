@@ -25,6 +25,8 @@ interface ViewerState {
   playing: boolean;
   speed: number;
   selected: number | null;
+  /** La caméra suit le joueur sélectionné. */
+  follow: boolean;
   /** Avancement du parsing (événements « parse-progress » de Rust). */
   progress: ParseProgress | null;
 
@@ -66,6 +68,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
   playing: false,
   speed: 1,
   selected: null,
+  follow: false,
   progress: null,
 
   openDemo: async (path) => {
@@ -76,7 +79,8 @@ export const useViewer = create<ViewerState>((set, get) => ({
         ? await invoke<MatchInfo>("open_demo", { path })
         : ((await (await fetch("/dev-demo/info.json")).json()) as MatchInfo);
       if (info.rounds.length === 0) throw new Error("Aucun round trouvé dans cette démo.");
-      set({ info, status: "ready", selected: null });
+      // round et images remis à zéro : ceux de la démo précédente peuvent ne pas exister dans celle-ci
+      set({ info, status: "ready", selected: null, round: 0, frames: null });
       await get().setRound(0, "freeze");
     } catch (e) {
       set({ status: "error", error: String(e), info: null });

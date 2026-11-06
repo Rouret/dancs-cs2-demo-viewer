@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { useViewer } from "../lib/store";
 import { FLAG, MatchInfo } from "../lib/types";
 
-const UTILITY = new Set(["hegrenade", "inferno", "molotov", "incgrenade", "flashbang", "smokegrenade", "decoy"]);
+export const UTILITY = new Set(["hegrenade", "inferno", "molotov", "incgrenade", "flashbang", "smokegrenade", "decoy"]);
 
-interface Line {
+export interface Line {
   slot: number;
   side: "ct" | "t" | "";
   kills: number;
@@ -96,7 +96,7 @@ export function RoundStats() {
   );
 }
 
-function computeStats(info: MatchInfo, round: number, tick: number, scope: "round" | "match"): Line[] {
+export function computeStats(info: MatchInfo, round: number, tick: number, scope: "round" | "match"): Line[] {
   const from = scope === "round" ? info.rounds[round].startTick : info.rounds[0].startTick;
   const lines: Line[] = info.players.map((_, slot) => ({
     slot, side: "", kills: 0, deaths: 0, assists: 0, hs: 0, dmg: 0, utilDmg: 0,

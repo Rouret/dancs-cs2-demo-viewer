@@ -4,11 +4,13 @@ import { startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
 import { KillFeed } from "./KillFeed";
 import { RoundStats } from "./RoundStats";
 import { MapCanvas } from "./MapCanvas";
+import { MatchView } from "./MatchView";
 import { TeamPanels } from "./TeamPanel";
 import { Timeline } from "./Timeline";
 
 export function Viewer() {
   const info = useViewer((s) => s.info)!;
+  const [view, setView] = useState<"round" | "match">("round");
 
   useEffect(() => startPlaybackLoop(), []);
 
@@ -71,19 +73,25 @@ export function Viewer() {
 
   return (
     <div className="viewer">
-      <TopBar />
-      <aside className="left">
-        <TeamPanels />
-      </aside>
-      <main className="center">
-        <MapCanvas />
-      </main>
-      <aside className="right">
-        <RightPanel />
-      </aside>
-      <footer className="bottom">
-        <Timeline />
-      </footer>
+      <TopBar view={view} setView={setView} />
+      {view === "match" ? (
+        <MatchView onOpenRound={() => setView("round")} />
+      ) : (
+        <>
+          <aside className="left">
+            <TeamPanels />
+          </aside>
+          <main className="center">
+            <MapCanvas />
+          </main>
+          <aside className="right">
+            <RightPanel />
+          </aside>
+          <footer className="bottom">
+            <Timeline />
+          </footer>
+        </>
+      )}
     </div>
   );
 }
@@ -106,7 +114,7 @@ function RightPanel() {
   );
 }
 
-function TopBar() {
+function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "round" | "match") => void }) {
   const info = useViewer((s) => s.info)!;
   const round = useViewer((s) => s.round);
   const close = useViewer((s) => s.closeDemo);
@@ -123,6 +131,14 @@ function TopBar() {
       <button className="back" onClick={close} title="Ouvrir une autre démo">
         ← Démos
       </button>
+      <div className="stats-scope view-tabs">
+        <button className={view === "round" ? "on" : ""} onClick={() => setView("round")}>
+          Round
+        </button>
+        <button className={view === "match" ? "on" : ""} onClick={() => setView("match")}>
+          Match
+        </button>
+      </div>
       <div className="match-title">
         <strong>{info.map.replace("de_", "")}</strong>
         <span className="muted">

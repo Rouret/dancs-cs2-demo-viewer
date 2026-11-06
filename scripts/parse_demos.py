@@ -2,6 +2,7 @@
 
 Usage :  python scripts/parse_demos.py            (ne re-parse pas ce qui est déjà fait)
          python scripts/parse_demos.py --force
+         python scripts/parse_demos.py --src demos/hf (autre dossier de démos)
 """
 import sys
 from pathlib import Path
@@ -90,9 +91,10 @@ def parse_one(dem: Path, force: bool) -> None:
 
 def main() -> None:
     force = "--force" in sys.argv
-    demos = sorted(DEMOS.rglob("*.dem"))
+    src = ROOT / sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else DEMOS
+    demos = sorted(src.rglob("*.dem"))
     if not demos:
-        print(f"Aucune démo dans {DEMOS} (lance d'abord extract_archives.py)")
+        print(f"Aucune démo dans {src} (lance d'abord extract_archives.py)")
         return
     for i, dem in enumerate(demos, 1):
         print(f"[{i}/{len(demos)}] {dem.parent.name} / {dem.name}")

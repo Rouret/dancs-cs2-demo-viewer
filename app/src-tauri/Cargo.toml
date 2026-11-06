@@ -27,6 +27,17 @@ serde_json = "1"
 parser = { path = "../vendor/demoparser/parser" }
 ahash = "0.8"
 memmap2 = "0.9"
+parry3d = "0.31.1"
+# Outils internes de dev (classification des strats), absents du build normal.
+sha2 = { version = "0.10", optional = true }
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+
+[features]
+dev-tools = ["dep:sha2", "dep:rusqlite"]
+
+[[bin]]
+name = "round_keys"
+required-features = ["dev-tools"]
 
 # Le parseur est lent sans optimisations : on optimise les dépendances même en mode dev.
 [profile.dev.package."*"]
