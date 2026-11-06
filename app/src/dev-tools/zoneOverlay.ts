@@ -43,6 +43,46 @@ function dot(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, f
 
 const midpoint = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
+const SNAP_PX = 10;
+
+/**
+ * Aimant : colle le point au sommet le plus proche des autres zones, sinon à leur bord le plus proche
+ * (à SNAP_PX pixels écran près), pour que deux zones voisines partagent exactement leur frontière.
+ * Alt enfoncé = pas d'aimant.
+ */
+function snap(p: MapPointer, skipZone: number | null): [number, number] {
+  const raw: [number, number] = [Math.round(p.x), Math.round(p.y)];
+  if (p.alt || !lastToScreen) return raw;
+  const toScreen = lastToScreen;
+  const dist = ([x, y]: [number, number]) => {
+    const [sx, sy] = toScreen(x, y);
+    return Math.hypot(sx - p.sx, sy - p.sy);
+  };
+  const polys = useZones.getState().zones.filter((_, i) => i !== skipZone).map((z) => z.polygon);
+
+  let best: [number, number] | null = null, bestD = SNAP_PX;
+  for (const poly of polys)
+    for (const v of poly) {
+      const d = dist(v);
+      if (d <= bestD) [best, bestD] = [v, d];
+    }
+  if (best) return [...best];
+
+  for (const poly of polys)
+    poly.forEach(([ax, ay], i) => {
+      const [bx, by] = poly[(i + 1) % poly.length];
+      const len2 = (bx - ax) ** 2 + (by - ay) ** 2;
+      if (!len2) return;
+      // projection orthogonale du point sur le segment (en coordonnées du jeu : l'écran est une similitude)
+      const t = Math.max(0, Math.min(1, ((p.x - ax) * (bx - ax) + (p.y - ay) * (by - ay)) / len2));
+      const q: [number, number] = [ax + t * (bx - ax), ay + t * (by - ay)];
+      const d = dist(q);
+      if (d <= bestD) [best, bestD] = [q, d];
+    });
+  // shortcut: arrondi à l'unité, le point reste à < 1 unité du bord voisin ; insérer un sommet chez le voisin si ça gêne
+  return best ? [Math.round(best[0]), Math.round(best[1])] : raw;
+}
+
 export const zoneOverlay: MapOverlay = {
   draw(v) {
     lastToScreen = v.toScreen;
@@ -106,7 +146,7 @@ export const zoneOverlay: MapOverlay = {
       const [sx, sy] = lastToScreen!(x, y);
       return Math.hypot(sx - p.sx, sy - p.sy) <= HANDLE_PX;
     };
-    const pt: [number, number] = [Math.round(p.x), Math.round(p.y)];
+    const pt = snap(p, st.drawing ? null : st.selected);
 
     if (st.drawing) {
       const first = st.drawing[0];
@@ -137,7 +177,7 @@ export const zoneOverlay: MapOverlay = {
   onPointerMove(p) {
     if (!dragging) return;
     const poly = [...useZones.getState().zones[dragging.zone].polygon];
-    poly[dragging.vertex] = [Math.round(p.x), Math.round(p.y)];
+    poly[dragging.vertex] = snap(p, dragging.zone);
     replace(dragging.zone, poly);
   },
 

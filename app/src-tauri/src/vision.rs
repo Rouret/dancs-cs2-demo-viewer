@@ -1,5 +1,5 @@
 //! Cône de vision des joueurs, coupé par la géométrie de la map et par les smokes,
-//! en tenant compte des smokes cassées par une HE ou par le spam.
+//! en tenant compte des trous ouverts par une HE dans les smokes.
 //!
 //! Le maillage de collision vient d'awpy-data (`<map>.mesh`, format « AWMH »), téléchargé par
 //! `scripts/download_geometry.py` dans `app/geometry/`. Pour chaque joueur vivant, on lance des
@@ -82,9 +82,8 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
     let smokes: Vec<RoundSmoke> = info
         .nades
         .iter()
-        .enumerate()
-        .filter(|(_, g)| g.round == round)
-        .filter_map(|(i, g)| smoke_span(g, tr).map(|(start, end)| RoundSmoke { idx: i, x: g.x, y: g.y, z: g.z, start, end }))
+        .filter(|g| g.round == round)
+        .filter_map(|g| smoke_span(g, tr).map(|(start, end)| RoundSmoke { x: g.x, y: g.y, z: g.z, start, end }))
         .collect();
     // HE du round : (explosion, x, y, z)
     let hes: Vec<(i32, f32, f32, f32)> = info
@@ -93,14 +92,6 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
         .filter(|g| breaks && g.kind == "he" && g.round == round)
         .filter_map(|g| Some((g.detonate_tick?, g.x, g.y, g.z)))
         .collect();
-    // Balles à travers les smokes du round : (tick, joueur, index de la smoke)
-    let shots: Vec<(i32, usize, usize)> = info
-        .smoke_shots
-        .chunks(4)
-        .filter(|_| breaks)
-        .map(|c| (c[0] as i32, c[1] as usize, c[2] as usize))
-        .filter(|s| smokes.iter().any(|k| k.idx == s.2))
-        .collect();
 
     let per_frame = n * RAYS;
     let mut dist = vec![0f32; count * per_frame];
@@ -108,7 +99,7 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
     let chunk = count.div_ceil(threads).max(1);
     std::thread::scope(|sc| {
         for (c, out) in dist.chunks_mut(chunk * per_frame).enumerate() {
-            let (smokes, hes, shots) = (&smokes, &hes, &shots);
+            let (smokes, hes) = (&smokes, &hes);
             sc.spawn(move || {
                 for (k, frame_out) in out.chunks_mut(per_frame).enumerate() {
                     let tick = first + ((c * chunk + k) as i32) * VISION_STEP;
@@ -116,7 +107,7 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
                     let active: Vec<SmokeState> = smokes
                         .iter()
                         .filter(|s| tick >= s.start && tick <= s.end)
-                        .map(|s| SmokeState::at(s, tick, hes, shots, n))
+                        .map(|s| SmokeState::at(s, tick, hes))
                         .collect();
                     for slot in 0..n {
                         let p = &m.frames[base + slot * PLAYER_FIELDS..][..PLAYER_FIELDS];
@@ -126,10 +117,10 @@ pub fn round_vision_with(m: &ParsedMatch, mesh: &TriMesh, round: usize, breaks: 
                         }
                         let feet = p[2];
                         let eye = feet + if fl & flags::DUCKING != 0 { EYE_DUCKING } else { EYE_STANDING };
-                        // smokes qui bloquent ce joueur : à sa hauteur, et pas cassées par son propre spam
+                        // smokes qui bloquent ce joueur : à sa hauteur (tirer dedans ne les ouvre pas, seule une HE y fait un trou)
                         let blocking: Vec<&SmokeState> = active
                             .iter()
-                            .filter(|s| !s.spammed_by[slot] && eye > s.z - 60.0 && eye < s.z + SMOKE_HEIGHT)
+                            .filter(|s| eye > s.z - 60.0 && eye < s.z + SMOKE_HEIGHT)
                             .collect();
                         for (i, d) in frame_out[slot * RAYS..][..RAYS].iter_mut().enumerate() {
                             let a = (p[3] - FOV / 2.0 + FOV * i as f32 / (RAYS - 1) as f32).to_radians();
@@ -190,9 +181,6 @@ fn reach(mesh: &TriMesh, x: f32, y: f32, feet: f32, eye: f32, dx: f32, dy: f32) 
 /// Trou ouvert par une HE qui explose dans une smoke : rayon, puis durée avant qu'il soit rebouché.
 const HE_HOLE_RADIUS: f32 = 130.0;
 const HE_HOLE_TICKS: i32 = 192; // 3 s
-/// Un joueur voit à travers une smoke s'il y a tiré au moins SPAM_MIN balles dans la dernière seconde.
-const SPAM_MIN: usize = 2;
-const SPAM_TICKS: i32 = 64;
 const SMOKE_HEIGHT: f32 = 200.0;
 /// Au-delà, une balle ne compte plus pour casser une smoke.
 const MAX_SHOT_RANGE: f32 = 3000.0;
@@ -204,8 +192,6 @@ fn smoke_span(g: &Nade, tickrate: i32) -> Option<(i32, i32)> {
 }
 
 struct RoundSmoke {
-    /// index dans `MatchInfo::nades`
-    idx: usize,
     x: f32,
     y: f32,
     z: f32,
@@ -213,30 +199,23 @@ struct RoundSmoke {
     end: i32,
 }
 
-/// État d'une smoke à un tick : trous laissés par les HE, joueurs qui la spamment.
+/// État d'une smoke à un tick : trous laissés par les HE.
 struct SmokeState {
     x: f32,
     y: f32,
     z: f32,
     holes: Vec<(f32, f32, f32)>,
-    spammed_by: Vec<bool>,
 }
 
 impl SmokeState {
-    fn at(s: &RoundSmoke, tick: i32, hes: &[(i32, f32, f32, f32)], shots: &[(i32, usize, usize)], players: usize) -> SmokeState {
+    fn at(s: &RoundSmoke, tick: i32, hes: &[(i32, f32, f32, f32)]) -> SmokeState {
         let holes = hes
             .iter()
             .filter(|h| h.0 >= s.start && tick >= h.0 && tick - h.0 < HE_HOLE_TICKS)
             .filter(|h| (h.1 - s.x).hypot(h.2 - s.y) < SMOKE_RADIUS + HE_HOLE_RADIUS && (h.3 - s.z).abs() < SMOKE_HEIGHT)
             .map(|h| (h.1, h.2, he_hole_radius(tick - h.0)))
             .collect();
-        let mut count = vec![0usize; players];
-        for sh in shots {
-            if sh.2 == s.idx && tick >= sh.0 && tick - sh.0 < SPAM_TICKS && sh.1 < players {
-                count[sh.1] += 1;
-            }
-        }
-        SmokeState { x: s.x, y: s.y, z: s.z, holes, spammed_by: count.iter().map(|&c| c >= SPAM_MIN).collect() }
+        SmokeState { x: s.x, y: s.y, z: s.z, holes }
     }
 
     /// Distance où le rayon 2D est arrêté par la smoke (hors des trous), None s'il passe.
@@ -332,8 +311,8 @@ mod tests {
     }
 
     #[test]
-    fn smoke_cassee_par_une_he_et_par_le_spam() {
-        let mut s = SmokeState { x: 300.0, y: 0.0, z: 0.0, holes: vec![], spammed_by: vec![false] };
+    fn smoke_trouee_par_une_he() {
+        let mut s = SmokeState { x: 300.0, y: 0.0, z: 0.0, holes: vec![] };
         assert_eq!(s.block(0.0, 0.0, 1.0, 0.0), Some(156.0));
         // trou de HE au centre : le rayon y entre mais bute sur le bord encore plein
         s.holes.push((300.0, 0.0, 130.0));

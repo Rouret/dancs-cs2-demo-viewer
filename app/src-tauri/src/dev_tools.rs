@@ -85,43 +85,193 @@ pub fn round_keys(path: &Path, m: &ParsedMatch) -> Result<DemoRounds, String> {
     })
 }
 
-/// Propositions automatiques (source 'auto') de data/labels.db pour une démo, dernière taxonomie.
+// ---------- labels (data/labels.db, écrit par scripts/autolabel.py et par le mode label) ----------
+
+fn open_db(read_only: bool) -> Result<rusqlite::Connection, String> {
+    let db = repo().join("data").join("labels.db");
+    if !db.exists() {
+        return Err("data/labels.db absent : lancer scripts/autolabel.py".into());
+    }
+    let flags = if read_only {
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
+    } else {
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
+    };
+    rusqlite::Connection::open_with_flags(&db, flags).map_err(|e| e.to_string())
+}
+
+fn err(e: rusqlite::Error) -> String {
+    e.to_string()
+}
+
+/// Propositions automatiques et labels humains courants d'une démo, dernière taxonomie.
 #[derive(Serialize)]
 pub struct AutoLabels {
+    pub demo_id: String,
+    pub taxonomy_version: i64,
     /// Définition de la taxonomie (JSON), pour séparer dimensions jugées et calculées.
     pub taxonomy: String,
-    /// [freeze_end_tick, dimension, valeur JSON, confiance]
-    pub labels: Vec<(i64, String, String, f64)>,
+    /// [freeze_end_tick, dimension, valeur JSON, confiance, model_version]
+    pub labels: Vec<(i64, String, String, f64, String)>,
+    /// Dernier label humain par round et dimension : [freeze_end_tick, dimension, valeur JSON]
+    pub human: Vec<(i64, String, String)>,
 }
 
 #[tauri::command]
 pub async fn auto_labels(path: String) -> Result<AutoLabels, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let db = repo().join("data").join("labels.db");
-        if !db.exists() {
-            return Err("data/labels.db absent : lancer scripts/autolabel.py".into());
-        }
-        let sha = sha256_file(Path::new(&path))?;
-        let con = rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|e| e.to_string())?;
+        let con = open_db(true)?;
+        let demo_id = sha256_file(Path::new(&path))?;
         let (version, taxonomy): (i64, String) = con
             .query_row("SELECT version, definition_json FROM taxonomies ORDER BY version DESC LIMIT 1", [], |r| {
                 Ok((r.get(0)?, r.get(1)?))
             })
             .map_err(|e| format!("Aucune taxonomie dans labels.db : {e}"))?;
-        let mut q = con
+        let labels = con
             .prepare(
-                "SELECT freeze_end_tick, dimension, value_json, auto_confidence FROM labels \
+                "SELECT freeze_end_tick, dimension, value_json, auto_confidence, model_version FROM labels \
                  WHERE demo_id = ?1 AND taxonomy_version = ?2 AND source = 'auto' ORDER BY id",
             )
-            .map_err(|e| e.to_string())?;
-        let labels = q
-            .query_map(rusqlite::params![sha, version], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
-            .map_err(|e| e.to_string())?
+            .map_err(err)?
+            .query_map(rusqlite::params![demo_id, version], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
+            .map_err(err)?
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| e.to_string())?;
-        Ok(AutoLabels { taxonomy, labels })
+            .map_err(err)?;
+        let human = con
+            .prepare(
+                "SELECT freeze_end_tick, dimension, value_json FROM labels l WHERE demo_id = ?1 AND taxonomy_version = ?2 \
+                 AND source IN ('human', 'migrated') AND id = (SELECT MAX(id) FROM labels m WHERE m.demo_id = l.demo_id \
+                 AND m.freeze_end_tick = l.freeze_end_tick AND m.dimension = l.dimension \
+                 AND m.taxonomy_version = l.taxonomy_version AND m.source IN ('human', 'migrated'))",
+            )
+            .map_err(err)?
+            .query_map(rusqlite::params![demo_id, version], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map_err(err)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(err)?;
+        Ok(AutoLabels { demo_id, taxonomy_version: version, taxonomy, labels, human })
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[derive(Serialize)]
+pub struct QueueItem {
+    pub demo_id: String,
+    pub freeze_end_tick: i64,
+    pub round_num: i64,
+    pub blind: bool,
+    /// Chemin complet du .dem (demos/hf/<hf_path>).
+    pub path: String,
+    /// Déjà labellisé dans ce lot avec la dernière taxonomie (executeType ou skip présent).
+    pub done: bool,
+}
+
+#[derive(Serialize)]
+pub struct Queue {
+    pub batch_id: i64,
+    pub items: Vec<QueueItem>,
+}
+
+/// Rounds du dernier lot, regroupés par démo (ouvrir une démo coûte quelques secondes) puis dans l'ordre des rounds.
+#[tauri::command]
+pub fn batch_queue() -> Result<Queue, String> {
+    let con = open_db(true)?;
+    let batch_id: i64 = con
+        .query_row("SELECT MAX(batch_id) FROM batches", [], |r| r.get::<_, Option<i64>>(0))
+        .map_err(err)?
+        .ok_or("Aucun lot : lancer scripts/select_batch.py")?;
+    let hf = repo().join("demos").join("hf");
+    let items = con
+        .prepare(
+            "SELECT b.demo_id, b.freeze_end_tick, r.round_num, b.blind, d.hf_path, \
+             EXISTS (SELECT 1 FROM labels l WHERE l.demo_id = b.demo_id AND l.freeze_end_tick = b.freeze_end_tick \
+                     AND l.batch_id = b.batch_id AND l.source IN ('human', 'migrated') \
+                     AND l.dimension IN ('executeType', 'skip') \
+                     AND l.taxonomy_version = (SELECT MAX(version) FROM taxonomies)) \
+             FROM batch_rounds b JOIN rounds r USING (demo_id, freeze_end_tick) JOIN demos d USING (demo_id) \
+             WHERE b.batch_id = ?1 \
+             ORDER BY (SELECT MIN(c.priority) FROM batch_rounds c WHERE c.batch_id = b.batch_id AND c.demo_id = b.demo_id), \
+                      r.round_num",
+        )
+        .map_err(err)?
+        .query_map([batch_id], |r| {
+            let hf_path: String = r.get(4)?;
+            Ok(QueueItem {
+                demo_id: r.get(0)?,
+                freeze_end_tick: r.get(1)?,
+                round_num: r.get(2)?,
+                blind: r.get(3)?,
+                path: hf.join(&hf_path).to_string_lossy().to_string(),
+                done: r.get(5)?,
+            })
+        })
+        .map_err(err)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(err)?;
+    Ok(Queue { batch_id, items })
+}
+
+/// Un label humain, tel qu'envoyé par le mode label.
+#[derive(serde::Deserialize, Serialize)]
+pub struct LabelRow {
+    pub demo_id: String,
+    pub freeze_end_tick: i64,
+    pub dimension: String,
+    pub value_json: String,
+    pub taxonomy_version: i64,
+    pub author: String,
+    pub model_version: Option<String>,
+    pub auto_confidence: Option<f64>,
+    /// Proposition du moment (affichée, ou masquée en aveugle).
+    pub proposed_json: Option<String>,
+    pub human_confidence: String,
+    pub batch_id: Option<i64>,
+}
+
+/// Enregistre les labels d'un round : d'abord dans data/labels/human.jsonl (versionné, la seule copie qui
+/// survit à la perte de labels.db), puis dans labels.db. Append-only : une correction pointe vers la ligne remplacée.
+#[tauri::command]
+pub fn labels_save(rows: Vec<LabelRow>) -> Result<(), String> {
+    use std::io::Write;
+    for r in &rows {
+        serde_json::from_str::<serde_json::Value>(&r.value_json)
+            .map_err(|e| format!("{} : JSON invalide : {e}", r.dimension))?;
+    }
+    let mut con = open_db(false)?;
+    let now: String =
+        con.query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')", [], |r| r.get(0)).map_err(err)?;
+
+    let dir = repo().join("data").join("labels");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("human.jsonl"))
+        .map_err(|e| e.to_string())?;
+    for r in &rows {
+        let mut v = serde_json::to_value(r).map_err(|e| e.to_string())?;
+        v["created_at"] = now.clone().into();
+        writeln!(f, "{v}").map_err(|e| e.to_string())?;
+    }
+    f.sync_all().map_err(|e| e.to_string())?;
+
+    let tx = con.transaction().map_err(err)?;
+    for r in &rows {
+        tx.execute(
+            "INSERT INTO labels (demo_id, freeze_end_tick, dimension, value_json, taxonomy_version, source, author, \
+             model_version, auto_confidence, proposed_json, human_confidence, batch_id, created_at, supersedes) \
+             VALUES (?1, ?2, ?3, ?4, ?5, 'human', ?6, ?7, ?8, ?9, ?10, ?11, ?12, \
+             (SELECT MAX(id) FROM labels WHERE demo_id = ?1 AND freeze_end_tick = ?2 AND dimension = ?3 \
+              AND taxonomy_version = ?5 AND source IN ('human', 'migrated')))",
+            rusqlite::params![
+                r.demo_id, r.freeze_end_tick, r.dimension, r.value_json, r.taxonomy_version, r.author,
+                r.model_version, r.auto_confidence, r.proposed_json, r.human_confidence, r.batch_id, now
+            ],
+        )
+        .map_err(err)?;
+    }
+    tx.commit().map_err(err)
 }

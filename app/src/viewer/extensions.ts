@@ -38,3 +38,6 @@ export const mapOverlays: MapOverlay[] = [];
 
 /** Composants affichés par-dessus la carte (boutons, panneaux). */
 export const mapPanels: ComponentType[] = [];
+
+/** Composants dessinés dans la piste de la timeline ; `pct` place un tick en % de la largeur. */
+export const timelinePanels: ComponentType<{ pct: (tick: number) => string }>[] = [];

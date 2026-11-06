@@ -4,7 +4,7 @@ Lit data/parsed/rounds.parquet (maps valides), les tracks et les événements pa
 data/taxonomy/v<n>.json et écrit data/labels.db : demos, rounds, taxonomies, et une ligne source='auto'
 par round et par dimension. Aucun label humain n'est écrit ici.
 
-Usage :  python scripts/autolabel.py [--taxonomy 1]
+Usage :  python scripts/autolabel.py [--taxonomy 2]   (par défaut : la dernière version de data/taxonomy/)
 Prérequis : ingest_strats.py
 """
 import argparse
@@ -21,7 +21,7 @@ from parse_demos import OUT, ROOT
 from patterns import buy_type
 
 DB = ROOT / "data" / "labels.db"
-MODEL = "rules-v1"
+MODEL = "rules-v3"
 DT = 0.25  # pas des tracks (4 Hz)
 NADES = {"smokes": "smoke", "molotovs": "molotov", "flashes": "flash", "he": "he"}
 
@@ -92,7 +92,11 @@ class Demo:
                                            "zone": zone_of(zones, n["x"].to_numpy(), n["y"].to_numpy(), n["z"].to_numpy())}))
         self.nades = pd.concat(nades, ignore_index=True) if nades else pd.DataFrame(columns=["tick", "kind", "zone"])
         self.plants = self._load(d, "bomb_planted")
-        self.ticks = pd.read_parquet(d / "ticks.parquet", columns=["tick", "steamid", "team_num", "current_equip_value"])
+        self.ticks = pd.read_parquet(d / "ticks.parquet",
+                                     columns=["tick", "steamid", "team_num", "current_equip_value", "X", "Y", "Z", "is_alive"])
+        ct = self.ticks[(self.ticks["team_num"] == 3) & self.ticks["is_alive"]]
+        self.ct = pd.DataFrame({"tick": ct["tick"].to_numpy(),
+                                "zone": zone_of(zones, ct["X"].to_numpy(), ct["Y"].to_numpy(), ct["Z"].to_numpy())})
 
     @staticmethod
     def _load(d: Path, name: str) -> pd.DataFrame:
@@ -180,6 +184,7 @@ def label_round(dm: Demo, r, tax: dict, mc: dict) -> tuple[dict, dict]:
 
     # --- executeType
     g = j["executeType"]["guide"]
+    split, split_c = False, 0.9  # pas d'engagement ou pas d'entrée groupée : pas de split
     if eng_site is None:
         execute, execute_c = "none", 0.9
     else:
@@ -195,20 +200,27 @@ def label_round(dm: Demo, r, tax: dict, mc: dict) -> tuple[dict, dict]:
         group = best_window(list(entries.values()), g["entry_window_s"])
         if not group:
             execute, execute_c = "contact", 0.4
+            split_c = 0.5
         else:
             t0 = group[0]
             who = [s for s, t in entries.items() if t0 <= t <= group[-1]]
-            util = int(((nades["t"] >= t0 - g["fullexec_utility_window_s"]) & (nades["t"] <= t0)
-                        & nades["zone"].isin(mc["siteArea"][eng_site])).sum())
+            area = mc["siteArea"][eng_site]
+            # seules les smokes posées avant l'entrée font une exec ; les utilitaires lancés en arrivant n'en font pas une
+            smokes = int(((nades["t"] >= t0 - g["fullexec_smoke_window_s"]) & (nades["t"] <= t0 + g["fullexec_smoke_after_entry_s"])
+                          & (nades["kind"] == "smoke") & nades["zone"].isin(mc["execSmokeZones"][eng_site])).sum())
+            entry_tick = round((fe + t0 * TICKRATE) / 16) * 16  # ticks.parquet est à 4 Hz, calé sur tick % 16
+            defend = set(area) | set(mc["approach"][eng_site])
+            ct_def = int(((dm.ct["tick"] == entry_tick) & dm.ct["zone"].isin(defend)).sum())
             per_access = pd.Series([prev[s] for s in who]).value_counts()
-            if (per_access >= g["split_min_t_per_access"]).sum() >= 2:
-                execute, execute_c = "split", 0.7
-            elif len(who) >= g["fullexec_min_t"] and util >= g["fullexec_min_utility"]:
-                execute, execute_c = "fullExec", conf(util, g["fullexec_min_utility"] - 0.5, 4)
-            elif util <= 1:
-                execute, execute_c = "contact", 0.8 if util == 0 else 0.6
+            # le split est indépendant de la préparation : un fullExec ou un contact peut être un split
+            accesses = int((per_access >= j["split"]["guide"]["min_t_per_access"]).sum())
+            split, split_c = accesses >= 2, 0.7 if accesses >= 2 else 0.6
+            if len(who) >= g["fullexec_min_t"] and smokes >= g["fullexec_min_smokes"]:
+                execute, execute_c = "fullExec", conf(smokes, g["fullexec_min_smokes"] - 0.5, 3)
+            elif ct_def <= g["maptake_max_ct_defenders"]:
+                execute, execute_c = "mapTake", 0.8 if ct_def == 0 else 0.6
             else:
-                execute, execute_c = "fullExec", 0.5
+                execute, execute_c = "contact", 0.8 if smokes == 0 else 0.6
 
     # --- fake : avant le premier engagement, sur l'autre site
     g = j["fake"]["guide"]
@@ -253,6 +265,7 @@ def label_round(dm: Demo, r, tax: dict, mc: dict) -> tuple[dict, dict]:
         "roundAltered": (altered, 1.0),
         "tempo": (tempo, tempo_c),
         "executeType": (execute, execute_c),
+        "split": (bool(split), split_c),
         "fake": (fake, fake_c),
         "lurk": (bool(lurk), lurk_c),
         "rotate": (bool(rotate), rotate_c),
@@ -262,9 +275,10 @@ def label_round(dm: Demo, r, tax: dict, mc: dict) -> tuple[dict, dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--taxonomy", type=int, default=1)
+    ap.add_argument("--taxonomy", type=int, help="version (défaut : la dernière)")
     a = ap.parse_args()
-    tax_file = ROOT / "data" / "taxonomy" / f"v{a.taxonomy}.json"
+    versions = sorted(int(f.stem[1:]) for f in (ROOT / "data" / "taxonomy").glob("v*.json"))
+    tax_file = ROOT / "data" / "taxonomy" / f"v{a.taxonomy or versions[-1]}.json"
     tax = json.loads(tax_file.read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -308,7 +322,7 @@ def main() -> None:
 
     s = pd.DataFrame(stats)
     print(f"\n{DB.relative_to(ROOT)} : {len(s)} rounds")
-    for k in ["engagement", "finalSite", "tempo", "executeType", "roundAltered", "lurk", "rotate", "buy"]:
+    for k in ["engagement", "finalSite", "tempo", "executeType", "split", "roundAltered", "lurk", "rotate", "buy"]:
         print(f"  {k:<13}", s[k].value_counts(normalize=True).round(2).to_dict())
     print("  fake         ", f"{(s['fake'] != 'null').mean():.0%} des rounds")
 

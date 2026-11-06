@@ -89,6 +89,8 @@ export interface MatchInfo {
   sounds: number[];
   /** Balles à travers une smoke : [tick, joueur, index de la smoke dans nades, yaw] aplati par 4. */
   smokeShots: number[];
+  /** Joueurs flashés : [tick, joueur, lanceur (-1 si inconnu), durée en s] aplati par 4. */
+  blinds?: number[];
 }
 
 /** Drapeaux d'état d'un joueur (voir model.rs). */
@@ -118,4 +120,14 @@ export interface PlayerState {
   side: Side | null;
   weapon: string;
   inventory: string[];
+}
+
+export type FlashLevel = "léger" | "flashé" | "blanc";
+
+/**
+ * Niveau d'un flash d'après sa durée totale, seule info fiable des démos (flash_max_alpha vaut toujours 255).
+ * Seuils empiriques : les durées se groupent sous 1 s (dos ou loin) et au-delà de 3 s (pris en face).
+ */
+export function flashLevel(seconds: number): FlashLevel {
+  return seconds >= 3 ? "blanc" : seconds >= 1 ? "flashé" : "léger";
 }

@@ -8,7 +8,7 @@ import { MapOverlay, mapOverlays, mapPanels, MapPointer } from "./extensions";
 
 const MIN_ZOOM = 0.6; // relatif à « carte entière »
 const LAYERS_KEY = "cs-viewer.layers";
-const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, sounds: false,
+const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, inventory: false, sounds: false,
   vision: false, visionSelectedOnly: false };
 
 /** Options d'affichage de la carte, mémorisées d'une session à l'autre. */
@@ -39,7 +39,9 @@ export function MapCanvas() {
   const hits = useRef<{ slot: number; x: number; y: number; r: number }[]>([]);
   const hovered = useRef<number | null>(null);
   const [layers, setLayers] = useState<Layers>(loadLayers);
-  const [follow, setFollow] = useState(false);
+  const follow = useViewer((s) => s.follow);
+  const setFollow = (f: boolean | ((f: boolean) => boolean)) =>
+    useViewer.setState((s) => ({ follow: typeof f === "function" ? f(s.follow) : f }));
   const [zoomPct, setZoomPct] = useState(100);
   const layersRef = useRef(layers);
   layersRef.current = layers;
@@ -289,6 +291,7 @@ export function MapCanvas() {
       else if (e.key === "0") fitView();
       else if (e.key.toLowerCase() === "n") setLayers((l) => ({ ...l, names: !l.names }));
       else if (e.key.toLowerCase() === "w") setLayers((l) => ({ ...l, weapons: !l.weapons }));
+      else if (e.key.toLowerCase() === "i") setLayers((l) => ({ ...l, inventory: !l.inventory }));
       else if (e.key.toLowerCase() === "s") setLayers((l) => ({ ...l, sounds: !l.sounds }));
       else if (e.key.toLowerCase() === "v") setLayers((l) => ({ ...l, vision: !l.vision }));
       else if (e.key.toLowerCase() === "f" && useViewer.getState().selected !== null) setFollow((f) => !f);
@@ -331,6 +334,9 @@ export function MapCanvas() {
         </button>
         <button className={layers.weapons ? "on" : ""} onClick={() => toggle("weapons")} title="Arme en main (W)">
           Armes
+        </button>
+        <button className={layers.inventory ? "on" : ""} onClick={() => toggle("inventory")} title="Stuff disponible (I)">
+          Stuff
         </button>
         <button className={layers.trails ? "on" : ""} onClick={() => toggle("trails")}>
           Trajectoires

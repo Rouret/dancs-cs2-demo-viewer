@@ -3,6 +3,7 @@ import { fmt } from "../lib/clock";
 import { SPEEDS, useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
 import { TintIcon } from "./Icon";
+import { timelinePanels } from "./extensions";
 
 /** Barre de lecture : contrôles, timeline du round avec ses événements, choix du round. */
 export function Timeline() {
@@ -129,6 +130,9 @@ export function Timeline() {
             </div>
           ))}
         <div className="mk end" style={{ left: pct(r.endTick) }} title="Fin du round" />
+        {timelinePanels.map((Panel, i) => (
+          <Panel key={i} pct={pct} />
+        ))}
         <div className="cursor" ref={cursorRef} />
         {hover && (
           <div className="track-hover" style={{ left: hover.x }}>

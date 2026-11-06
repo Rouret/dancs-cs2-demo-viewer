@@ -116,3 +116,42 @@
   margin-left: 6px;
   border-radius: 50%;
 }
+
+.dt-label .dt-row button {
+  color: var(--muted);
+}
+.dt-label .dt-row button.on {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.dt-grow {
+  flex: 1;
+  text-align: center;
+}
+.dt-blind {
+  margin: 0;
+  color: #f2a93b;
+  font-size: 11px;
+}
+.dt-prop.focus {
+  background: rgba(255, 93, 93, 0.12);
+  border-radius: 4px;
+}
+.dt-label .dt-prop.muted {
+  cursor: pointer;
+}
+.dt-prop.flagged {
+  color: var(--red);
+}
+
+.dt-label .dt-pick {
+  height: 22px;
+  min-width: 0;
+  padding: 0 4px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 12px;
+}

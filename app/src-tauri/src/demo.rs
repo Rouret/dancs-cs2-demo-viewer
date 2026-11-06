@@ -47,7 +47,7 @@ impl ParsedMatch {
 const PLAYER_PROPS: &[&str] = &[
     "X", "Y", "Z", "yaw", "health", "armor_value", "has_helmet", "has_defuser", "balance",
     "is_alive", "team_num", "active_weapon_name", "inventory", "is_defusing", "team_clan_name",
-    "duck_amount",
+    "duck_amount", "flash_duration",
 ];
 
 const EVENTS: &[&str] = &[
@@ -284,6 +284,20 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
     let mut nades_out = build_nades(&nades, events, &slot_of, &round_of);
     nades_out.retain(|n| n.round != NO_ROUND);
     let smoke_shots = crate::vision::smoke_shots(&shots, &nades_out, 64);
+    // Flashs subis : les démos CS2 n'ont pas player_blind, on lit flash_duration
+    // et on retrouve le lanceur par la flash qui éclate au même moment.
+    let mut blinds = vec![];
+    for (tick, p, dur) in collect_blinds(&cols, &slot_of) {
+        if round_of(tick) == NO_ROUND {
+            continue;
+        }
+        let by = nades_out
+            .iter()
+            .find(|n| n.kind == "flash" && n.detonate_tick.is_some_and(|d| (0..=4).contains(&(tick - d))))
+            .and_then(|n| n.thrower)
+            .map_or(-1.0, |t| t as f32);
+        blinds.extend_from_slice(&[tick as f32, p as f32, by, dur]);
+    }
 
     let file_name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     let info = MatchInfo {
@@ -307,6 +321,7 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
         damages,
         sounds,
         smoke_shots,
+        blinds,
     };
     report("Prêt", 1.0, 1.0);
     Ok(ParsedMatch { info, frames, frame_count })
@@ -566,6 +581,24 @@ fn build_frames(
         }
     }
     (frames, frame_count, items)
+}
+
+/// Débuts de flash : (tick, joueur, durée en s), quand flash_duration passe à une nouvelle valeur > 0.
+/// Les lignes du parseur arrivent par tick croissant.
+fn collect_blinds(c: &Columns, slot_of: &HashMap<u64, usize>) -> Vec<(i32, usize, f32)> {
+    let (k_tick, k_steamid, k_flash) = (c.col("tick"), c.col("steamid"), c.col("flash_duration"));
+    let mut last: HashMap<usize, f32> = HashMap::new();
+    let mut out = vec![];
+    for i in 0..c.len {
+        let (Some(tick), Some(sid)) = (k_tick.i64(i), k_steamid.u64(i)) else { continue };
+        let Some(&slot) = slot_of.get(&sid) else { continue };
+        let dur = k_flash.f32(i).unwrap_or(0.0);
+        let prev = last.insert(slot, dur).unwrap_or(0.0);
+        if dur > 0.0 && dur != prev {
+            out.push((tick as i32, slot, dur));
+        }
+    }
+    out
 }
 
 /// Camp d'un joueur à un tick (flags CT / T, 0 si inconnu).

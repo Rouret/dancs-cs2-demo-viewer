@@ -50,6 +50,8 @@ pub struct MatchInfo {
     /// Balles tirées à travers une smoke active, aplaties par 4 :
     /// [tick, joueur, index de la smoke dans `nades`, yaw du tir].
     pub smoke_shots: Vec<f32>,
+    /// Joueurs flashés, aplatis par 4 : [tick, joueur, lanceur (-1 si inconnu), durée en s].
+    pub blinds: Vec<f32>,
 }
 
 #[derive(Serialize, Clone)]

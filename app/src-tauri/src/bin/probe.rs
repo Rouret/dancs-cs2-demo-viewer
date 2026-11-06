@@ -13,6 +13,7 @@ fn main() {
     .expect("parse");
     let i = &m.info;
     println!("parse total : {:.2}s", t.elapsed().as_secs_f64());
+    println!("flashs : {} joueurs aveuglés, {} sans lanceur", i.blinds.len() / 4, i.blinds.chunks(4).filter(|b| b[2] < 0.0).count());
     println!("map {} | {} images | {} objets", i.map, m.frame_count, i.items.len());
     for p in &i.players {
         println!("  joueur {} {}", p.steamid, p.name);
