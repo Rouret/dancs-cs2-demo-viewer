@@ -4,6 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { IN_TAURI, ParseProgress, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
+import { CHANGELOG } from "./changelog";
 import "./App.css";
 
 export default function App() {
@@ -107,6 +108,23 @@ function Home() {
               ))}
             </ul>
           </section>
+        )}
+        {status !== "loading" && (
+          <details className="home-changelog">
+            <summary>Nouveautés</summary>
+            {CHANGELOG.map((e) => (
+              <section key={e.version}>
+                <h3>
+                  {e.version} <span className="muted small">– {e.date}</span>
+                </h3>
+                <ul>
+                  {e.items.map((it) => (
+                    <li key={it}>{it}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </details>
         )}
       </div>
     </div>
