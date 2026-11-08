@@ -15,12 +15,14 @@ import argparse
 import json
 import re
 import subprocess
+from functools import cache
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from demoparser2 import DemoParser
 from matplotlib.path import Path as Polygon
+from sklearn.neighbors import KNeighborsClassifier
 
 from parse_demos import OUT, ROOT, parse_one
 
@@ -78,12 +80,30 @@ def load_zones(map_name: str) -> list[dict] | None:
     return data["zones"]
 
 
-def zone_of(zones: list[dict], x, y, z) -> np.ndarray:
-    """Nom de zone de chaque point. Chevauchement : la première zone de la liste gagne (comme le viewer)."""
+@cache
+def valve_places(map_name: str) -> KNeighborsClassifier | None:
+    """Callouts Valve (navmesh, colonne last_place_name des ticks) appris sur les positions des joueurs de la map.
+
+    Sert de repli au calque dessiné : un point hors de tout polygone prend le callout Valve le plus proche.
+    shortcut: 8 démos échantillonnées à 1/16, à élargir si une zone rare est mal reconnue.
+    """
+    from common import demos_for  # import local : common importe matplotlib, inutile pour le reste du module
+    dirs = demos_for(map_name)[:8]
+    if not dirs:
+        return None
+    t = pd.concat([pd.read_parquet(d / "ticks.parquet", columns=["X", "Y", "Z", "last_place_name", "is_alive"]).iloc[::16]
+                   for d in dirs])
+    t = t[t["is_alive"].fillna(False) & t["last_place_name"].fillna("").ne("")]
+    return KNeighborsClassifier(n_neighbors=5).fit(t[["X", "Y", "Z"]].to_numpy("float32"), t["last_place_name"].to_numpy())
+
+
+def zone_of(zones: list[dict] | None, x, y, z, map_name: str | None = None) -> np.ndarray:
+    """Nom de zone de chaque point. Chevauchement : la première zone de la liste gagne (comme le viewer).
+    Avec map_name, un point hors de tout polygone prend le callout Valve (mode hybride)."""
     xy = np.column_stack([x, y])
     names = np.full(len(xy), None, dtype=object)
     free = np.ones(len(xy), dtype=bool)
-    for zn in zones:
+    for zn in zones or []:
         m = free & Polygon(zn["polygon"]).contains_points(xy)
         if zn.get("zMin") is not None:
             m &= z >= zn["zMin"]
@@ -91,10 +111,13 @@ def zone_of(zones: list[dict], x, y, z) -> np.ndarray:
             m &= z <= zn["zMax"]
         names[m] = zn["name"]
         free &= ~m
+    places = valve_places(map_name) if map_name and free.any() else None
+    if places is not None:
+        names[free] = places.predict(np.column_stack([x, y, z])[free].astype("float32"))
     return names
 
 
-def tracks(dem: Path, rounds: list[dict], zones: list[dict] | None) -> pd.DataFrame:
+def tracks(dem: Path, rounds: list[dict], zones: list[dict] | None, map_name: str) -> pd.DataFrame:
     fes = np.array([r["freeze_end_tick"] for r in rounds])
     ticks = [t for r in rounds for t in range(r["freeze_end_tick"], r["end_tick"] + 1, STEP)]
     df = DemoParser(str(dem)).parse_ticks(["X", "Y", "Z", "is_alive", "team_num"], ticks=ticks)
@@ -111,10 +134,9 @@ def tracks(dem: Path, rounds: list[dict], zones: list[dict] | None) -> pd.DataFr
         "alive": df["is_alive"].fillna(False).astype(bool).to_numpy(),
     })
     out["zone"] = None
-    if zones:
-        alive = out["alive"].to_numpy()
-        out.loc[alive, "zone"] = zone_of(zones, out["x"][alive].to_numpy(), out["y"][alive].to_numpy(),
-                                         out["z"][alive].to_numpy())
+    alive = out["alive"].to_numpy()
+    out.loc[alive, "zone"] = zone_of(zones, out["x"][alive].to_numpy(), out["y"][alive].to_numpy(),
+                                     out["z"][alive].to_numpy(), map_name)
     return out
 
 
@@ -170,10 +192,10 @@ def main() -> None:
             if m not in zones_cache:
                 zones_cache[m] = load_zones(m)
                 if zones_cache[m] is None:
-                    print(f"  pas de data/zones/{m}.json : colonne zone vide")
+                    print(f"  pas de data/zones/{m}.json : callouts Valve seuls")
             tf, zf = out / "tracks.parquet", ZONES / f"{m}.json"
             if a.force or not tf.exists() or (zf.exists() and zf.stat().st_mtime > tf.stat().st_mtime):
-                tr = tracks(dem, keys["rounds"], zones_cache[m])
+                tr = tracks(dem, keys["rounds"], zones_cache[m], m)
                 tr.to_parquet(out / "tracks.parquet")
                 print(f"  tracks : {len(tr)} lignes, {tr['zone'].notna().mean():.0%} avec zone")
             for r, n in zip(keys["rounds"], nums):

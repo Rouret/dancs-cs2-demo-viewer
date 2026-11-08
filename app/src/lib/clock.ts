@@ -36,6 +36,11 @@ export function sinceFreeze(info: MatchInfo, r: Round, tick: number): string {
   return fmt(ROUND_TIME - (tick - r.freezeEndTick) / info.tickrate);
 }
 
+/** « Round 4 à 1:48 » : numéro du round et horloge du jeu à ce moment. */
+export function when(info: MatchInfo, round: number, tick: number): string {
+  return `Round ${round + 1} à ${sinceFreeze(info, info.rounds[round], tick)}`;
+}
+
 export const REASONS: Record<string, string> = {
   ct_killed: "CT éliminés",
   t_killed: "T éliminés",

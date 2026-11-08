@@ -1,0 +1,98 @@
+/* DanCS – tokens du design system. Même identité que la landing (landing-page/styles.css).
+   Règle : les composants n'utilisent que les tokens sémantiques (2e bloc), jamais une valeur en dur.
+   CT/T codent les données ; le violet reste au logo et à la timeline. */
+:root {
+  /* ---- primitives ---- */
+  --ink-950: #080a0e;
+  --ink-900: #0b0e13;
+  --ink-850: #12171e;
+  --ink-800: #182029;
+  --ink-750: #1e2731;
+  --ink-700: #252e3a;
+  --ink-600: #364253;
+  --ink-500: #556172;
+  --ink-400: #8a95a4;
+  --ink-200: #c3ccd7;
+  --ink-100: #e8ecf1;
+  --blue-400: #62b8ff;
+  --amber-400: #ffb547;
+  --green-400: #3ecf8e;
+  --yellow-400: #e8c547;
+  --red-400: #ff5d5d;
+  --violet-400: #8b6cff;
+
+  /* ---- sémantique : surfaces ---- */
+  --bg: var(--ink-900);
+  --canvas: var(--ink-950); /* sous la carte et les radars */
+  --surface: var(--ink-850); /* panneaux, cartes */
+  --surface-2: var(--ink-800); /* survol, contrôles */
+  --surface-3: var(--ink-750); /* sélection, actif */
+  --overlay: rgb(11 14 19 / 0.88); /* barres flottantes sur la carte */
+  --scrim: rgb(0 0 0 / 0.45);
+
+  /* ---- sémantique : filets et texte ---- */
+  --line: var(--ink-700);
+  --line-strong: var(--ink-600);
+  --text: var(--ink-100);
+  --text-2: var(--ink-200);
+  --muted: var(--ink-400);
+  --faint: var(--ink-500);
+
+  /* ---- sémantique : données et états ---- */
+  --ct: var(--blue-400);
+  --ct-bg: rgb(98 184 255 / 0.12);
+  --t: var(--amber-400);
+  --t-bg: rgb(255 181 71 / 0.12);
+  --ok: var(--green-400);
+  --warn: var(--yellow-400);
+  --red: var(--red-400);
+  --red-bg: rgb(255 93 93 / 0.14);
+  --accent: var(--violet-400);
+  --accent-bg: rgb(139 108 255 / 0.16);
+  --focus: var(--blue-400);
+
+  /* ---- typo ---- */
+  --font-ui: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
+  --font-title: "Inter Tight Variable", "Inter Tight", "Inter Variable", Inter, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --fs-2xs: 10px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px; /* texte courant */
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --fs-3xl: 34px;
+  --track-title: -0.02em;
+
+  /* ---- espacements (base 4) ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* ---- formes ---- */
+  --r-sm: 4px; /* contrôles, tags */
+  --r-md: 6px; /* cartes, barres flottantes */
+  --r-lg: 8px; /* accueil, tiroir */
+  --control-h: 30px;
+  --control-h-sm: 24px;
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+
+  /* ---- mouvement ---- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-enter: 360ms; /* arrivée d'un écran ou d'une modale */
+
+  /* ---- gabarit du viewer ---- */
+  --topbar-h: 56px;
+  --side-left: 300px;
+  --side-right: 340px;
+
+  color-scheme: dark;
+}

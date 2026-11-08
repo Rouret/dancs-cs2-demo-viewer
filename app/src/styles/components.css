@@ -1,0 +1,425 @@
+/* Composants partagés. Une seule forme par rôle : un bouton, un sélecteur segmenté, un tableau. */
+
+/* ---------- boutons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast),
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast),
+    transform var(--dur-fast) var(--ease-out);
+}
+/* pression : le bouton s'enfonce sous le clic, puis revient */
+.btn:active:not(:disabled),
+.seg > button:active {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+}
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.btn:disabled {
+  opacity: 0.35;
+}
+.btn.on {
+  background: var(--surface-3);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.btn-sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.btn-lg {
+  height: 44px;
+  padding: 0 var(--sp-5);
+  font-size: var(--fs-lg);
+}
+.btn-icon {
+  width: var(--control-h);
+  padding: 0;
+}
+.btn-line {
+  border-color: var(--line-strong);
+  color: var(--text-2);
+}
+.btn-line:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+.btn-solid {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.btn-solid:hover:not(:disabled) {
+  background: #fff;
+  color: var(--bg);
+}
+.btn-accent {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-accent:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+/* icônes dessinées (Glyph) */
+.glyph {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.glyph.filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ---------- sélecteur segmenté ---------- */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.seg > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: calc(var(--control-h) - 6px);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast),
+    box-shadow var(--dur-fast),
+    transform var(--dur-fast) var(--ease-out);
+}
+.seg > button:hover {
+  color: var(--text);
+}
+.seg > button.on {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.seg > button.on.ct {
+  color: var(--ct);
+}
+.seg > button.on.t {
+  color: var(--t);
+}
+.seg.fill {
+  display: flex;
+}
+.seg.fill > button {
+  flex: 1;
+}
+.panel-head > .seg.fill {
+  flex: 1;
+}
+
+/* ---------- cartes et en-têtes ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  min-width: 0;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.panel-head h2 {
+  font-size: var(--fs-md);
+}
+.panel-head .end {
+  margin-left: auto;
+}
+
+/* ---------- tableau de données ---------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table th {
+  height: 36px;
+  padding: 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.table td {
+  height: 38px;
+  padding: 0 var(--sp-2);
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.table :is(th, td):first-child {
+  padding-left: var(--sp-4);
+}
+.table :is(th, td):last-child {
+  padding-right: var(--sp-4);
+}
+.table .name {
+  text-align: left;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.table .strong {
+  font-weight: 600;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr.row-link {
+  cursor: pointer;
+}
+.table tbody tr.row-link:hover td {
+  background-color: var(--surface-2);
+}
+.table tbody tr.selected td {
+  background-color: var(--surface-3);
+}
+/* ligne de groupe (équipe) : sépare les blocs du tableau */
+.table tr.group td {
+  height: 34px;
+  background-color: var(--bg);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.table.compact td {
+  height: 32px;
+}
+.table .ct,
+.table td.name.ct {
+  color: var(--ct);
+}
+.table .t,
+.table td.name.t {
+  color: var(--t);
+}
+/* chiffres : gris clair par défaut, le meilleur ressort, les zéros s'effacent */
+.table td:not(.name) {
+  color: var(--text-2);
+}
+.table tr.group td:not(.name) {
+  color: var(--text);
+}
+.table td.best {
+  color: var(--text);
+  font-weight: 600;
+}
+.table td.zero {
+  color: var(--faint);
+}
+/* fine barre proportionnelle au maximum de la colonne (--v), calée à droite sous le chiffre */
+.table td.bar {
+  background-image: linear-gradient(
+    to left,
+    rgb(232 236 241 / 0.32) calc(var(--v) * 100%),
+    rgb(232 236 241 / 0.06) calc(var(--v) * 100%)
+  );
+  background-size: 56px 2px;
+  background-position: right var(--sp-2) bottom 6px;
+  background-repeat: no-repeat;
+}
+.table td.bar:last-child {
+  background-position: right var(--sp-4) bottom 6px;
+}
+/* case « chaleur » : plus la valeur est haute, plus le rouge est fort */
+.table td.heat {
+  background-image: linear-gradient(rgb(255 93 93 / calc(var(--v) * 0.32)), rgb(255 93 93 / calc(var(--v) * 0.32)));
+  color: var(--text);
+}
+/* début d'un groupe de colonnes */
+.table :is(th, td).gs {
+  border-left: 1px solid var(--line);
+  padding-left: var(--sp-3);
+}
+.table thead tr.col-groups th {
+  height: 28px;
+  text-align: left;
+  color: var(--faint);
+  font-weight: 500;
+  border-bottom: 0;
+}
+.table thead tr.col-groups th:first-child {
+  border-left: 0;
+}
+.table .pos {
+  color: var(--ok);
+}
+.table .neg {
+  color: var(--red);
+}
+.table th.sortable {
+  cursor: pointer;
+}
+.table th.sortable:hover,
+.table th.sortable.on {
+  color: var(--text);
+}
+.table th.sortable.on::after {
+  content: "";
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: 2px;
+  border: 4px solid transparent;
+  border-top-color: currentColor;
+  border-bottom: 0;
+}
+
+/* ---------- tags et pastilles ---------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font: 500 var(--fs-2xs) / 1 var(--font-ui);
+  font-style: normal;
+  white-space: nowrap;
+}
+.tag.ok {
+  background: rgb(62 207 142 / 0.12);
+  color: var(--ok);
+}
+.tag.bad {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+/* ---------- barre flottante (sur la carte) ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--overlay);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  backdrop-filter: blur(8px);
+}
+.toolbar .btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+}
+/* calque activé : l'icône fait un petit battement, l'état se lit sans regarder la carte */
+.toolbar .btn.on .glyph {
+  animation: glyph-on var(--dur) var(--ease-out);
+}
+@keyframes glyph-on {
+  from {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+}
+.toolbar .btn:not(.on):hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.toolbar .btn-icon {
+  width: 28px;
+  padding: 0;
+}
+.toolbar .seg {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.toolbar .seg > button {
+  height: 28px;
+}
+.dot-warn {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.toolbar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--sp-1);
+  background: var(--line-strong);
+  flex: none;
+}
+
+/* ---------- liste de faits (label / valeur), comme les specs de la landing ---------- */
+.specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.specs > div {
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) 0;
+}
+.specs > div + div {
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--line);
+}
+.specs dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.specs dd {
+  margin: 2px 0 0;
+  font: 500 var(--fs-lg) var(--font-mono);
+}
+
+/* ---------- état vide ---------- */
+.empty {
+  padding: var(--sp-6) var(--sp-4);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- note sous un bloc ---------- */
+.note {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { REASONS, sinceFreeze } from "../lib/clock";
 import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
-import { Icon } from "./Icon";
+import { Glyph, Icon } from "./Icon";
 import { useViewer } from "../lib/store";
 import { FLAG, flashLevel, Kill } from "../lib/types";
 
@@ -32,9 +32,19 @@ export function KillFeed() {
   });
   const r = info.rounds[round];
 
+  // pas de dégâts d'utilitaire ni de flash dans le round : le bouton ne sert à rien
+  const hasUtil = useMemo(() => {
+    const inRound = (t: number) => t >= r.startTick && t <= r.officialEndTick;
+    if (info.damages.some((d) => UTIL_DMG.has(d.weapon) && d.victim !== null && inRound(d.tick))) return true;
+    const b = info.blinds ?? [];
+    for (let i = 0; i < b.length; i += 4) if (inRound(b[i]) && b[i + 2] >= 0) return true;
+    return false;
+  }, [info, r]);
+  const on = detail && hasUtil;
+
   const items = useMemo(() => {
     const out: FeedItem[] = info.kills.filter((k) => k.round === round).map((k) => ({ type: "kill", tick: k.tick, k }));
-    if (!detail) return out;
+    if (!on) return out;
     const inRound = (t: number) => t >= r.startTick && t <= r.officialEndTick;
     const open = new Map<string, Extract<FeedItem, { type: "util" }>>();
     for (const d of info.damages) {
@@ -55,7 +65,7 @@ export function KillFeed() {
       out.push({ type: "flash", tick: b[i], attacker: b[i + 2], victim: b[i + 1], dur: b[i + 3] });
     }
     return out.sort((x, y) => x.tick - y.tick);
-  }, [info, round, r, detail]);
+  }, [info, round, r, on]);
 
   // ne re-rend que quand une nouvelle ligne passe
   const shown = useViewer((s) => items.filter((it) => it.tick <= s.tick).length);
@@ -89,16 +99,20 @@ export function KillFeed() {
 
   return (
     <div className="killfeed">
-      <h3>
-        Kills <span className="muted">round {r.num}</span>
-        <button
-          className={`kf-detail ${detail ? "on" : ""}`}
-          onClick={toggle}
-          title="Ajoute les dégâts de molotov et de HE et les flashs"
-        >
-          Détail
-        </button>
-      </h3>
+      <div className="kf-head">
+        <h3>Round {r.num}</h3>
+        {hasUtil && (
+          <button
+            className={`btn btn-sm btn-line kf-toggle${detail ? " on" : ""}`}
+            onClick={toggle}
+            aria-pressed={detail}
+            title="Ajoute les dégâts de molotov et de HE et les flashs"
+          >
+            <span className="kf-box" aria-hidden="true">{detail && <Glyph name="check" size={10} />}</span>
+            Détail utilitaires
+          </button>
+        )}
+      </div>
       <div className="kf-list" ref={listRef}>
         {items.slice(0, shown).map((it, i) => {
           if (it.type === "util") {
@@ -164,7 +178,7 @@ export function KillFeed() {
             </button>
           );
         })}
-        {shown === 0 && <div className="kf-empty">{detail ? "Rien pour l'instant." : "Aucun kill pour l'instant."}</div>}
+        {shown === 0 && <div className="empty">{detail ? "Rien pour l'instant." : "Aucun kill pour l'instant."}</div>}
         {endShown && (
           <div className={`kf-end ${r.winner === "CT" ? "ct" : "t"}`}>
             {r.winner === "CT" ? r.ctTeam : r.tTeam} gagne le round

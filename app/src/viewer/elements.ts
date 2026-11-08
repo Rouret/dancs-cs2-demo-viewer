@@ -152,6 +152,8 @@ function blindAt(scene: RoundScene, slot: number, tick: number, tr: number) {
 }
 
 const pos = new Float32Array(6);
+const trailPos = new Float32Array(6);
+const TRAIL_S = 4; // s : longueur de la traînée derrière chaque joueur (calque Trajectoires)
 /** Joueurs vivants à ce tick, le sélectionné en dernier (par-dessus). `p` est réécrit à chaque appel. */
 function forEachAlive(c: DrawContext, fn: (slot: number, p: Float32Array) => void) {
   const n = c.info.players.length;
@@ -195,7 +197,6 @@ export const ELEMENTS: MapElement[] = [
       if (!v) return;
       const buf = new Float32Array(v.rays);
       forEachAlive(c, (s, pp) => {
-        if (c.layers.visionSelectedOnly && s !== c.selected) return;
         if (!v.at(s, c.tick, buf)) return;
         const [x, y, z0, yaw] = pp;
         const z = z0 + EYE;
@@ -371,6 +372,24 @@ export const ELEMENTS: MapElement[] = [
         ctx.globalAlpha = 1;
         bombIcon(ctx, x, y, pr, COLORS.bomb, 1, dpr);
         label(ctx, `${Math.max(0, b.remaining).toFixed(1)} s`, x, y + pr * 1.9 + 12, COLORS.bomb, 11);
+      });
+    },
+  },
+  {
+    name: "trajets des joueurs",
+    layer: "trails",
+    draw(p, c) {
+      const { frames, tick, info } = c;
+      const step = info.frameStep * 2;
+      const from = Math.max(frames.firstTick, tick - TRAIL_S * info.tickrate);
+      forEachAlive(c, (s, pp) => {
+        const color = sideColor(pp[4]);
+        const pts: number[] = [];
+        for (let t = from; t < tick; t += step) {
+          if (frames.position(s, t, trailPos) && trailPos[4] & FLAG.ALIVE) pts.push(trailPos[0], trailPos[1], trailPos[2]);
+        }
+        pts.push(pp[0], pp[1], pp[2]);
+        if (pts.length >= 6) p.line(pts, { stroke: color, strokeAlpha: 0.45, width: 1.6 });
       });
     },
   },

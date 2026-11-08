@@ -32,15 +32,17 @@ export function TeamPanels() {
         const money = list.reduce((m, p) => m + p.st.money, 0);
         return (
           <section key={side} className={`team team-${side.toLowerCase()}`}>
-            <header>
-              <span className="team-side">{side}</span>
-              <span className="team-name">{side === "CT" ? r.ctTeam : r.tTeam}</span>
+            <header className="team-head">
+              <div className="team-id">
+                <span className="team-name">{side === "CT" ? r.ctTeam : r.tTeam}</span>
+                <span className="team-meta">
+                  <span className="team-side">{side === "CT" ? "Côté CT" : "Côté T"}</span>
+                  <span>{alive}/{list.length} en vie</span>
+                  <span className="mono">${money.toLocaleString("fr-FR")}</span>
+                </span>
+              </div>
               <span className="team-score">{side === "CT" ? scoreBefore(info.rounds, round, "ct") : scoreBefore(info.rounds, round, "t")}</span>
             </header>
-            <div className="team-sub">
-              <span>{alive} en vie</span>
-              <span>${money.toLocaleString("fr-FR")}</span>
-            </div>
             {list.map(({ st, i }) => (
               <PlayerRow
                 key={i}
@@ -87,7 +89,7 @@ function PlayerRow({
   return (
     <button className={`player${dead ? " dead" : ""}${selected ? " selected" : ""}`} onClick={onClick}>
       <div className="player-top">
-        <span className={`hp-num ${dead ? "" : hpClass}`}>{dead ? "†" : st.hp}</span>
+        <span className={`hp-num ${dead ? "" : hpClass}`}>{dead ? "0" : st.hp}</span>
         <span className="player-name">{name}</span>
         <span className="player-money">${st.money.toLocaleString("fr-FR")}</span>
       </div>

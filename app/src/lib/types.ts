@@ -32,6 +32,9 @@ export interface Kill {
   noscope: boolean;
   attackerBlind: boolean;
   flashAssist: boolean;
+  /** Positions [x, y, z] du tueur et de la victime au kill (absentes des démos exportées avant). */
+  attackerPos?: [number, number, number] | null;
+  victimPos?: [number, number, number] | null;
 }
 
 export interface Damage {

@@ -15,10 +15,21 @@ export interface Zone {
   zMax?: number;
 }
 
+/** Chemin type vers un site, suite de zones ou de macros (données de la map, jamais en dur). */
+export interface Route {
+  name: string;
+  /** Macro ou zone d'arrivée. */
+  target: string;
+  path: string[];
+}
+
 export interface ZoneFile {
   map: string;
   coords: "world";
   zones: Zone[];
+  /** Zones « macro » pour l'interface (ex. Site A = A Site + Ninja + Fire Box…) : nom → noms des zones qu'elle regroupe. */
+  macros?: Record<string, string[]>;
+  routes?: Route[];
 }
 
 export function inPolygon(poly: [number, number][], x: number, y: number): boolean {
@@ -40,6 +51,12 @@ export function zoneOf(zones: Zone[], x: number, y: number, z: number): number {
 interface ZoneState {
   map: string | null;
   zones: Zone[];
+  macros: Record<string, string[]>;
+  routes: Route[];
+  /** F4 : flèches des chemins sur la carte. */
+  showRoutes: boolean;
+  /** Chemin mis en avant dans la liste F4. */
+  route: number | null;
   visible: boolean;
   editing: boolean;
   selected: number | null;
@@ -57,7 +74,11 @@ interface ZoneState {
 export const useZones = create<ZoneState>((set, get) => ({
   map: null,
   zones: [],
-  visible: true,
+  macros: {},
+  routes: [],
+  showRoutes: false,
+  route: null,
+  visible: false,
   editing: false,
   selected: null,
   drawing: null,
@@ -65,21 +86,21 @@ export const useZones = create<ZoneState>((set, get) => ({
   status: null,
 
   load: async (map) => {
-    set({ map, zones: [], selected: null, drawing: null, dirty: false, status: null });
+    set({ map, zones: [], macros: {}, routes: [], route: null, selected: null, drawing: null, dirty: false, status: null });
     try {
       const raw = await invoke<string | null>("zones_load", { map });
       const f: ZoneFile | null = raw ? JSON.parse(raw) : null;
       if (f && f.coords !== "world") throw new Error(`coords inconnues : ${f.coords}`);
-      if (get().map === map) set({ zones: f?.zones ?? [], status: f ? null : "Aucune zone pour cette map" });
+      if (get().map === map) set({ zones: f?.zones ?? [], macros: f?.macros ?? {}, routes: f?.routes ?? [], status: f ? null : "Aucune zone pour cette map" });
     } catch (e) {
       set({ status: `Lecture impossible : ${e}` });
     }
   },
 
   save: async () => {
-    const { map, zones } = get();
+    const { map, zones, macros, routes } = get();
     if (!map) return;
-    const file: ZoneFile = { map, coords: "world", zones };
+    const file: ZoneFile = { map, coords: "world", zones, macros, routes };
     try {
       await invoke("zones_save", { map, json: JSON.stringify(file, null, 2) + "\n" });
       set({ dirty: false, status: `Enregistré : data/zones/${map}.json` });

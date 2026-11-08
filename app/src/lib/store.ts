@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { RoundFrames } from "./frames";
-import { MatchInfo } from "./types";
+import { FLAG, MatchInfo } from "./types";
 
 export interface ParseProgress {
   stage: string;
@@ -29,6 +29,10 @@ interface ViewerState {
   follow: boolean;
   /** Avancement du parsing (événements « parse-progress » de Rust). */
   progress: ParseProgress | null;
+  /** Démos récemment ouvertes (chemins), la plus récente en premier. */
+  recents: string[];
+  /** Équipe (clan) de chaque joueur, calculée une fois à l'ouverture de la démo ; "" si inconnue. */
+  clans: string[];
 
   openDemo: (path: string) => Promise<void>;
   closeDemo: () => void;
@@ -38,6 +42,27 @@ interface ViewerState {
   setPlaying: (p: boolean) => void;
   setSpeed: (s: number) => void;
   select: (slot: number | null) => void;
+  forgetRecent: (path: string) => void;
+}
+
+const RECENTS_KEY = "dancs.recents";
+const RECENTS_MAX = 10;
+
+function loadRecents(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((p): p is string => typeof p === "string").slice(0, RECENTS_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecents(recents: string[]) {
+  try {
+    localStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
+  } catch {
+    // stockage indisponible : la liste reste en mémoire pour la session
+  }
 }
 
 const cache = new Map<number, RoundFrames>();
@@ -56,6 +81,22 @@ async function loadRound(info: MatchInfo, round: number): Promise<RoundFrames> {
   return rf;
 }
 
+/** Clan de chaque joueur, lu au début des rounds (le clan ne change pas d'un round à l'autre). */
+async function computeClans(info: MatchInfo): Promise<string[]> {
+  const clans = info.players.map(() => "");
+  // shortcut: s'arrête aux 5 premiers rounds, un joueur arrivé plus tard reste sans équipe
+  for (let round = 0; round < Math.min(5, info.rounds.length) && clans.includes(""); round++) {
+    const f = await loadRound(info, round);
+    const r = info.rounds[round];
+    clans.forEach((c, slot) => {
+      if (c) return;
+      const fl = f.state(slot, f.firstTick + 1).flags;
+      clans[slot] = fl & FLAG.CT ? r.ctTeam : fl & FLAG.T ? r.tTeam : "";
+    });
+  }
+  return clans;
+}
+
 export { IN_TAURI };
 
 export const useViewer = create<ViewerState>((set, get) => ({
@@ -70,6 +111,8 @@ export const useViewer = create<ViewerState>((set, get) => ({
   selected: null,
   follow: false,
   progress: null,
+  recents: loadRecents(),
+  clans: [],
 
   openDemo: async (path) => {
     set({ status: "loading", error: null, playing: false, progress: null });
@@ -80,7 +123,10 @@ export const useViewer = create<ViewerState>((set, get) => ({
         : ((await (await fetch("/dev-demo/info.json")).json()) as MatchInfo);
       if (info.rounds.length === 0) throw new Error("Aucun round trouvé dans cette démo.");
       // round et images remis à zéro : ceux de la démo précédente peuvent ne pas exister dans celle-ci
-      set({ info, status: "ready", selected: null, round: 0, frames: null });
+      const recents = [path, ...get().recents.filter((p) => p !== path)].slice(0, RECENTS_MAX);
+      saveRecents(recents);
+      const clans = await computeClans(info);
+      set({ info, status: "ready", selected: null, round: 0, frames: null, recents, clans });
       await get().setRound(0, "freeze");
     } catch (e) {
       set({ status: "error", error: String(e), info: null });
@@ -89,7 +135,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
 
   closeDemo: () => {
     cache.clear();
-    set({ status: "idle", info: null, frames: null, playing: false, error: null });
+    set({ status: "idle", info: null, frames: null, playing: false, error: null, clans: [] });
   },
 
   setRound: async (round, at = "freeze") => {
@@ -113,6 +159,11 @@ export const useViewer = create<ViewerState>((set, get) => ({
   setPlaying: (playing) => set({ playing }),
   setSpeed: (speed) => set({ speed }),
   select: (selected) => set((s) => ({ selected: s.selected === selected ? null : selected })),
+  forgetRecent: (path) => {
+    const recents = get().recents.filter((p) => p !== path);
+    saveRecents(recents);
+    set({ recents });
+  },
 }));
 
 function clampTick(tick: number, f: RoundFrames): number {

@@ -5,10 +5,10 @@ import { RoundVision } from "../lib/vision";
 import { BombEvent, FLAG, Kill, MatchInfo, Nade, NadeKind } from "../lib/types";
 
 export const COLORS = {
-  ct: "#5aa9ff",
-  t: "#f2a93b",
-  ctDim: "rgba(90,169,255,0.55)",
-  tDim: "rgba(242,169,59,0.55)",
+  ct: "#62b8ff",
+  t: "#ffb547",
+  ctDim: "rgba(98,184,255,0.55)",
+  tDim: "rgba(255,181,71,0.55)",
   outline: "#0b0f14",
   text: "#f4f6f8",
   bomb: "#ff4d4d",
@@ -46,7 +46,6 @@ export interface Layers {
   /** Cône de vision coupé par les murs et les smokes. */
   vision: boolean;
   /** Cône du joueur sélectionné seulement. */
-  visionSelectedOnly: boolean;
   /** Vue 3D (MapView3D) à la place de la carte 2D. */
   view3d: boolean;
   /** En 3D, suivi d'un joueur en caméra derrière l'épaule (sinon vue de dessus). */

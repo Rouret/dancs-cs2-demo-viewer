@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useViewer } from "../lib/store";
 import { FLAG, MatchInfo } from "../lib/types";
+import { share } from "./table";
 
 export const UTILITY = new Set(["hegrenade", "inferno", "molotov", "incgrenade", "flashbang", "smokegrenade", "decoy"]);
 
@@ -46,10 +47,15 @@ export function RoundStats() {
     (a, b) => (a.side === b.side ? b.dmg - a.dmg : a.side === "ct" ? -1 : 1),
   );
   const rounds = scope === "round" ? 1 : round + 1;
+  const per = (v: number) => (scope === "round" ? v : Math.round(v / rounds));
+  const top = (f: (l: Line) => number) => Math.max(0, ...lines.map(f));
+  const best = { k: top((l) => l.kills), dmg: top((l) => l.dmg), util: top((l) => l.utilDmg) };
+  const num = (v: number, max: number) => (v === 0 ? "zero" : v === max ? "best" : "");
+  const r = info.rounds[round];
 
   return (
     <div className="stats">
-      <div className="stats-scope">
+      <div className="seg fill">
         <button className={scope === "round" ? "on" : ""} onClick={() => setScope("round")}>
           Round {info.rounds[round].num}
         </button>
@@ -57,7 +63,7 @@ export function RoundStats() {
           Match (rounds 1–{info.rounds[round].num})
         </button>
       </div>
-      <table className="stats-table">
+      <table className="table compact">
         <thead>
           <tr>
             <th className="name">Joueur</th>
@@ -72,24 +78,31 @@ export function RoundStats() {
           </tr>
         </thead>
         <tbody>
-          {sorted.map((l) => (
-            <tr
-              key={l.slot}
-              className={`${l.side}${selected === l.slot ? " selected" : ""}`}
-              onClick={() => select(l.slot)}
-            >
-              <td className={`name ${l.side}`}>{info.players[l.slot].name}</td>
-              <td>{l.kills}</td>
-              <td>{l.deaths}</td>
-              <td>{l.assists}</td>
-              <td>{l.kills ? `${Math.round((l.hs / l.kills) * 100)}%` : "–"}</td>
-              <td className="strong">{scope === "round" ? l.dmg : Math.round(l.dmg / rounds)}</td>
-              <td>{scope === "round" ? l.utilDmg : Math.round(l.utilDmg / rounds)}</td>
-            </tr>
-          ))}
+          {(["ct", "t"] as const).map((side) => [
+            <tr key={side} className="group">
+              <td className={`name ${side}`} colSpan={7}>{side === "ct" ? r.ctTeam : r.tTeam}</td>
+            </tr>,
+            ...sorted
+              .filter((l) => l.side === side)
+              .map((l) => (
+                <tr
+                  key={l.slot}
+                  className={`row-link ${l.side}${selected === l.slot ? " selected" : ""}`}
+                  onClick={() => select(l.slot)}
+                >
+                  <td className="name">{info.players[l.slot].name}</td>
+                  <td className={num(l.kills, best.k)}>{l.kills}</td>
+                  <td className={l.deaths ? "" : "zero"}>{l.deaths}</td>
+                  <td className={l.assists ? "" : "zero"}>{l.assists}</td>
+                  <td className={l.kills ? "" : "zero"}>{l.kills ? `${Math.round((l.hs / l.kills) * 100)}%` : "–"}</td>
+                  <td className={`bar ${num(l.dmg, best.dmg)}`} style={share(l.dmg, best.dmg)}>{per(l.dmg)}</td>
+                  <td className={num(l.utilDmg, best.util)}>{per(l.utilDmg)}</td>
+                </tr>
+              )),
+          ])}
         </tbody>
       </table>
-      <p className="muted small stats-note">
+      <p className="note">
         Compté jusqu'à l'instant affiché. {scope === "match" && "ADR et Util. : moyenne par round."}
       </p>
     </div>

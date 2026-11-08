@@ -41,6 +41,9 @@ function dot(ctx: CanvasRenderingContext2D, sx: number, sy: number, r: number, f
   ctx.stroke();
 }
 
+/** Couleurs des macros (Site A, Site B…), dans l'ordre du fichier. */
+export const MACRO_RGB = ["255,93,93", "90,169,255", "62,207,142", "190,120,255"];
+
 const midpoint = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 const SNAP_PX = 10;
@@ -90,16 +93,30 @@ export const zoneOverlay: MapOverlay = {
     if (st.map !== v.info.map || (!st.visible && !st.editing)) return;
     const { ctx, toScreen } = v;
     const counts = tCounts(v, st.zones.length);
+    const macros = Object.entries(st.macros);
+    const macroOf = new Map(macros.flatMap(([, names], m) => names.map((n) => [n, m] as const)));
+    const centers: [number, number][] = [];
 
     st.zones.forEach((zn, i) => {
       if (zn.polygon.length < 3) return;
       const n = counts[i];
       path(ctx, zn.polygon, toScreen, true);
-      ctx.fillStyle = n ? `rgba(242,169,59,${Math.min(0.6, 0.12 + 0.1 * n)})` : "rgba(255,255,255,0.04)";
+      const m = macroOf.get(zn.name);
+      ctx.fillStyle = n
+        ? `rgba(242,169,59,${Math.min(0.6, 0.12 + 0.1 * n)})`
+        : m !== undefined
+          ? `rgba(${MACRO_RGB[m % MACRO_RGB.length]},0.16)`
+          : "rgba(255,255,255,0.04)";
       ctx.fill();
       const sel = st.editing && st.selected === i;
       ctx.setLineDash(zn.site ? [] : [5, 4]);
-      ctx.strokeStyle = sel ? "#4dd2ff" : zn.site ? "rgba(255,93,93,0.9)" : "rgba(255,255,255,0.45)";
+      ctx.strokeStyle = sel
+        ? "#4dd2ff"
+        : m !== undefined
+          ? `rgba(${MACRO_RGB[m % MACRO_RGB.length]},0.8)`
+          : zn.site
+            ? "rgba(255,93,93,0.9)"
+            : "rgba(255,255,255,0.45)";
       ctx.lineWidth = sel ? 2.5 : 1.5;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -110,6 +127,7 @@ export const zoneOverlay: MapOverlay = {
         cx += sx / zn.polygon.length;
         cy += sy / zn.polygon.length;
       }
+      centers[i] = [cx, cy];
       ctx.font = "600 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -119,6 +137,22 @@ export const zoneOverlay: MapOverlay = {
       ctx.strokeText(label, cx, cy);
       ctx.fillStyle = n ? "#ffd27a" : "rgba(244,246,248,0.8)";
       ctx.fillText(label, cx, cy);
+    });
+
+    // Nom de chaque macro, en grand, au milieu des zones qu'elle regroupe.
+    macros.forEach(([name, members], m) => {
+      const pts = st.zones.flatMap((zn, i) => (members.includes(zn.name) && centers[i] ? [centers[i]] : []));
+      if (!pts.length) return;
+      const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+      const cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      ctx.font = "800 22px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(11,15,20,0.9)";
+      ctx.strokeText(name, cx, cy - 18);
+      ctx.fillStyle = `rgb(${MACRO_RGB[m % MACRO_RGB.length]})`;
+      ctx.fillText(name, cx, cy - 18);
     });
 
     if (st.editing && st.selected !== null && st.zones[st.selected]) {

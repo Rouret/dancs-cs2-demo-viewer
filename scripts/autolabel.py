@@ -79,8 +79,8 @@ def best_window(times: list[float], width: float) -> list[float]:
 class Demo:
     """Données d'une démo, découpées par round."""
 
-    def __init__(self, d: Path, zones: list[dict]):
-        self.zones = zones
+    def __init__(self, d: Path, zones: list[dict] | None, map_name: str):
+        self.zones = zones or []
         self.tracks = pd.read_parquet(d / "tracks.parquet")
         self.kills = self._load(d, "kills")
         nades = []
@@ -89,14 +89,14 @@ class Demo:
             if len(n):
                 n = n[n["user_team_num"] == 2]
                 nades.append(pd.DataFrame({"tick": n["tick"], "kind": kind,
-                                           "zone": zone_of(zones, n["x"].to_numpy(), n["y"].to_numpy(), n["z"].to_numpy())}))
+                                           "zone": zone_of(zones, n["x"].to_numpy(), n["y"].to_numpy(), n["z"].to_numpy(), map_name)}))
         self.nades = pd.concat(nades, ignore_index=True) if nades else pd.DataFrame(columns=["tick", "kind", "zone"])
         self.plants = self._load(d, "bomb_planted")
         self.ticks = pd.read_parquet(d / "ticks.parquet",
                                      columns=["tick", "steamid", "team_num", "current_equip_value", "X", "Y", "Z", "is_alive"])
         ct = self.ticks[(self.ticks["team_num"] == 3) & self.ticks["is_alive"]]
         self.ct = pd.DataFrame({"tick": ct["tick"].to_numpy(),
-                                "zone": zone_of(zones, ct["X"].to_numpy(), ct["Y"].to_numpy(), ct["Z"].to_numpy())})
+                                "zone": zone_of(zones, ct["X"].to_numpy(), ct["Y"].to_numpy(), ct["Z"].to_numpy(), map_name)})
 
     @staticmethod
     def _load(d: Path, name: str) -> pd.DataFrame:
@@ -125,7 +125,7 @@ def label_round(dm: Demo, r, tax: dict, mc: dict) -> tuple[dict, dict]:
         if len(p):
             p = p.iloc[0]
             plant_tick, t_plant = int(p["tick"]), float(t_of(p["tick"]))
-            z = zone_of(dm.zones, np.array([p["user_X"]]), np.array([p["user_Y"]]), np.array([0.0]))[0]
+            z = zone_of(dm.zones, np.array([p["user_X"]]), np.array([p["user_Y"]]), np.array([0.0]))[0] or p["user_last_place_name"]
             plant_site = sites.get(z) or next((s for s, zs in mc["siteArea"].items() if z in zs), None)
     ge = tax["engagement"]
     area = {z: s for s, zs in mc["siteArea"].items() for z in zs}
@@ -163,11 +163,11 @@ def label_round(dm: Demo, r, tax: dict, mc: dict) -> tuple[dict, dict]:
             break
         if tk_ < ra["early_pick_before_s"] and k["user_team_num"] in (2, 3):
             causes.append((tk_, "earlyPickT" if k["user_team_num"] == 3 else "earlyPickCT"))
-        ct_pos = [(k["user_X"], k["user_Y"])] if k["user_team_num"] == 3 else []
+        ct_pos = [(k["user_X"], k["user_Y"], k["user_last_place_name"])] if k["user_team_num"] == 3 else []
         if k.get("attacker_team_num") == 3:
-            ct_pos.append((k["attacker_X"], k["attacker_Y"]))
-        for x, y in ct_pos:
-            if zone_of(dm.zones, np.array([x]), np.array([y]), np.array([0.0]))[0] in push:
+            ct_pos.append((k["attacker_X"], k["attacker_Y"], k["attacker_last_place_name"]))
+        for x, y, place in ct_pos:  # pas de Z dans les kills : le callout Valve de l'événement sert de repli
+            if (zone_of(dm.zones, np.array([x]), np.array([y]), np.array([0.0]))[0] or place) in push:
                 causes.append((tk_, "ctPush"))
         if k["user_team_num"] in alive:
             alive[k["user_team_num"]] -= 1
@@ -297,7 +297,7 @@ def main() -> None:
     stats = []
     for d, rr in rounds.groupby("demo_dir"):
         m = rr["map"].iat[0]
-        dm = Demo(OUT / d, load_zones(m))
+        dm = Demo(OUT / d, load_zones(m), m)
         first = rr.sort_values("round_num").iloc[0]
         sha = first["demo_sha256"]
         con.execute("INSERT OR REPLACE INTO demos VALUES (?,?,?,?,NULL,NULL,?,?,?,?,?,?)", (

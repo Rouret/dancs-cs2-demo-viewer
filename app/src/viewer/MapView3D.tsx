@@ -236,9 +236,9 @@ export function MapView3D({ scene: sceneRef, vision, layers }: {
 
   return (
     <div className="map-wrap" ref={wrapRef}>
-      {error && <div className="map3d-error">{error}</div>}
+      {error && <div className="map3d-error toolbar">{error}</div>}
       {bounds && (
-        <label className="map3d-cut" title="Coupe : cache ce qui est au-dessus (toits, étages)">
+        <label className="map3d-cut toolbar" title="Coupe : cache ce qui est au-dessus (toits, étages)">
           Coupe
           <input
             type="range"

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useViewer } from "../lib/store";
 import { Zone, useZones } from "./zones";
 
-/** Panneau de l'outil de zones : afficher, dessiner, renommer, marquer site, ordonner, supprimer, enregistrer. */
+/** Éditeur de zones (F3) : afficher, dessiner, renommer, marquer site, ordonner, supprimer, enregistrer. */
 export function ZonePanel() {
   const map = useViewer((s) => s.info?.map);
   const st = useZones();
@@ -14,7 +14,13 @@ export function ZonePanel() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!useZones.getState().drawing) return;
+      const z = useZones.getState();
+      if (e.key === "F2" || e.key === "F3") {
+        e.preventDefault();
+        if (e.key === "F2") return useZones.setState({ visible: !z.visible });
+        return useZones.setState({ editing: !z.editing, drawing: null });
+      }
+      if (!z.drawing) return;
       if (e.key === "Enter") useZones.getState().finishDrawing();
       else if (e.key === "Escape") useZones.setState({ drawing: null });
     };
@@ -33,6 +39,7 @@ export function ZonePanel() {
   const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
   const sel = st.selected !== null ? st.zones[st.selected] : null;
 
+  if (!st.editing) return null;
   return (
     <div className="dt-zones">
       <div className="dt-row">

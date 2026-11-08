@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmt } from "../lib/clock";
 import { SPEEDS, useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
-import { TintIcon } from "./Icon";
+import { Glyph, TintIcon } from "./Icon";
 import { timelinePanels } from "./extensions";
 
 /** Barre de lecture : contrôles, timeline du round avec ses événements, choix du round. */
@@ -67,14 +67,22 @@ export function Timeline() {
   return (
     <div className="timeline">
       <div className="controls">
-        <button title="Round précédent ( [ )" onClick={() => setRound(round - 1)} disabled={round === 0}>⏮</button>
-        <button title="-5 s (←)" onClick={() => seek(useViewer.getState().tick - 5 * info.tickrate)}>⟲ 5</button>
-        <button className="play" title="Lecture / pause (Espace)" onClick={togglePlay}>
-          {playing ? "❚❚" : "▶"}
+        <button className="btn btn-icon" title="Round précédent ( [ )" aria-label="Round précédent" onClick={() => setRound(round - 1)} disabled={round === 0}>
+          <Glyph name="prev" />
         </button>
-        <button title="+5 s (→)" onClick={() => seek(useViewer.getState().tick + 5 * info.tickrate)}>5 ⟳</button>
-        <button title="Round suivant ( ] )" onClick={() => setRound(round + 1)} disabled={round === info.rounds.length - 1}>⏭</button>
-        <div className="speeds">
+        <button className="btn btn-icon" title="-5 s (←)" aria-label="Reculer de 5 secondes" onClick={() => seek(useViewer.getState().tick - 5 * info.tickrate)}>
+          <Glyph name="back" />
+        </button>
+        <button className="btn btn-icon btn-accent play" title="Lecture / pause (Espace)" aria-label={playing ? "Pause" : "Lecture"} onClick={togglePlay}>
+          <Glyph name={playing ? "pause" : "play"} />
+        </button>
+        <button className="btn btn-icon" title="+5 s (→)" aria-label="Avancer de 5 secondes" onClick={() => seek(useViewer.getState().tick + 5 * info.tickrate)}>
+          <Glyph name="forward" />
+        </button>
+        <button className="btn btn-icon" title="Round suivant ( ] )" aria-label="Round suivant" onClick={() => setRound(round + 1)} disabled={round === info.rounds.length - 1}>
+          <Glyph name="next" />
+        </button>
+        <div className="seg" aria-label="Vitesse">
           {SPEEDS.map((s) => (
             <button key={s} className={s === speed ? "on" : ""} onClick={() => setSpeed(s)}>
               ×{s}

@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { REASONS, roundClock } from "../lib/clock";
+import { useEffect, useRef, useState } from "react";
+import { roundClock } from "../lib/clock";
 import { startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
 import { KillFeed } from "./KillFeed";
 import { RoundStats } from "./RoundStats";
 import { MapCanvas } from "./MapCanvas";
+import { Glyph } from "./Icon";
 import { MatchView } from "./MatchView";
 import { TeamPanels } from "./TeamPanel";
 import { Timeline } from "./Timeline";
@@ -11,6 +12,10 @@ import { Timeline } from "./Timeline";
 export function Viewer() {
   const info = useViewer((s) => s.info)!;
   const [view, setView] = useState<"round" | "match">("round");
+  const [matchSeen, setMatchSeen] = useState(false);
+  useEffect(() => {
+    if (view === "match") setMatchSeen(true);
+  }, [view]);
 
   useEffect(() => startPlaybackLoop(), []);
 
@@ -74,9 +79,13 @@ export function Viewer() {
   return (
     <div className="viewer">
       <TopBar view={view} setView={setView} />
-      {view === "match" ? (
-        <MatchView onOpenRound={() => setView("round")} />
-      ) : (
+      {/* la vue Match reste montée une fois ouverte : son analyse n'est calculée qu'une fois par démo */}
+      {matchSeen && (
+        <div style={{ display: view === "match" ? "contents" : "none" }}>
+          <MatchView onOpenRound={() => setView("round")} />
+        </div>
+      )}
+      {view === "round" && (
         <>
           <aside className="left">
             <TeamPanels />
@@ -101,15 +110,17 @@ function RightPanel() {
   const [tab, setTab] = useState<"kills" | "stats">("kills");
   return (
     <>
-      <div className="tabs">
-        <button className={tab === "kills" ? "on" : ""} onClick={() => setTab("kills")}>
-          Kills
-        </button>
-        <button className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>
-          Stats joueurs
-        </button>
+      <div className="panel-head">
+        <div className="seg fill" role="tablist">
+          <button role="tab" aria-selected={tab === "kills"} className={tab === "kills" ? "on" : ""} onClick={() => setTab("kills")}>
+            Kills
+          </button>
+          <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>
+            Stats joueurs
+          </button>
+        </div>
       </div>
-      {tab === "kills" ? <KillFeed /> : <RoundStats />}
+      <div className="right-body">{tab === "kills" ? <KillFeed /> : <RoundStats />}</div>
     </>
   );
 }
@@ -118,6 +129,12 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
   const info = useViewer((s) => s.info)!;
   const round = useViewer((s) => s.round);
   const close = useViewer((s) => s.closeDemo);
+  const confirm = useRef<HTMLDialogElement>(null);
+  const quit = useRef<HTMLButtonElement>(null);
+  const askQuit = () => {
+    confirm.current?.showModal();
+    quit.current?.focus();
+  };
   useViewer((s) => Math.floor(s.tick / 16)); // horloge rafraîchie 4 fois par seconde
   const tick = useViewer.getState().tick;
   const r = info.rounds[round];
@@ -128,38 +145,58 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
 
   return (
     <header className="topbar">
-      <button className="back" onClick={close} title="Ouvrir une autre démo">
-        ← Démos
-      </button>
-      <div className="stats-scope view-tabs">
-        <button className={view === "round" ? "on" : ""} onClick={() => setView("round")}>
-          Round
+      <div className="topbar-start">
+        <button className="btn btn-sm" onClick={askQuit} title="Ouvrir une autre démo">
+          <Glyph name="left" size={14} />
+          Démos
         </button>
-        <button className={view === "match" ? "on" : ""} onClick={() => setView("match")}>
-          Match
-        </button>
+        {/* modale native : Échap annule, le focus va sur « Quitter », Entrée le valide ;
+            stopPropagation garde les raccourcis de lecture (Espace, flèches) hors de la modale */}
+        <dialog
+          ref={confirm}
+          className="confirm-dialog"
+          aria-labelledby="confirm-quit-title"
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <h2 id="confirm-quit-title">Êtes-vous sûr de quitter cette démo ?</h2>
+          <p>Vous reviendrez à l'accueil pour ouvrir une autre démo.</p>
+          <div className="confirm-actions">
+            <button className="btn btn-line" onClick={() => confirm.current?.close()}>
+              Annuler
+            </button>
+            <button ref={quit} className="btn btn-solid" onClick={close}>
+              Quitter la démo
+            </button>
+          </div>
+        </dialog>
+        <span className="topbar-sep" />
+        <div className="match-title">
+          <strong>{info.map.replace("de_", "")}</strong>
+          <span>
+            {last.ctTeam} {last.scoreCt} – {last.scoreT} {last.tTeam}
+          </span>
+        </div>
       </div>
-      <div className="match-title">
-        <strong>{info.map.replace("de_", "")}</strong>
-        <span className="muted">
-          {last.ctTeam} {last.scoreCt} – {last.scoreT} {last.tTeam}
-        </span>
-      </div>
-      <div className="scoreboard">
+      {/* en vue Match, le score du round n'a pas de sens : la colonne reste vide */}
+      <div className="scoreboard" hidden={view === "match"}>
         <span className="sb-team ct">{r.ctTeam}</span>
         <span className="sb-score ct">{before(r.ctTeam)}</span>
         <div className={`sb-clock ${clock.phase}`}>
           <span className="sb-round">Round {r.num}</span>
-          <span className="sb-time">
-            {clock.phase === "bomb" ? "💣 " : ""}
+          <span className="sb-time" title={clock.phase === "bomb" ? "Bombe posée" : undefined}>
             {clock.phase === "freeze" ? `Freeze ${clock.label}` : clock.label}
           </span>
         </div>
         <span className="sb-score t">{before(r.tTeam)}</span>
         <span className="sb-team t">{r.tTeam}</span>
       </div>
-      <div className="round-result muted">
-        {clock.phase === "over" ? `${r.winner === "CT" ? r.ctTeam : r.tTeam} : ${REASONS[r.reason] ?? r.reason}` : ""}
+      <div className="topbar-end seg" role="tablist" aria-label="Vue">
+        <button role="tab" aria-selected={view === "round"} className={view === "round" ? "on" : ""} onClick={() => setView("round")}>
+          Round
+        </button>
+        <button role="tab" aria-selected={view === "match"} className={view === "match" ? "on" : ""} onClick={() => setView("match")}>
+          Match
+        </button>
       </div>
     </header>
   );

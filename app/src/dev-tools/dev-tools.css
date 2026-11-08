@@ -28,7 +28,7 @@
 }
 .dt-zones button:hover:not(:disabled),
 .dt-zones button.on {
-  background: var(--panel-2);
+  background: var(--surface-2);
   color: var(--text);
 }
 .dt-zones button:disabled {
@@ -40,7 +40,7 @@
   flex: 1;
   height: 26px;
   padding: 0 6px;
-  background: var(--panel);
+  background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -56,7 +56,7 @@
   color: var(--muted);
 }
 .dt-list li.on {
-  background: var(--panel-2);
+  background: var(--surface-2);
   color: var(--text);
 }
 .dt-site {
@@ -77,81 +77,8 @@
 .dt-zones .dt-danger {
   color: var(--red);
 }
-
-.dt-props {
-  position: absolute;
+.dt-routes {
+  left: auto;
   right: 12px;
-  bottom: 12px;
-  width: 270px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  background: rgba(13, 17, 23, 0.9);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 6px;
-  font-size: 12px;
-}
-.dt-props button {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
-  color: var(--text);
-  font-weight: 600;
-  text-align: left;
-}
-.dt-prop {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 1px 4px;
-}
-.dt-prop.muted {
-  color: var(--muted);
-}
-.dt-prop i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-left: 6px;
-  border-radius: 50%;
-}
-
-.dt-label .dt-row button {
-  color: var(--muted);
-}
-.dt-label .dt-row button.on {
-  background: var(--panel-2);
-  color: var(--text);
-}
-.dt-grow {
-  flex: 1;
-  text-align: center;
-}
-.dt-blind {
-  margin: 0;
-  color: #f2a93b;
-  font-size: 11px;
-}
-.dt-prop.focus {
-  background: rgba(255, 93, 93, 0.12);
-  border-radius: 4px;
-}
-.dt-label .dt-prop.muted {
-  cursor: pointer;
-}
-.dt-prop.flagged {
-  color: var(--red);
-}
-
-.dt-label .dt-pick {
-  height: 22px;
-  min-width: 0;
-  padding: 0 4px;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  font-weight: 700;
-  font-size: 12px;
+  width: 230px;
 }

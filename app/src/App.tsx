@@ -51,6 +51,9 @@ function Home() {
   const status = useViewer((s) => s.status);
   const error = useViewer((s) => s.error);
   const openDemo = useViewer((s) => s.openDemo);
+  const recents = useViewer((s) => s.recents);
+  const forgetRecent = useViewer((s) => s.forgetRecent);
+  const [lost, setLost] = useState<string | null>(null);
 
   const pick = async () => {
     if (!IN_TAURI) return void openDemo("dev-demo");
@@ -58,29 +61,59 @@ function Home() {
     if (typeof path === "string") void openDemo(path);
   };
 
+  const reopen = async (path: string) => {
+    setLost(null);
+    await openDemo(path);
+    if (useViewer.getState().status === "error") {
+      forgetRecent(path);
+      setLost(fileName(path));
+    }
+  };
+
   return (
     <div className="home">
       <div className="home-card">
-        <img src="/logo.svg" alt="" width="96" height="96" />
-        <h1>
-          Dan<span>CS</span>
-        </h1>
-        <p className="muted">Replay 2D et analyse de démos CS2, en local.</p>
+        <img src="/logo.svg" alt="" width="72" height="72" />
+        <h1>DanCS</h1>
+        <p className="home-lead">Replay 2D et 3D et analyse de démos CS2, en local.</p>
         {status === "loading" ? (
           <LoadingBar />
         ) : (
           <>
-            <button className="primary" onClick={pick}>
+            <button className="btn btn-solid btn-lg" onClick={pick}>
               Ouvrir une démo
             </button>
-            <p className="muted small">ou glisse un fichier .dem dans la fenêtre</p>
+            <p className="home-hint">ou glisse un fichier .dem dans la fenêtre</p>
           </>
         )}
-        {error && <p className="error">{error}</p>}
+        {lost ? (
+          <p className="error">
+            Impossible de rouvrir {lost} – le fichier a peut-être été déplacé ou supprimé. Il a été retiré des récents.
+          </p>
+        ) : (
+          error && <p className="error">{error}</p>
+        )}
+        {status !== "loading" && recents.length > 0 && (
+          <section className="home-recents" aria-label="Démos récentes">
+            <h2>Récemment ouvertes</h2>
+            <ul>
+              {recents.map((p) => (
+                <li key={p}>
+                  <button className="btn home-recent" onClick={() => void reopen(p)} title={p}>
+                    <span className="home-recent-name">{fileName(p)}</span>
+                    <span className="home-recent-dir muted small mono">{p}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
 }
+
+const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /**
  * Barre d'avancement de l'analyse. Rust envoie les étapes réelles ; entre deux étapes,
@@ -110,7 +143,7 @@ function LoadingBar() {
         <span>{progress?.stage ?? "Ouverture de la démo…"}</span>
         <span className="muted">{Math.floor(pct * 100)} %</span>
       </div>
-      {progress && <span className="muted small">{Math.round(progress.sizeMb)} Mo</span>}
+      {progress && <span className="muted small mono">{Math.round(progress.sizeMb)} Mo</span>}
     </div>
   );
 }

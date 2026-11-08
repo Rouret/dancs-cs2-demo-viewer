@@ -95,6 +95,9 @@ pub struct Kill {
     pub noscope: bool,
     pub attacker_blind: bool,
     pub flash_assist: bool,
+    /** Positions (x, y, z) du tueur et de la victime au moment du kill. */
+    pub attacker_pos: Option<(f32, f32, f32)>,
+    pub victim_pos: Option<(f32, f32, f32)>,
 }
 
 #[derive(Serialize, Clone)]

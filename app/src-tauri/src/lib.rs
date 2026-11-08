@@ -1,6 +1,7 @@
 pub mod demo;
 #[cfg(feature = "dev-tools")]
 pub mod dev_tools;
+mod zones;
 pub mod model;
 pub mod vision;
 
@@ -84,12 +85,8 @@ async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).manage(AppState::default());
-    #[cfg(not(feature = "dev-tools"))]
-    let app = app.invoke_handler(tauri::generate_handler![open_demo, round_frames, round_vision, map_mesh]);
-    #[cfg(feature = "dev-tools")]
     let app = app.invoke_handler(tauri::generate_handler![
-        open_demo, round_frames, round_vision, map_mesh, dev_tools::zones_load, dev_tools::zones_save,
-        dev_tools::auto_labels, dev_tools::batch_queue, dev_tools::labels_save
+        open_demo, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
     ]);
     app.run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");

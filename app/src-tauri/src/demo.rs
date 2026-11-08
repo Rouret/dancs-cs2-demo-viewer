@@ -12,7 +12,8 @@ use parser::parse_demo::{DemoOutput, Parser, ParsingMode};
 use parser::second_pass::game_events::GameEvent;
 use parser::second_pass::parser_settings::create_huffman_lookup_table;
 use parser::second_pass::variants::{PropColumn, VarVec, Variant};
-use std::collections::HashMap;
+// AHash plutôt que SipHash : des centaines de milliers de recherches par démo (build_frames, flashs).
+use ahash::AHashMap as HashMap;
 use std::fs::File;
 use std::path::Path;
 
@@ -222,11 +223,16 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
                     shots.push((e.tick, p, [x, y, z, pitch, yaw]));
                 }
             }
-            "player_death" => kills.push(Kill {
+            "player_death" => {
+                let pos = |p: Option<usize>| p.map(|p| position_at(&frames, frame_count, players.len(), p, e.tick));
+                let (attacker, victim) = (slot(e, "attacker"), slot(e, "user"));
+                kills.push(Kill {
                 tick: e.tick,
                 round: round_of(e.tick),
-                attacker: slot(e, "attacker"),
-                victim: slot(e, "user"),
+                attacker,
+                victim,
+                attacker_pos: pos(attacker),
+                victim_pos: pos(victim),
                 assister: slot(e, "assister"),
                 weapon: field_str(e, "weapon").unwrap_or_default(),
                 headshot: field_bool(e, "headshot"),
@@ -235,7 +241,8 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
                 noscope: field_bool(e, "noscope"),
                 attacker_blind: field_bool(e, "attackerblind"),
                 flash_assist: field_bool(e, "assistedflash"),
-            }),
+                })
+            }
             "player_hurt" => {
                 let attacker = slot(e, "attacker");
                 let victim = slot(e, "user");
@@ -446,12 +453,15 @@ fn collect_players(c: &Columns) -> Vec<(u64, String, String)> {
         if sid == 0 {
             continue;
         }
-        let name = k_name.str(i).unwrap_or("?").to_string();
-        let clan = k_team_clan_name.str(i).unwrap_or("").to_string();
-        let e = seen.entry(sid).or_insert((name.clone(), team, clan.clone()));
-        e.0 = name; // garde le dernier pseudo connu
-        if !clan.is_empty() {
-            e.2 = clan;
+        let name = k_name.str(i).unwrap_or("?");
+        let clan = k_team_clan_name.str(i).unwrap_or("");
+        let e = seen.entry(sid).or_insert_with(|| (name.to_string(), team, clan.to_string()));
+        // garde le dernier pseudo et la dernière équipe connus, sans allouer à chaque ligne
+        if e.0 != name {
+            e.0 = name.to_string();
+        }
+        if !clan.is_empty() && e.2 != clan {
+            e.2 = clan.to_string();
         }
     }
     let mut v: Vec<(u64, String, i64, String)> =
