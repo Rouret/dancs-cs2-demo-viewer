@@ -9,6 +9,39 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.2.0",
+    date: "2026-11-09",
+    items: {
+      en: [
+        "New look: darker, calmer interface, a new font and panels as cards",
+        "Health turns green, yellow then red; money goes from green to grey",
+        "Timeline: freeze time and round end are hatched, the bomb plant stands out",
+        "Match view: new Highlights section (multi-kills, grenades that hurt several enemies)",
+        "Open a demo straight from a .zip",
+        "Interface in English, French and Russian",
+        "Fix: deaths at the very start of a round (server restart) are ignored",
+      ],
+      fr: [
+        "Nouveau look : interface plus sombre et plus calme, nouvelle police, panneaux en cartes",
+        "La vie passe du vert au jaune puis au rouge, l'argent du vert au gris",
+        "Timeline : freeze time et fin de round hachurés, le plant de la bombe ressort",
+        "Vue Match : nouvelle section Highlights (multi-kills, grenades qui touchent plusieurs ennemis)",
+        "Ouvrir une démo directement depuis un .zip",
+        "Interface en anglais, français et russe",
+        "Correctif : les morts tout au début d'un round (redémarrage serveur) sont ignorées",
+      ],
+      ru: [
+        "Новый вид: более тёмный и спокойный интерфейс, новый шрифт, панели в виде карточек",
+        "Здоровье меняется от зелёного к жёлтому и красному, деньги от зелёного к серому",
+        "Таймлайн: фризтайм и конец раунда заштрихованы, установка бомбы хорошо видна",
+        "Вид матча: новый раздел «Хайлайты» (мультикиллы, гранаты по нескольким врагам)",
+        "Открытие демки прямо из .zip",
+        "Интерфейс на английском, французском и русском",
+        "Исправление: смерти в самом начале раунда (перезапуск сервера) игнорируются",
+      ],
+    },
+  },
+  {
     version: "1.1.0",
     date: "2026-11-08",
     items: {
