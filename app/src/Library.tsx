@@ -63,14 +63,11 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
 
   const running = batch !== null && batch.done < batch.total;
   const maps = [...new Set(demos.map((d) => d.map))].sort();
-  const q = team.trim().toLowerCase();
-  const shown = demos.filter(
-    (d) => (!map || d.map === map) && (!q || d.teamA.toLowerCase().includes(q) || d.teamB.toLowerCase().includes(q)),
-  );
-  // Équipe à scouter : celle qui correspond au filtre dans le plus de démos affichées.
+  // Équipes de la bibliothèque, la plus présente d'abord, avec leur nombre de démos.
   const count = new Map<string, number>();
-  if (q) for (const d of shown) for (const t of [d.teamA, d.teamB]) if (t.toLowerCase().includes(q)) count.set(t, (count.get(t) ?? 0) + 1);
-  const scoutTeam = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  for (const d of demos) for (const t of new Set([d.teamA, d.teamB])) if (t) count.set(t, (count.get(t) ?? 0) + 1);
+  const teams = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const shown = demos.filter((d) => (!map || d.map === map) && (!team || d.teamA === team || d.teamB === team));
 
   return (
     <section className="library" aria-label={m("libraryAria")}>
@@ -83,7 +80,14 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
       </header>
       {demos.length > 0 && (
         <div className="library-filters">
-          <input className="field" type="search" placeholder={m("teamFilter")} aria-label={m("teamFilter")} value={team} onChange={(e) => setTeam(e.target.value)} />
+          <select className="field" value={team} onChange={(e) => setTeam(e.target.value)} aria-label={m("teamFilter")}>
+            <option value="">{m("allTeams")}</option>
+            {teams.map(([t, n]) => (
+              <option key={t} value={t}>
+                {t}&nbsp;&nbsp;{n}
+              </option>
+            ))}
+          </select>
           <select className="field" value={map} onChange={(e) => setMap(e.target.value)} aria-label={m("allMaps")}>
             <option value="">{m("allMaps")}</option>
             {maps.map((k) => (
@@ -94,12 +98,9 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
           </select>
         </div>
       )}
-      {scoutTeam && (
-        <button
-          className="btn btn-sm btn-line library-scout"
-          onClick={() => onScout(scoutTeam, shown.filter((d) => d.teamA === scoutTeam || d.teamB === scoutTeam).map((d) => d.path))}
-        >
-          {ms("scoutTeam", { team: scoutTeam })}
+      {team && shown.length > 0 && (
+        <button className="btn btn-sm btn-line library-scout" onClick={() => onScout(team, shown.map((d) => d.path))}>
+          {ms("scoutTeam", { team })}
         </button>
       )}
       {demos.length === 0 ? (
