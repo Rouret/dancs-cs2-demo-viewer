@@ -3,6 +3,7 @@ import { when } from "../lib/clock";
 import { NADE_ICONS } from "../lib/icons";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { deathUnderFlash, ERROR_KINDS, ErrorKind, FLASH_DEATH_GRACE, matchErrors } from "../lib/errors";
+import { HIGHLIGHT_KINDS, HighlightKind, matchHighlights } from "../lib/highlights";
 import { useViewer } from "../lib/store";
 import { flashLevel, MatchInfo, Nade, NadeKind } from "../lib/types";
 import { Glyph, TintIcon } from "./Icon";
@@ -75,6 +76,15 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
           </header>
           <div className="card">
             <ErrorList info={info} teamOf={teamOf} cls={cls} jump={jump} />
+          </div>
+        </section>
+        <section className="mv-section">
+          <header className="mv-section-head">
+            <h2>Highlights</h2>
+            <p>Multi-kills et grenades qui ont fait mal à plusieurs ennemis. Clique une ligne pour la revoir dans le viewer.</p>
+          </header>
+          <div className="card">
+            <HighlightList info={info} teamOf={teamOf} cls={cls} jump={jump} />
           </div>
         </section>
       </div>
@@ -498,6 +508,59 @@ function ErrorList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf" | 
         <p className="note mv-card-foot">Aucune erreur de ce type sur le match.</p>
       )}
       {!info.blinds && <p className="note mv-card-foot">Flashs : données d'aveuglement absentes de cette démo.</p>}
+    </>
+  );
+}
+
+const NADE_LABEL: Record<string, string> = { he: "HE", molotov: "Molotov" };
+
+/** Highlights du match (lib/highlights), filtrables par type. */
+function HighlightList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf" | "cls" | "jump">) {
+  const [kind, setKind] = useState<HighlightKind | "all">("all");
+  const highlights = useMemo(() => matchHighlights(info, teamOf), [info, teamOf]);
+  const count = (k: HighlightKind) => highlights.filter((h) => h.kind === k).length;
+  const list = kind === "all" ? highlights : highlights.filter((h) => h.kind === kind);
+  return (
+    <>
+      <div className="mv-filters">
+        <div className="seg">
+          <button className={kind === "all" ? "on" : ""} onClick={() => setKind("all")}>
+            Tous ({highlights.length})
+          </button>
+          {HIGHLIGHT_KINDS.map((c) => (
+            <button key={c.key} className={kind === c.key ? "on" : ""} onClick={() => setKind(c.key)} title={c.title}>
+              {c.label} ({count(c.key)})
+            </button>
+          ))}
+        </div>
+      </div>
+      {list.length ? (
+        <ul key={kind} className="mv-incidents mv-error-list">
+          {list.map((h, i) => (
+            <li key={i}>
+              <button onClick={() => jump(h.round, h.tick, h.player)} title="Voir ce moment dans le viewer">
+                <span className="mv-when">{when(info, h.round, h.tick)}</span>
+                <span className="tag mv-err-kind mv-hl-kind">
+                  {h.kind === "multiKill" ? `${h.value}K` : `${NADE_LABEL[h.detail as string]} – ${h.value} dégâts`}
+                </span>
+                <span className={cls(h.player)}>{info.players[h.player].name}</span>
+                <span className="mv-arrow">→</span>
+                <span>
+                  {h.victims.map((v, j) => (
+                    <span key={j} className={cls(v)}>
+                      {j ? ", " : ""}
+                      {info.players[v].name}
+                    </span>
+                  ))}
+                </span>
+                {h.kind === "multiKill" && <b className="mono">en {dec(h.detail as number)} s</b>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="note mv-card-foot">Aucun highlight de ce type sur le match.</p>
+      )}
     </>
   );
 }

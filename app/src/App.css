@@ -975,6 +975,10 @@ span.sev-3:not(.mv-victim) {
   min-width: 168px;
   justify-content: center;
 }
+span.mv-hl-kind {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
 span.mv-err-kind.sev-2 {
   color: var(--warn);
 }
