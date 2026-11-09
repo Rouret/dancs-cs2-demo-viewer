@@ -1,6 +1,7 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { roundClock } from "../lib/clock";
-import { MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
+import { IN_TAURI, MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
 import { KillFeed } from "./KillFeed";
 import { RoundStats } from "./RoundStats";
 import { MapCanvas } from "./MapCanvas";
@@ -235,6 +236,9 @@ function Settings() {
   const shown = useViewer((s) => s.shown);
   const toggle = useViewer((s) => s.toggleShown);
   const dlg = useRef<HTMLDialogElement>(null);
+  const [cleared, setCleared] = useState<string | null>(null);
+  const clearCache = () =>
+    invoke("clear_cache").then(() => setCleared(m("cacheCleared")), (e) => setCleared(String(e)));
   const label = {
     teams: m("teams"), kills: m("tabKills"), stats: m("tabPlayerStats"), timeline: m("timeline"),
     players: mm("players"), utility: mm("utility"), utilErrors: mm("utilErrors"), errors: mm("errors"), highlights: mm("highlights"),
@@ -260,6 +264,15 @@ function Settings() {
         <h2 id="settings-title">{m("settings")}</h2>
         {group(m("roundView"), ROUND_BLOCKS)}
         {group(m("matchView"), MATCH_BLOCKS)}
+        {IN_TAURI && (
+          <fieldset className="settings-group">
+            <legend>{m("storage")}</legend>
+            <p className="settings-hint">{m("cacheHint")}</p>
+            <button className="btn btn-line btn-sm" disabled={cleared !== null} onClick={clearCache}>
+              {cleared ?? m("clearCache")}
+            </button>
+          </fieldset>
+        )}
         <div className="confirm-actions">
           <button className="btn btn-solid" onClick={() => dlg.current?.close()}>
             {m("close")}

@@ -1,4 +1,5 @@
 mod archive;
+mod cache;
 pub mod demo;
 #[cfg(feature = "dev-tools")]
 pub mod dev_tools;
@@ -11,7 +12,7 @@ use model::MatchInfo;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::ipc::Response;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// La démo actuellement ouverte.
 #[derive(Default)]
@@ -29,21 +30,37 @@ async fn open_demo(path: String, app: AppHandle, state: State<'_, AppState>) -> 
     if ext.as_deref() != Some("dem") && ext.as_deref() != Some("zip") {
         return Err("notDemo".into());
     }
+    let cache_dir = app.path().app_cache_dir().map_err(|e| format!("cacheDirFailed: {e}"))?.join("demos");
     let parsed = tauri::async_runtime::spawn_blocking(move || {
+        if let Some(hit) = cache::load(&cache_dir, &p) {
+            return Ok(Arc::new(hit));
+        }
+        let source = p.clone();
         if ext.as_deref() == Some("zip") {
             let size_mb = std::fs::metadata(&p).map_or(0.0, |m| m.len() as f32 / 1_000_000.0);
             let _ = app.emit("parse-progress", demo::Progress { stage: "unzip".into(), done: 0.0, next: 0.02, size_mb });
             p = archive::extract_dem(&p, &std::env::temp_dir().join("dancs"))?;
         }
-        demo::parse_with_progress(&p, &|pr| {
+        let parsed = Arc::new(demo::parse_with_progress(&p, &|pr| {
             let _ = app.emit("parse-progress", pr);
-        })
+        })?);
+        // écrit en tâche de fond : l'ouverture n'attend pas le disque ; un échec redonne juste un parsing complet
+        let keep = parsed.clone();
+        std::thread::spawn(move || cache::save(&cache_dir, &source, &keep));
+        Ok::<_, String>(parsed)
     })
         .await
         .map_err(|e| e.to_string())??;
     let info = parsed.info.clone();
-    *state.current.lock().unwrap() = Some(Arc::new(parsed));
+    *state.current.lock().unwrap() = Some(parsed);
     Ok(info)
+}
+
+/// Supprime les démos mises en cache et les .dem extraits des .zip.
+#[tauri::command]
+fn clear_cache(app: AppHandle) -> Result<(), String> {
+    let dir = app.path().app_cache_dir().map_err(|e| format!("cacheDirFailed: {e}"))?;
+    cache::clear(&dir.join("demos")).and(cache::clear(&std::env::temp_dir().join("dancs"))).map_err(|e| e.to_string())
 }
 
 /// Images de positions d'un round, en binaire (Float32Array côté interface).
@@ -93,7 +110,7 @@ async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
 pub fn run() {
     let app = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).manage(AppState::default());
     let app = app.invoke_handler(tauri::generate_handler![
-        open_demo, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
+        open_demo, clear_cache, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
     ]);
     app.run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");

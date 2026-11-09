@@ -2,7 +2,7 @@
 //!
 //! - `MatchInfo` (JSON) : tout ce qui est léger — joueurs, rounds, kills, grenades, bombe.
 //! - Les positions image par image sont envoyées round par round en binaire (voir `frames.rs`).
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Nombre de ticks entre deux images de positions. CS2 = 64 ticks/s, donc 2 => 32 images/s,
 /// interpolées côté interface : visuellement identique à 64 et deux fois plus léger.
@@ -25,7 +25,7 @@ pub mod flags {
     pub const DUCKING: u32 = 64;
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchInfo {
     pub id: String,
@@ -54,14 +54,14 @@ pub struct MatchInfo {
     pub blinds: Vec<f32>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Player {
     pub steamid: String,
     pub name: String,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Round {
     pub num: u32,
@@ -80,7 +80,7 @@ pub struct Round {
     pub score_t: u32,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Kill {
     pub tick: i32,
@@ -100,7 +100,7 @@ pub struct Kill {
     pub victim_pos: Option<(f32, f32, f32)>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Damage {
     pub tick: i32,
@@ -112,7 +112,7 @@ pub struct Damage {
     pub team: bool,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Nade {
     /// smoke | flash | he | molotov | decoy
@@ -131,7 +131,7 @@ pub struct Nade {
     pub path: Vec<f32>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct BombEvent {
     /// plant | defuse | explode | plant_begin | defuse_begin

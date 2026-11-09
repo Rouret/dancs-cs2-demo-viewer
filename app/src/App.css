@@ -1448,6 +1448,11 @@ span.mv-err-kind.sev-3 {
   height: var(--control-h);
   cursor: pointer;
 }
+.settings-hint {
+  margin: 0 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
 .settings-row input {
   width: 16px;
   height: 16px;
