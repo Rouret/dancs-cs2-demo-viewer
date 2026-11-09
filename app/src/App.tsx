@@ -4,6 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { errorText, IN_TAURI, ParseProgress, stageText, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
+import { Glyph } from "./viewer/Icon";
 import { CHANGELOG } from "./changelog";
 import { LANGS, Lang, locale, useLang } from "./lib/i18n";
 import { m } from "./i18n/app";
@@ -79,7 +80,43 @@ function Home() {
 
   return (
     <div className="home">
+      <aside className="home-side">
+        {status !== "loading" && recents.length > 0 && (
+          <section className="home-recents" aria-label={m("recentsAria")}>
+            <h2>{m("recentsTitle")}</h2>
+            <ul>
+              {recents.map((p) => (
+                <li key={p}>
+                  <button className="btn home-recent" onClick={() => void reopen(p)} title={p}>
+                    <span className="home-recent-name">{fileName(p)}</span>
+                    <span className="home-recent-dir muted small mono">{p}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <button className="btn btn-icon home-changelog-btn" popoverTarget="home-changelog" title={m("whatsNew")} aria-label={m("whatsNew")}>
+          <Glyph name="sparkle" />
+        </button>
+        <div id="home-changelog" className="home-changelog" popover="auto">
+          <h2>{m("whatsNew")}</h2>
+          {CHANGELOG.map((e) => (
+            <section key={e.version}>
+              <h3>
+                {e.version} <span className="muted small">{e.date}</span>
+              </h3>
+              <ul>
+                {e.items[lang].map((it) => (
+                  <li key={it}>{it}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </aside>
       <LangSelect />
+      <main className="home-main">
       <div className="home-card">
         <img src="/logo.svg" alt="" width="72" height="72" />
         <h1>DanCS</h1>
@@ -99,39 +136,8 @@ function Home() {
         ) : (
           error && <p className="error">{errorText(error)}</p>
         )}
-        {status !== "loading" && recents.length > 0 && (
-          <section className="home-recents" aria-label={m("recentsAria")}>
-            <h2>{m("recentsTitle")}</h2>
-            <ul>
-              {recents.map((p) => (
-                <li key={p}>
-                  <button className="btn home-recent" onClick={() => void reopen(p)} title={p}>
-                    <span className="home-recent-name">{fileName(p)}</span>
-                    <span className="home-recent-dir muted small mono">{p}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {status !== "loading" && (
-          <details className="home-changelog">
-            <summary>{m("whatsNew")}</summary>
-            {CHANGELOG.map((e) => (
-              <section key={e.version}>
-                <h3>
-                  {e.version} <span className="muted small">– {e.date}</span>
-                </h3>
-                <ul>
-                  {e.items[lang].map((it) => (
-                    <li key={it}>{it}</li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </details>
-        )}
       </div>
+      </main>
     </div>
   );
 }

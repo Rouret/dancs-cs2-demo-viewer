@@ -77,6 +77,7 @@ const GLYPHS = {
   fit: { d: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" },
   eye: { d: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" },
   path: { d: "M5 21a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM6.5 17.5C9 14 9 10 13 9s5-3 6-5" },
+  sparkle: { d: "M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z", filled: true },
 } as const;
 
 export function Glyph({ name, size = 16 }: { name: keyof typeof GLYPHS; size?: number }) {

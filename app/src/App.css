@@ -5,9 +5,23 @@
 @import "./styles/components.css";
 
 /* ---------- accueil ---------- */
+/* démos récentes en colonne à gauche, import au centre, nouveautés en icône en bas à gauche */
 .home {
   position: relative;
   height: 100%;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+}
+.home-side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-5) var(--sp-3) var(--sp-3);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.home-main {
+  min-width: 0;
   display: grid;
   place-items: center;
   padding: var(--sp-8);
@@ -1208,22 +1222,24 @@ span.mv-err-kind.sev-3 {
 
 /* ---------- démos récentes (accueil) et confirmation de sortie ---------- */
 .home-recents {
-  margin-top: var(--sp-8);
-  text-align: left;
+  min-height: 0;
+  overflow-y: auto;
 }
-.home-recents h2 {
+.home-recents h2,
+.home-changelog h2 {
   margin-bottom: var(--sp-2);
+  padding-left: var(--sp-3);
   color: var(--muted);
-  font: 500 var(--fs-sm) var(--font-ui);
-  letter-spacing: 0;
+  font: 600 var(--fs-xs) var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .home-recents ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.home-card .home-recent {
-  margin-top: 0;
+.home-recent {
   width: 100%;
   height: auto;
   padding: var(--sp-2) var(--sp-3);
@@ -1240,22 +1256,27 @@ span.mv-err-kind.sev-3 {
 .home-recent-name {
   color: var(--text);
 }
-/* changelog repliable sous les démos récentes */
-.home-changelog {
-  margin-top: var(--sp-6);
-  text-align: left;
-}
-.home-changelog summary {
-  cursor: pointer;
+/* nouveautés : icône discrète en bas de la colonne, panneau qui s'ouvre au-dessus */
+.home-changelog-btn {
+  margin-top: auto;
+  align-self: flex-start;
   color: var(--muted);
-  font: 500 var(--fs-sm) var(--font-ui);
 }
-.home-changelog summary:hover {
-  color: var(--text);
-}
-.home-changelog[open] {
-  max-height: 40vh;
+.home-changelog {
+  inset: auto auto 56px var(--sp-3);
+  width: min(420px, calc(100vw - 32px));
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
   overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+}
+.home-changelog h2 {
+  padding-left: 0;
 }
 .home-changelog h3 {
   margin-top: var(--sp-4);
