@@ -1421,3 +1421,36 @@ span.mv-err-kind.sev-3 {
 .mv-filters + .mv-card-foot {
   animation: fade-in var(--dur) var(--ease-out);
 }
+
+/* ---------- Paramètres ---------- */
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.settings-group {
+  margin: var(--sp-5) 0 0;
+  padding: 0;
+  border: 0;
+}
+.settings-group legend {
+  margin-bottom: var(--sp-1);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: var(--control-h);
+  cursor: pointer;
+}
+.settings-row input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { roundClock } from "../lib/clock";
-import { startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
+import { MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
 import { KillFeed } from "./KillFeed";
 import { RoundStats } from "./RoundStats";
 import { MapCanvas } from "./MapCanvas";
@@ -9,6 +9,7 @@ import { MatchView } from "./MatchView";
 import { TeamPanels } from "./TeamPanel";
 import { Timeline } from "./Timeline";
 import { m } from "../i18n/viewer";
+import { m as mm } from "../i18n/match";
 
 export function Viewer() {
   const info = useViewer((s) => s.info)!;
@@ -19,6 +20,8 @@ export function Viewer() {
   }, [view]);
 
   useEffect(() => startPlaybackLoop(), []);
+  const shown = useViewer((s) => s.shown);
+  const right = shown.kills || shown.stats;
 
   // Raccourcis de lecture
   useEffect(() => {
@@ -78,7 +81,7 @@ export function Viewer() {
   }, [info]);
 
   return (
-    <div className="viewer">
+    <div className="viewer" style={view === "round" ? gridOf(shown.teams, right, shown.timeline) : undefined}>
       <TopBar view={view} setView={setView} />
       {/* la vue Match reste montée une fois ouverte : son analyse n'est calculée qu'une fois par démo */}
       {matchSeen && (
@@ -88,27 +91,48 @@ export function Viewer() {
       )}
       {view === "round" && (
         <>
-          <aside className="left">
-            <TeamPanels />
-          </aside>
+          {shown.teams && (
+            <aside className="left">
+              <TeamPanels />
+            </aside>
+          )}
           <main className="center">
             <MapCanvas />
           </main>
-          <aside className="right">
-            <RightPanel />
-          </aside>
-          <footer className="bottom">
-            <Timeline />
-          </footer>
+          {right && (
+            <aside className="right">
+              <RightPanel />
+            </aside>
+          )}
+          {shown.timeline && (
+            <footer className="bottom">
+              <Timeline />
+            </footer>
+          )}
         </>
       )}
     </div>
   );
 }
 
-/** Colonne de droite : kill feed et stats des joueurs, en onglets. */
+/** Grille du viewer de round sans les colonnes et la ligne masquées dans les Paramètres. */
+function gridOf(left: boolean, right: boolean, bottom: boolean) {
+  const cols = [left && "left", "center", right && "right"].filter(Boolean) as string[];
+  const size = { left: "var(--side-left)", center: "minmax(0, 1fr)", right: "var(--side-right)" };
+  const row = (a: string) => `"${cols.map((c) => (a === "mid" ? c : a)).join(" ")}"`;
+  return {
+    gridTemplateColumns: cols.map((c) => size[c as keyof typeof size]).join(" "),
+    gridTemplateRows: `var(--topbar-h) minmax(0, 1fr)${bottom ? " auto" : ""}`,
+    gridTemplateAreas: [row("top"), row("mid"), bottom && row("bottom")].filter(Boolean).join(" "),
+  };
+}
+
+/** Colonne de droite : kill feed et stats des joueurs, en onglets (un seul si l'autre est masqué). */
 function RightPanel() {
-  const [tab, setTab] = useState<"kills" | "stats">("kills");
+  const shown = useViewer((s) => s.shown);
+  const [picked, setTab] = useState<"kills" | "stats">("kills");
+  const tab = shown[picked] ? picked : picked === "kills" ? "stats" : "kills";
+  if (!shown.kills || !shown.stats) return <div className="right-body">{tab === "kills" ? <KillFeed /> : <RoundStats />}</div>;
   return (
     <>
       <div className="panel-head">
@@ -191,14 +215,57 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
         <span className="sb-score t">{before(r.tTeam)}</span>
         <span className="sb-team t">{r.tTeam}</span>
       </div>
-      <div className="topbar-end seg" role="tablist" aria-label={m("view")}>
-        <button role="tab" aria-selected={view === "round"} className={view === "round" ? "on" : ""} onClick={() => setView("round")}>
-          {m("viewRound")}
-        </button>
-        <button role="tab" aria-selected={view === "match"} className={view === "match" ? "on" : ""} onClick={() => setView("match")}>
-          {m("viewMatch")}
-        </button>
+      <div className="topbar-end">
+        <div className="seg" role="tablist" aria-label={m("view")}>
+          <button role="tab" aria-selected={view === "round"} className={view === "round" ? "on" : ""} onClick={() => setView("round")}>
+            {m("viewRound")}
+          </button>
+          <button role="tab" aria-selected={view === "match"} className={view === "match" ? "on" : ""} onClick={() => setView("match")}>
+            {m("viewMatch")}
+          </button>
+        </div>
+        <Settings />
       </div>
     </header>
+  );
+}
+
+/** Paramètres : cocher ou décocher les blocs affichés, mémorisé d'une session à l'autre. */
+function Settings() {
+  const shown = useViewer((s) => s.shown);
+  const toggle = useViewer((s) => s.toggleShown);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const label = {
+    teams: m("teams"), kills: m("tabKills"), stats: m("tabPlayerStats"), timeline: m("timeline"),
+    players: mm("players"), utility: mm("utility"), utilErrors: mm("utilErrors"), errors: mm("errors"), highlights: mm("highlights"),
+  };
+  const group = (title: string, blocks: readonly (keyof typeof label)[]) => (
+    <fieldset className="settings-group">
+      <legend>{title}</legend>
+      {blocks.map((b) => (
+        <label key={b} className="settings-row">
+          <input type="checkbox" checked={shown[b]} onChange={() => toggle(b)} />
+          {label[b]}
+        </label>
+      ))}
+    </fieldset>
+  );
+  return (
+    <>
+      <button className="btn btn-icon" title={m("settings")} aria-label={m("settings")} onClick={() => dlg.current?.showModal()}>
+        <Glyph name="settings" />
+      </button>
+      {/* même modale native que « Quitter » : Échap ferme */}
+      <dialog ref={dlg} className="confirm-dialog" aria-labelledby="settings-title" onKeyDown={(e) => e.stopPropagation()}>
+        <h2 id="settings-title">{m("settings")}</h2>
+        {group(m("roundView"), ROUND_BLOCKS)}
+        {group(m("matchView"), MATCH_BLOCKS)}
+        <div className="confirm-actions">
+          <button className="btn btn-solid" onClick={() => dlg.current?.close()}>
+            {m("close")}
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }

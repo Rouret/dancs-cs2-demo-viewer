@@ -23,6 +23,7 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
 
   // Équipe (clan) de chaque joueur, calculée une fois à l'ouverture : ne dépend pas du round affiché.
   const teamOf = useViewer((s) => s.clans);
+  const shown = useViewer((s) => s.shown);
 
   // Équipe A = CT au premier round (couleur CT), équipe B = T (couleur T), pour tout le match.
   const teams = [info.rounds[0].ctTeam, info.rounds[0].tTeam];
@@ -40,24 +41,34 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
   return (
     <div className="match-view">
       <div className="mv-page">
-        <Section title={m("players")} hint={m("playersHint")}>
-          <MatchPlayers info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
-        </Section>
+        {shown.players && (
+          <Section title={m("players")} hint={m("playersHint")}>
+            <MatchPlayers info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
+          </Section>
+        )}
         <div className="mv-pair">
-          <Section title={m("utility")} hint={m("utilityHint")}>
-            <NadeHeatmap info={info} teams={teams} teamOf={teamOf} jump={jump} />
-          </Section>
-          <Section title={m("utilErrors")} hint={m("utilErrorsHint")}>
-            <UtilityErrors info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
-          </Section>
+          {shown.utility && (
+            <Section title={m("utility")} hint={m("utilityHint")}>
+              <NadeHeatmap info={info} teams={teams} teamOf={teamOf} jump={jump} />
+            </Section>
+          )}
+          {shown.utilErrors && (
+            <Section title={m("utilErrors")} hint={m("utilErrorsHint")}>
+              <UtilityErrors info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
+            </Section>
+          )}
         </div>
         <div className="mv-pair">
-          <Section title={m("errors")} hint={m("errorsHint")}>
-            <ErrorList info={info} teamOf={teamOf} cls={cls} jump={jump} />
-          </Section>
-          <Section title={m("highlights")} hint={m("highlightsHint")}>
-            <HighlightList info={info} teamOf={teamOf} cls={cls} jump={jump} />
-          </Section>
+          {shown.errors && (
+            <Section title={m("errors")} hint={m("errorsHint")}>
+              <ErrorList info={info} teamOf={teamOf} cls={cls} jump={jump} />
+            </Section>
+          )}
+          {shown.highlights && (
+            <Section title={m("highlights")} hint={m("highlightsHint")}>
+              <HighlightList info={info} teamOf={teamOf} cls={cls} jump={jump} />
+            </Section>
+          )}
         </div>
       </div>
     </div>

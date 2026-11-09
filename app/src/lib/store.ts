@@ -36,6 +36,8 @@ interface ViewerState {
   recents: string[];
   /** Équipe (clan) de chaque joueur, calculée une fois à l'ouverture de la démo ; "" si inconnue. */
   clans: string[];
+  /** Blocs de l'interface affichés (panneau Paramètres) ; tout est affiché par défaut. */
+  shown: Record<Block, boolean>;
 
   openDemo: (path: string) => Promise<void>;
   closeDemo: () => void;
@@ -46,6 +48,24 @@ interface ViewerState {
   setSpeed: (s: number) => void;
   select: (slot: number | null) => void;
   forgetRecent: (path: string) => void;
+  toggleShown: (b: Block) => void;
+}
+
+/** Blocs masquables depuis les Paramètres : vue Round puis vue Match. */
+export const ROUND_BLOCKS = ["teams", "kills", "stats", "timeline"] as const;
+export const MATCH_BLOCKS = ["players", "utility", "utilErrors", "errors", "highlights"] as const;
+export type Block = (typeof ROUND_BLOCKS)[number] | (typeof MATCH_BLOCKS)[number];
+const SHOWN_KEY = "dancs.shown";
+
+function loadShown(): Record<Block, boolean> {
+  const all = Object.fromEntries([...ROUND_BLOCKS, ...MATCH_BLOCKS].map((b) => [b, true])) as Record<Block, boolean>;
+  try {
+    const v = JSON.parse(localStorage.getItem(SHOWN_KEY) ?? "{}");
+    for (const b in all) if (typeof v?.[b] === "boolean") all[b as Block] = v[b];
+  } catch {
+    // stockage illisible : tout reste affiché
+  }
+  return all;
 }
 
 const RECENTS_KEY = "dancs.recents";
@@ -131,6 +151,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
   progress: null,
   recents: loadRecents(),
   clans: [],
+  shown: loadShown(),
 
   openDemo: async (path) => {
     set({ status: "loading", error: null, playing: false, progress: null });
@@ -186,6 +207,15 @@ export const useViewer = create<ViewerState>((set, get) => ({
     const recents = get().recents.filter((p) => p !== path);
     saveRecents(recents);
     set({ recents });
+  },
+  toggleShown: (b) => {
+    const shown = { ...get().shown, [b]: !get().shown[b] };
+    try {
+      localStorage.setItem(SHOWN_KEY, JSON.stringify(shown));
+    } catch {
+      // stockage indisponible : le choix vaut pour la session
+    }
+    set({ shown });
   },
 }));
 
