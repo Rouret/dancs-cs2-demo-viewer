@@ -65,3 +65,14 @@ test("plage de temps : ne garde que les actions dedans, spots recalculés", () =
   assert.equal(early.plants.length, 0);
   assert.deepEqual(early.utility.smoke.spots, []);
 });
+
+test("type d'achat : ne garde que les rounds de ce type, compteurs compris", () => {
+  // round 0 : pistol ; round 1 : Vitality côté T avec 20 000 $ d'équipement, donc full
+  const d = { ...demo, rounds: demo.rounds.map((r, i) => (i === 1 ? { ...r, equipT: 20000 } : r)) };
+  const full = sideReport([d], "Vitality", "T", undefined, "full");
+  assert.equal(full.rounds, 1);
+  assert.equal(full.utility.smoke.points.length, 1);
+  assert.deepEqual(full.plants.map((p) => p.ev.round), [1]);
+  assert.equal(sideReport([d], "Vitality", "T", undefined, "pistol").rounds, 1);
+  assert.equal(sideReport([d], "Vitality", "T", undefined, "eco").rounds, 0);
+});

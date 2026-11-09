@@ -6,6 +6,8 @@ import { IN_TAURI } from "./lib/store";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
 import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, veto, VetoRow } from "./lib/scouting";
 import type { Side } from "./lib/types";
+import type { BuyType } from "./lib/buy";
+import { BuyFilter } from "./viewer/BuyFilter";
 import { Glyph, Icon } from "./viewer/Icon";
 import { LibraryDemo, loadLibrary, mapName, TeamEntry, teamsOf } from "./Library";
 import { m } from "./i18n/scouting";
@@ -17,6 +19,13 @@ const LAYERS: { key: Layer; icon: string; folder?: "equipment" | "deathnotice" }
   { key: "plants", icon: "c4" },
   { key: "openings", icon: "icon_headshot", folder: "deathnotice" },
 ];
+
+/** « 2 démos 21 rounds », au singulier quand il n'y en a qu'un. */
+export const mapMeta = (demos: number, rounds: number) =>
+  m("mapMeta", {
+    demos: demos === 1 ? m("oneDemoShort") : m("demosN", { n: demos }),
+    rounds: rounds === 1 ? m("oneRound") : m("nRounds", { n: rounds }),
+  });
 
 const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)} %` : "");
 
@@ -178,13 +187,16 @@ function MapReport({ map, team, demos, onAnalyse }: {
   onAnalyse: (map: string, demos: ScoutDemo[]) => void;
 }) {
   const [side, setSide] = useState<Side>("T");
+  const [buy, setBuy] = useState<"all" | BuyType>("all");
+  // filtre caché si les démos viennent d'un ancien cache sans valeur d'équipement
+  const hasBuy = demos.some((d) => d.rounds.some((r) => r.equipCt || r.equipT));
   const [on, setOn] = useState<Record<Layer, boolean>>({ smokes: true, molotovs: true, plants: true, openings: true });
   const rounds = demos.reduce((n, d) => n + d.rounds.length, 0);
   return (
     <section className="card scouting-card">
       <header className="panel-head">
         <h2>{mapName(map)}</h2>
-        <span className="count">{m("mapMeta", { demos: demos.length, rounds })}</span>
+        <span className="count">{mapMeta(demos.length, rounds)}</span>
         <button className="btn btn-sm btn-solid end scouting-analyse" onClick={() => onAnalyse(map, demos)}>
           {m("analyse")}
         </button>
@@ -197,6 +209,7 @@ function MapReport({ map, team, demos, onAnalyse }: {
             </button>
           ))}
         </div>
+        {hasBuy && <BuyFilter value={buy} onChange={setBuy} />}
         <div className="toolbar scouting-layers">
           {LAYERS.filter((l) => l.key !== "plants" || side === "T").map((l) => (
             <button
@@ -220,7 +233,7 @@ function MapReport({ map, team, demos, onAnalyse }: {
           side={s}
           hidden={s !== side}
           on={on}
-          rep={sideReport(demos, team, s)}
+          rep={sideReport(demos, team, s, undefined, buy === "all" ? undefined : buy)}
         />
       ))}
     </section>

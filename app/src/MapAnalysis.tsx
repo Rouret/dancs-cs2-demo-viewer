@@ -6,9 +6,13 @@ import { Ev, Mark, Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot,
 import { errorText, useViewer } from "./lib/store";
 import { NADE_ICONS } from "./lib/icons";
 import type { Side } from "./lib/types";
+import type { BuyType } from "./lib/buy";
+import { BuyFilter } from "./viewer/BuyFilter";
+import { m as mm } from "./i18n/match";
 import { COLORS } from "./viewer/render";
 import { Glyph, Icon } from "./viewer/Icon";
 import { mapName } from "./Library";
+import { mapMeta } from "./Scouting";
 import { m } from "./i18n/scouting";
 import { m as mv } from "./i18n/viewer";
 
@@ -47,6 +51,7 @@ let saved: {
   view: View;
   sel: Selection | null;
   range: [number, number] | null;
+  buy: "all" | BuyType;
 } | null = null;
 
 const BIN = 5; // secondes par barre de l'histogramme
@@ -114,6 +119,8 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
   const keep = saved?.map === map ? saved : null;
   const [team, setTeam] = useState(keep?.team ?? team0);
   const [side, setSide] = useState<SideFilter>(keep?.side ?? "T");
+  const [buy, setBuyState] = useState<"all" | BuyType>(keep?.buy ?? "all");
+  const hasBuy = demos.some((d) => d.rounds.some((r) => r.equipCt || r.equipT));
   const [off, setOff] = useState<Set<string>>(keep?.off ?? new Set()); // démos décochées
   const [on, setOn] = useState<Record<Layer, boolean>>(
     keep?.on ?? { smoke: true, flash: false, he: false, molotov: true, plants: true, openings: true },
@@ -124,17 +131,18 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
   const setRange = (r: [number, number] | null) => (setRangeState(r), setSel(null));
   const cam = useCamera(keep?.view ?? { x: 0, y: 0, w: RADAR_SIZE });
   useEffect(() => {
-    saved = { map, team, side, off, on, view: cam.view, sel, range };
+    saved = { map, team, side, off, on, view: cam.view, sel, range, buy };
   });
 
   const ours = demos.filter((d) => d.rounds.some((r) => r.ctTeam === team || r.tTeam === team));
   const picked = ours.filter((d) => !off.has(d.id));
   const sides: Side[] = side === "both" ? ["T", "CT"] : [side];
-  const reports = sides.map((s) => sideReport(picked, team, s, range ?? undefined));
+  const buyKey = buy === "all" ? undefined : buy;
+  const reports = sides.map((s) => sideReport(picked, team, s, range ?? undefined, buyKey));
   const rounds = reports.reduce((n, r) => n + r.rounds, 0);
 
   // Moment du round : toutes les actions des calques affichés, sur tout le round.
-  const full = range ? sides.map((s) => sideReport(picked, team, s)) : reports;
+  const full = range ? sides.map((s) => sideReport(picked, team, s, undefined, buyKey)) : reports;
   const times = full.flatMap((rep, i) => [
     ...UTILITY.filter((u) => on[u]).flatMap((u) => rep.utility[u].points.map((p) => p.t)),
     ...(on.plants && sides[i] === "T" ? rep.plants.map((p) => p.t) : []),
@@ -214,7 +222,7 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
         </button>
         <div>
           <h1>{mapName(map)}</h1>
-          <span className="muted small">{m("mapMeta", { demos: picked.length, rounds })}</span>
+          <span className="muted small">{mapMeta(picked.length, rounds)}</span>
         </div>
       </header>
 
@@ -239,6 +247,13 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
             ))}
           </div>
         </div>
+        {hasBuy && (
+          <div className="mapview-group">
+            <h3>{mm("buyLabel")}</h3>
+            {/* la sélection listait des rounds d'un autre type d'achat */}
+            <BuyFilter value={buy} onChange={(b) => (setBuyState(b), setSel(null))} fill />
+          </div>
+        )}
         <div className="mapview-group">
           <h3>{m("demosLabel")}</h3>
           {ours.map((d) => {

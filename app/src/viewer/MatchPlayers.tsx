@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { when } from "../lib/clock";
 import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
-import { BUY_TYPES, BuyType, buyType } from "../lib/buy";
+import { BuyType, buyType } from "../lib/buy";
+import { BuyFilter } from "./BuyFilter";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { Kill, MatchInfo } from "../lib/types";
 import { Glyph, Icon } from "./Icon";
@@ -224,15 +225,7 @@ export function MatchPlayers({ info, teams, members, teamOf, cls, jump }: Props)
   return (
     <>
       <div className="mv-filters">
-      {hasBuy && (
-        <div className="seg">
-          {(["all", ...BUY_TYPES] as const).map((b) => (
-            <button key={b} className={buy === b ? "on" : ""} onClick={() => setBuy(b)} title={b === "all" ? undefined : m(`${b}Title`)}>
-              {b === "all" ? m("allBuys") : m(b)}
-            </button>
-          ))}
-        </div>
-      )}
+      {hasBuy && <BuyFilter value={buy} onChange={setBuy} />}
       <div className="seg">
         {(["all", "CT", "T"] as const).map((s) => (
           <button key={s} className={`${side === s ? "on" : ""} ${s === "CT" ? "ct" : s === "T" ? "t" : ""}`} onClick={() => setSide(s)}>

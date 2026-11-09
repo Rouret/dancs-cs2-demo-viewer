@@ -1,6 +1,7 @@
 // Rapport de scouting d'un adversaire, calculé sur l'en-tête des démos du cache, jamais les images.
 import type { BombEvent, Kill, Player, Round, Side } from "./types";
 import { dbscan } from "./cluster.ts";
+import { buyType, type BuyType } from "./buy.ts";
 
 /** Miroir de `cache::ScoutDemo` (Rust). */
 export interface ScoutDemo {
@@ -123,8 +124,9 @@ function spots(points: (Mark & { key: string })[], rounds: number): Spot[] {
  * Tout ce que fait l'équipe d'un côté sur une map, à partir de ses démos de cette map.
  * `range` (secondes depuis la fin du freeze time) ne garde que les points dans cette plage, spots compris ;
  * les compteurs (rounds, sites, premiers duels) restent sur tout le round.
+ * `buy` ne garde que les rounds où l'équipe a ce type d'achat, compteurs compris.
  */
-export function sideReport(demos: ScoutDemo[], team: string, side: Side, range?: [number, number]): SideReport {
+export function sideReport(demos: ScoutDemo[], team: string, side: Side, range?: [number, number], buy?: BuyType): SideReport {
   const rep: SideReport = {
     rounds: 0, won: 0, plants: [], sites: [],
     utility: { smoke: { points: [], spots: [] }, flash: { points: [], spots: [] }, he: { points: [], spots: [] }, molotov: { points: [], spots: [] } },
@@ -135,7 +137,11 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side, range?:
   demos.forEach((d, di) => {
     const at = (ri: number, tick: number) => (tick - d.rounds[ri].freezeEndTick) / (d.tickrate || 64);
     const keep = (t: number) => !range || (t >= range[0] && t <= range[1]);
-    const ours = new Set(d.rounds.flatMap((r, ri) => ((side === "CT" ? r.ctTeam : r.tTeam) === team ? [ri] : [])));
+    const ours = new Set(
+      d.rounds.flatMap((r, ri) =>
+        (side === "CT" ? r.ctTeam : r.tTeam) === team && (!buy || buyType(r, ri, side) === buy) ? [ri] : [],
+      ),
+    );
     rep.rounds += ours.size;
     for (const ri of ours) rep.won += d.rounds[ri].winner === side ? 1 : 0;
 

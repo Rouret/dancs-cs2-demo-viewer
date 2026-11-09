@@ -2101,3 +2101,12 @@ select.scouting-team:hover {
 .mapview-axis span:first-child {
   transform: none;
 }
+
+/* les 5 types d'achat tiennent sur une ligne dans la colonne de filtres */
+.mapview-filters .seg {
+  flex-wrap: nowrap;
+}
+.mapview-filters .seg > button {
+  padding-inline: 6px;
+  white-space: nowrap;
+}
