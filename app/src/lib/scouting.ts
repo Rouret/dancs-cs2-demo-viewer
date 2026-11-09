@@ -9,7 +9,7 @@ export interface ScoutDemo {
   players: Player[];
   rounds: Round[];
   kills: Kill[];
-  nades: { kind: string; thrower: number | null; round: number; x: number; y: number }[];
+  nades: { kind: string; thrower: number | null; round: number; throwTick: number; detonateTick: number | null; x: number; y: number }[];
   bomb: BombEvent[];
   /** Clan de chaque joueur, "" si inconnu. */
   clans: string[];
@@ -62,14 +62,16 @@ export interface Spot extends Point {
   pct: number;
 }
 
+/** Utilitaires suivis sur la carte (point d'éclatement), dans l'ordre des calques. */
+export const UTILITY = ["smoke", "flash", "he", "molotov"] as const;
+export type UtilityKind = (typeof UTILITY)[number];
+
 export interface SideReport {
   /** Rounds joués par l'équipe de ce côté, sur la map. */
   rounds: number;
   won: number;
-  smokes: Point[];
-  smokeSpots: Spot[];
-  molotovs: Point[];
-  molotovSpots: Spot[];
+  /** Par type d'utilitaire : chaque point d'éclatement et les spots fréquents. */
+  utility: Record<UtilityKind, { points: Point[]; spots: Spot[] }>;
   /** Bombes posées par l'équipe (côté T seulement). */
   plants: Point[];
   /** Plants par site lu dans la démo, le plus fréquent d'abord ; vide si la démo ne le dit pas (ancien cache). */
@@ -100,11 +102,11 @@ function spots(points: (Point & { key: string })[], rounds: number): Spot[] {
 /** Tout ce que fait l'équipe d'un côté sur une map, à partir de ses démos de cette map. */
 export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideReport {
   const rep: SideReport = {
-    rounds: 0, won: 0, smokes: [], smokeSpots: [], molotovs: [], molotovSpots: [], plants: [], sites: [],
+    rounds: 0, won: 0, plants: [], sites: [],
+    utility: { smoke: { points: [], spots: [] }, flash: { points: [], spots: [] }, he: { points: [], spots: [] }, molotov: { points: [], spots: [] } },
     openingKillRounds: 0, openingDeathRounds: 0, openingKills: [], openingDeaths: [], wonAfterOpening: 0,
   };
-  const smokes: (Point & { key: string })[] = [];
-  const molotovs: (Point & { key: string })[] = [];
+  const nades: Record<string, (Point & { key: string })[]> = { smoke: [], flash: [], he: [], molotov: [] };
   const sites = new Map<string, number>();
   demos.forEach((d, di) => {
     const ours = new Set(d.rounds.flatMap((r, ri) => ((side === "CT" ? r.ctTeam : r.tTeam) === team ? [ri] : [])));
@@ -113,9 +115,7 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
 
     for (const n of d.nades) {
       if (!ours.has(n.round) || n.thrower === null || d.clans[n.thrower] !== team) continue;
-      const p = { x: n.x, y: n.y, key: `${di}:${n.round}` };
-      if (n.kind === "smoke") smokes.push(p);
-      else if (n.kind === "molotov") molotovs.push(p);
+      nades[n.kind]?.push({ x: n.x, y: n.y, key: `${di}:${n.round}` });
     }
 
     if (side === "T") {
@@ -144,10 +144,7 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
       }
     }
   });
-  rep.smokes = smokes;
-  rep.molotovs = molotovs;
-  rep.smokeSpots = spots(smokes, rep.rounds);
-  rep.molotovSpots = spots(molotovs, rep.rounds);
+  for (const k of UTILITY) rep.utility[k] = { points: nades[k], spots: spots(nades[k], rep.rounds) };
   rep.sites = [...sites].map(([site, n]) => ({ site, n })).sort((a, b) => b.n - a.n);
   return rep;
 }

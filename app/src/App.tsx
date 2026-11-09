@@ -6,6 +6,8 @@ import { errorText, IN_TAURI, ParseProgress, stageText, useViewer } from "./lib/
 import { Viewer } from "./viewer/Viewer";
 import { Library } from "./Library";
 import { Scouting } from "./Scouting";
+import { MapAnalysis } from "./MapAnalysis";
+import type { ScoutDemo } from "./lib/scouting";
 import { m as ms } from "./i18n/scouting";
 import { Glyph } from "./viewer/Icon";
 import { CHANGELOG } from "./changelog";
@@ -64,6 +66,10 @@ function Home() {
   const lang = useLang((s) => s.lang);
   const [lost, setLost] = useState<string | null>(null);
   const [scout, setScout] = useState<{ team: string; paths: string[] } | null>(null);
+  const [analyse, setAnalyse] = useState<{ map: string; team: string; demos: ScoutDemo[] } | null>(null);
+
+  // Viewer de map en plein écran ; le retour revient au rapport de la même équipe.
+  if (analyse) return <MapAnalysis map={analyse.map} team={analyse.team} demos={analyse.demos} onBack={() => setAnalyse(null)} />;
 
   const pick = async () => {
     if (!IN_TAURI) return void openDemo("dev-demo");
@@ -102,7 +108,16 @@ function Home() {
       </aside>
       {scout && status !== "loading" ? (
         <main className="home-main home-scouting">
-          <Scouting key={scout.team + scout.paths.join()} team={scout.team} paths={scout.paths} onClose={() => setScout(null)} />
+          <Scouting
+            key={scout.team + scout.paths.join()}
+            team={scout.team}
+            paths={scout.paths}
+            onClose={() => setScout(null)}
+            onAnalyse={(map, team, paths, demos) => {
+              setScout({ team, paths });
+              setAnalyse({ map, team, demos });
+            }}
+          />
         </main>
       ) : (
       <>

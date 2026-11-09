@@ -24,7 +24,13 @@ const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 1
  * Scouting : sans équipe, on choisit d'abord l'équipe parmi celles de la bibliothèque ;
  * avec une équipe (bouton de la bibliothèque), on part de ses démos filtrées.
  */
-export function Scouting({ team, paths, onClose }: { team: string; paths: string[]; onClose: () => void }) {
+export function Scouting({ team, paths, onClose, onAnalyse }: {
+  team: string;
+  paths: string[];
+  onClose: () => void;
+  /** Ouvre le viewer de map sur ces démos de l'équipe. */
+  onAnalyse: (map: string, team: string, paths: string[], demos: ScoutDemo[]) => void;
+}) {
   const [lib, setLib] = useState<LibraryDemo[] | null>(null);
   const [sel, setSel] = useState({ team, paths });
   useEffect(() => {
@@ -35,7 +41,8 @@ export function Scouting({ team, paths, onClose }: { team: string; paths: string
     setSel({ team: t, paths: (lib ?? []).filter((d) => d.teamA === t || d.teamB === t).map((d) => d.path) });
 
   if (!sel.team) return <TeamPicker teams={lib && teams} onPick={pick} onClose={onClose} />;
-  return <Report key={sel.team + sel.paths.join()} team={sel.team} paths={sel.paths} teams={teams} onPick={pick} onClose={onClose} />;
+  return <Report key={sel.team + sel.paths.join()} team={sel.team} paths={sel.paths} teams={teams} onPick={pick} onClose={onClose}
+      onAnalyse={(map, demos) => onAnalyse(map, sel.team, sel.paths, demos)} />;
 }
 
 function TeamPicker({ teams, onPick, onClose }: { teams: TeamEntry[] | null; onPick: (t: string) => void; onClose: () => void }) {
@@ -68,12 +75,13 @@ function TeamPicker({ teams, onPick, onClose }: { teams: TeamEntry[] | null; onP
   );
 }
 
-function Report({ team, paths, teams, onPick, onClose }: {
+function Report({ team, paths, teams, onPick, onClose, onAnalyse }: {
   team: string;
   paths: string[];
   teams: TeamEntry[];
   onPick: (t: string) => void;
   onClose: () => void;
+  onAnalyse: (map: string, demos: ScoutDemo[]) => void;
 }) {
   const [demos, setDemos] = useState<ScoutDemo[] | null>(null);
 
@@ -120,7 +128,7 @@ function Report({ team, paths, teams, onPick, onClose }: {
         <>
           <VetoTable rows={rows} />
           {rows.map((r) => (
-            <MapReport key={r.map} map={r.map} team={team} demos={demos.filter((d) => d.map === r.map)} />
+            <MapReport key={r.map} map={r.map} team={team} demos={demos.filter((d) => d.map === r.map)} onAnalyse={onAnalyse} />
           ))}
         </>
       )}
@@ -163,7 +171,12 @@ function VetoTable({ rows }: { rows: VetoRow[] }) {
   );
 }
 
-function MapReport({ map, team, demos }: { map: string; team: string; demos: ScoutDemo[] }) {
+function MapReport({ map, team, demos, onAnalyse }: {
+  map: string;
+  team: string;
+  demos: ScoutDemo[];
+  onAnalyse: (map: string, demos: ScoutDemo[]) => void;
+}) {
   const [side, setSide] = useState<Side>("T");
   const [on, setOn] = useState<Record<Layer, boolean>>({ smokes: true, molotovs: true, plants: true, openings: true });
   const rounds = demos.reduce((n, d) => n + d.rounds.length, 0);
@@ -172,6 +185,9 @@ function MapReport({ map, team, demos }: { map: string; team: string; demos: Sco
       <header className="panel-head">
         <h2>{mapName(map)}</h2>
         <span className="count">{m("mapMeta", { demos: demos.length, rounds })}</span>
+        <button className="btn btn-sm btn-solid end scouting-analyse" onClick={() => onAnalyse(map, demos)}>
+          {m("analyse")}
+        </button>
       </header>
       <div className="mv-filters">
         <div className="seg">
@@ -250,7 +266,7 @@ function SideView({
         <image href={radarUrl(map)} width={RADAR_SIZE} height={RADAR_SIZE} opacity={0.45} />
         {on.smokes && (
           <g className={`sc-smokes ${sideCls}`}>
-            {rep.smokes.map((p, i) => {
+            {rep.utility.smoke.points.map((p, i) => {
               const [x, y] = xy(p);
               return (
                 <circle key={i} cx={x} cy={y} r={r} style={{ opacity: Math.min(0.22, Math.max(0.03, 4 / Math.max(1, rep.rounds))) }} />
@@ -259,7 +275,7 @@ function SideView({
           </g>
         )}
         {on.molotovs &&
-          rep.molotovs.map((p, i) => {
+          rep.utility.molotov.points.map((p, i) => {
             const [x, y] = xy(p);
             return <circle key={i} className="sc-molotov" cx={x} cy={y} r={r * 0.7} />;
           })}
@@ -281,8 +297,8 @@ function SideView({
             })}
           </>
         )}
-        {on.molotovs && spotLabels(rep.molotovSpots, "molotov")}
-        {on.smokes && spotLabels(rep.smokeSpots, sideCls)}
+        {on.molotovs && spotLabels(rep.utility.molotov.spots, "molotov")}
+        {on.smokes && spotLabels(rep.utility.smoke.spots, sideCls)}
       </svg>
       <div className="scouting-stats">
         {side === "T" && (

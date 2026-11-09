@@ -92,12 +92,15 @@ pub fn library(dir: &Path) -> Vec<LibraryDemo> {
     out
 }
 
-/// Grenade, sans sa trajectoire : le scouting n'a besoin que du point d'éclatement.
+/// Grenade, sans sa trajectoire : le scouting n'a besoin que du point d'éclatement et de ses ticks.
 #[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ScoutNade {
     pub kind: String,
     pub thrower: Option<usize>,
     pub round: usize,
+    pub throw_tick: i32,
+    pub detonate_tick: Option<i32>,
     pub x: f32,
     pub y: f32,
 }

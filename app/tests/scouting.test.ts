@@ -19,8 +19,9 @@ const demo: ScoutDemo = {
   rounds: [round(0, "MOUZ", "Vitality", "T"), round(1, "MOUZ", "Vitality", "CT"), { ...round(2, "Vitality", "MOUZ", "CT"), scoreCt: 13, scoreT: 9 }],
   kills: [kill(0, 500, 0, 2), kill(0, 400, 1, 3), kill(1, 300, 2, 0), kill(1, 200, 3, 3) /* suicide ignoré */],
   nades: [
-    { kind: "smoke", thrower: 0, round: 0, x: 0, y: 0 }, { kind: "smoke", thrower: 1, round: 1, x: 50, y: 0 },
-    { kind: "smoke", thrower: 2, round: 0, x: 0, y: 0 } /* MOUZ */, { kind: "smoke", thrower: 0, round: 2, x: 0, y: 0 } /* côté CT */,
+    { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 0, round: 0, x: 0, y: 0 }, { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 1, round: 1, x: 50, y: 0 },
+    { throwTick: 0, detonateTick: null, kind: "flash", thrower: 1, round: 0, x: 9, y: 9 }, { throwTick: 0, detonateTick: null, kind: "decoy", thrower: 1, round: 0, x: 9, y: 9 } /* non suivie */,
+    { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 2, round: 0, x: 0, y: 0 } /* MOUZ */, { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 0, round: 2, x: 0, y: 0 } /* côté CT */,
   ],
   bomb: [
     { kind: "plant", tick: 600, player: 0, x: 5, y: 5, z: 0, site: "B" },
@@ -38,9 +39,11 @@ test("rapport côté T : sites, premiers duels, spots", () => {
   assert.deepEqual(r.openingKills, [{ x: 10, y: 0 }]);
   assert.equal(r.openingDeathRounds, 1); // round 1 : le suicide du tick 200 ne compte pas
   assert.equal(r.wonAfterOpening, 1);
-  assert.equal(r.smokes.length, 2);
-  assert.equal(r.smokeSpots.length, 1);
-  assert.equal(r.smokeSpots[0].pct, 1);
+  assert.equal(r.utility.smoke.points.length, 2);
+  assert.deepEqual(r.utility.flash.points, [{ x: 9, y: 9, key: "0:0" }]);
+  assert.equal(r.utility.he.points.length, 0);
+  assert.equal(r.utility.smoke.spots.length, 1);
+  assert.equal(r.utility.smoke.spots[0].pct, 1);
 });
 
 test("veto : match gagné, rounds par côté", () => {
