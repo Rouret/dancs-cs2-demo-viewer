@@ -71,6 +71,8 @@ export interface Ev {
 }
 export interface Mark extends Point {
   ev: Ev;
+  /** Moment de l'action, en secondes depuis la fin du freeze time. */
+  t: number;
 }
 /** Spot de grenade fréquent : centre, part des rounds où il est utilisé, et un événement par round. */
 export interface Spot extends Point {
@@ -117,8 +119,12 @@ function spots(points: (Mark & { key: string })[], rounds: number): Spot[] {
   return out.sort((a, b) => b.pct - a.pct);
 }
 
-/** Tout ce que fait l'équipe d'un côté sur une map, à partir de ses démos de cette map. */
-export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideReport {
+/**
+ * Tout ce que fait l'équipe d'un côté sur une map, à partir de ses démos de cette map.
+ * `range` (secondes depuis la fin du freeze time) ne garde que les points dans cette plage, spots compris ;
+ * les compteurs (rounds, sites, premiers duels) restent sur tout le round.
+ */
+export function sideReport(demos: ScoutDemo[], team: string, side: Side, range?: [number, number]): SideReport {
   const rep: SideReport = {
     rounds: 0, won: 0, plants: [], sites: [],
     utility: { smoke: { points: [], spots: [] }, flash: { points: [], spots: [] }, he: { points: [], spots: [] }, molotov: { points: [], spots: [] } },
@@ -127,6 +133,8 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
   const nades: Record<string, (Mark & { key: string })[]> = { smoke: [], flash: [], he: [], molotov: [] };
   const sites = new Map<string, number>();
   demos.forEach((d, di) => {
+    const at = (ri: number, tick: number) => (tick - d.rounds[ri].freezeEndTick) / (d.tickrate || 64);
+    const keep = (t: number) => !range || (t >= range[0] && t <= range[1]);
     const ours = new Set(d.rounds.flatMap((r, ri) => ((side === "CT" ? r.ctTeam : r.tTeam) === team ? [ri] : [])));
     rep.rounds += ours.size;
     for (const ri of ours) rep.won += d.rounds[ri].winner === side ? 1 : 0;
@@ -134,14 +142,16 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
     for (const n of d.nades) {
       if (!ours.has(n.round) || n.thrower === null || d.clans[n.thrower] !== team) continue;
       const ev = { demo: d.id, round: n.round, tick: n.detonateTick ?? n.throwTick, start: n.throwTick, player: n.thrower };
-      nades[n.kind]?.push({ x: n.x, y: n.y, key: `${di}:${n.round}`, ev });
+      const t = at(n.round, ev.tick);
+      if (keep(t)) nades[n.kind]?.push({ x: n.x, y: n.y, key: `${di}:${n.round}`, ev, t });
     }
 
     if (side === "T") {
       for (const b of d.bomb) {
         const ri = d.rounds.findIndex((r) => b.tick >= r.startTick && b.tick <= r.officialEndTick);
         if (b.kind !== "plant" || !ours.has(ri)) continue;
-        rep.plants.push({ x: b.x, y: b.y, ev: { demo: d.id, round: ri, tick: b.tick, player: b.player } });
+        const t = at(ri, b.tick);
+        if (keep(t)) rep.plants.push({ x: b.x, y: b.y, ev: { demo: d.id, round: ri, tick: b.tick, player: b.player }, t });
         if (b.site) sites.set(b.site, (sites.get(b.site) ?? 0) + 1);
       }
     }
@@ -156,11 +166,13 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
       if (d.clans[k.victim!] === team) {
         rep.openingDeathRounds++;
         const ev = { demo: d.id, round: ri, tick: k.tick, player: k.victim };
-        if (k.victimPos) rep.openingDeaths.push({ x: k.victimPos[0], y: k.victimPos[1], ev });
+        const t = at(ri, k.tick);
+        if (k.victimPos && keep(t)) rep.openingDeaths.push({ x: k.victimPos[0], y: k.victimPos[1], ev, t });
       } else if (d.clans[k.attacker!] === team) {
         rep.openingKillRounds++;
         const ev = { demo: d.id, round: ri, tick: k.tick, player: k.attacker };
-        if (k.attackerPos) rep.openingKills.push({ x: k.attackerPos[0], y: k.attackerPos[1], ev });
+        const t = at(ri, k.tick);
+        if (k.attackerPos && keep(t)) rep.openingKills.push({ x: k.attackerPos[0], y: k.attackerPos[1], ev, t });
         rep.wonAfterOpening += d.rounds[ri].winner === side ? 1 : 0;
       }
     }

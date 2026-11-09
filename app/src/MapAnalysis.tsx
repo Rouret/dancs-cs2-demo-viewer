@@ -46,7 +46,10 @@ let saved: {
   on: Record<Layer, boolean>;
   view: View;
   sel: Selection | null;
+  range: [number, number] | null;
 } | null = null;
+
+const BIN = 5; // secondes par barre de l'histogramme
 
 const MIN_ZOOM = 0.6; // comme le viewer 2D, relatif à « carte entière »
 const MAX_ZOOM = 14;
@@ -116,16 +119,28 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
     keep?.on ?? { smoke: true, flash: false, he: false, molotov: true, plants: true, openings: true },
   );
   const [sel, setSel] = useState<Selection | null>(keep?.sel ?? null);
+  const [range, setRangeState] = useState<[number, number] | null>(keep?.range ?? null); // null : tout le round
+  // la sélection listait les rounds de l'ancienne plage
+  const setRange = (r: [number, number] | null) => (setRangeState(r), setSel(null));
   const cam = useCamera(keep?.view ?? { x: 0, y: 0, w: RADAR_SIZE });
   useEffect(() => {
-    saved = { map, team, side, off, on, view: cam.view, sel };
+    saved = { map, team, side, off, on, view: cam.view, sel, range };
   });
 
   const ours = demos.filter((d) => d.rounds.some((r) => r.ctTeam === team || r.tTeam === team));
   const picked = ours.filter((d) => !off.has(d.id));
   const sides: Side[] = side === "both" ? ["T", "CT"] : [side];
-  const reports = sides.map((s) => sideReport(picked, team, s));
+  const reports = sides.map((s) => sideReport(picked, team, s, range ?? undefined));
   const rounds = reports.reduce((n, r) => n + r.rounds, 0);
+
+  // Moment du round : toutes les actions des calques affichés, sur tout le round.
+  const full = range ? sides.map((s) => sideReport(picked, team, s)) : reports;
+  const times = full.flatMap((rep, i) => [
+    ...UTILITY.filter((u) => on[u]).flatMap((u) => rep.utility[u].points.map((p) => p.t)),
+    ...(on.plants && sides[i] === "T" ? rep.plants.map((p) => p.t) : []),
+    ...(on.openings ? [...rep.openingKills, ...rep.openingDeaths].map((p) => p.t) : []),
+  ]).filter((t) => t >= 0);
+  const maxT = Math.ceil(Math.max(115, ...times) / BIN) * BIN;
 
   const cal = calibration(map);
   const xy = (p: Point) => toRadar(cal, p.x, p.y);
@@ -309,7 +324,64 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
       </section>
 
       <RoundsPanel sel={sel} demos={demos} team={team} />
+
+      <Timing times={times} max={maxT} range={range} setRange={setRange} cls={side === "CT" ? "ct" : side === "T" ? "t" : ""} />
     </div>
+  );
+}
+
+/** Histogramme des actions par tranche de 5 s et plage à deux poignées qui filtre la carte. */
+function Timing({ times, max, range, setRange, cls }: {
+  times: number[];
+  max: number;
+  range: [number, number] | null;
+  setRange: (r: [number, number] | null) => void;
+  cls: string;
+}) {
+  const bins = Array.from({ length: max / BIN }, () => 0);
+  for (const t of times) bins[Math.min(bins.length - 1, Math.floor(t / BIN))]++;
+  const top = Math.max(1, ...bins);
+  const [lo, hi] = range ?? [0, max];
+  const set = (a: number, b: number) => setRange(a <= 0 && b >= max ? null : [a, b]);
+  return (
+    <section className="card mapview-timing" aria-label={m("timing")}>
+      <header>
+        <h3>{m("timing")}</h3>
+        <strong>{range ? m("timeRange", { from: clock(lo), to: clock(hi) }) : m("wholeRound")}</strong>
+        {range && (
+          <button className="btn btn-sm btn-line" onClick={() => setRange(null)}>
+            {m("wholeRound")}
+          </button>
+        )}
+      </header>
+      <div className="mapview-hist">
+        <div className="mapview-bars">
+          {bins.map((n, i) => (
+            <span
+              key={i}
+              className={i * BIN >= lo && (i + 1) * BIN <= hi ? `in ${cls}` : ""}
+              style={{ height: `${n ? Math.max(4, (n / top) * 100) : 0}%` }}
+              title={m("binTitle", { from: clock(i * BIN), to: clock((i + 1) * BIN), n })}
+            />
+          ))}
+        </div>
+        <div className="mapview-shade" style={{ left: 0, width: `${(lo / max) * 100}%` }} />
+        <div className="mapview-shade" style={{ left: `${(hi / max) * 100}%`, right: 0 }} />
+        <input
+          type="range" min={0} max={max} step={BIN} value={lo} aria-label={m("rangeFrom")}
+          onChange={(e) => set(Math.min(Number(e.target.value), hi - BIN), hi)}
+        />
+        <input
+          type="range" min={0} max={max} step={BIN} value={hi} aria-label={m("rangeTo")}
+          onChange={(e) => set(lo, Math.max(Number(e.target.value), lo + BIN))}
+        />
+      </div>
+      <div className="mapview-axis muted small">
+        {Array.from({ length: Math.floor(max / 30) + 1 }, (_, i) => (
+          <span key={i} style={{ left: `${((i * 30) / max) * 100}%` }}>{clock(i * 30)}</span>
+        ))}
+      </div>
+    </section>
   );
 }
 

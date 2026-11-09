@@ -1995,3 +1995,109 @@ select.scouting-team:hover {
 }
 .mapview-round .ct { color: var(--ct); }
 .mapview-round .t { color: var(--t); }
+
+/* ---------- moment du round ---------- */
+.mapview {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.mapview-timing {
+  grid-column: 1 / -1;
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+}
+.mapview-timing header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.mapview-timing h3 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 var(--fs-2xs) var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mapview-timing strong {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mapview-hist {
+  position: relative;
+  height: 64px;
+}
+.mapview-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.mapview-bars > span {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--line-strong);
+}
+.mapview-bars > span.in { background: var(--text-2); }
+.mapview-bars > span.in.t { background: var(--t); }
+.mapview-bars > span.in.ct { background: var(--ct); }
+.mapview-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--surface);
+  opacity: 0.55;
+  pointer-events: none;
+}
+/* deux curseurs superposés : seules les poignées captent la souris */
+.mapview-hist input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.mapview-hist input[type="range"]::-webkit-slider-runnable-track {
+  background: none;
+  height: 100%;
+}
+.mapview-hist input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 6px;
+  height: 76px;
+  margin-top: -6px;
+  border-radius: 3px;
+  background: var(--text);
+  cursor: ew-resize;
+}
+.mapview-hist input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 6px;
+  height: 76px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--text);
+  cursor: ew-resize;
+}
+.mapview-hist input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.mapview-axis {
+  position: relative;
+  height: 18px;
+  margin-top: var(--sp-1);
+  font-variant-numeric: tabular-nums;
+}
+.mapview-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.mapview-axis span:first-child {
+  transform: none;
+}

@@ -19,7 +19,7 @@ const demo: ScoutDemo = {
   rounds: [round(0, "MOUZ", "Vitality", "T"), round(1, "MOUZ", "Vitality", "CT"), { ...round(2, "Vitality", "MOUZ", "CT"), scoreCt: 13, scoreT: 9 }],
   kills: [kill(0, 500, 0, 2), kill(0, 400, 1, 3), kill(1, 300, 2, 0), kill(1, 200, 3, 3) /* suicide ignoré */],
   nades: [
-    { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 0, round: 0, x: 0, y: 0 }, { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 1, round: 1, x: 50, y: 0 },
+    { throwTick: 300, detonateTick: 740, kind: "smoke", thrower: 0, round: 0, x: 0, y: 0 }, { throwTick: 1300, detonateTick: 1740, kind: "smoke", thrower: 1, round: 1, x: 50, y: 0 },
     { throwTick: 0, detonateTick: null, kind: "flash", thrower: 1, round: 0, x: 9, y: 9 }, { throwTick: 0, detonateTick: null, kind: "decoy", thrower: 1, round: 0, x: 9, y: 9 } /* non suivie */,
     { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 2, round: 0, x: 0, y: 0 } /* MOUZ */, { throwTick: 0, detonateTick: null, kind: "smoke", thrower: 0, round: 2, x: 0, y: 0 } /* côté CT */,
   ],
@@ -50,4 +50,18 @@ test("rapport côté T : sites, premiers duels, spots", () => {
 
 test("veto : match gagné, rounds par côté", () => {
   assert.deepEqual(veto([demo], "Vitality"), [{ map: "de_mirage", matches: 1, wins: 1, ctWon: 1, ctPlayed: 1, tWon: 1, tPlayed: 2 }]);
+});
+
+test("plage de temps : ne garde que les actions dedans, spots recalculés", () => {
+  // freeze end à 100 et 1100 ; 64 ticks par seconde : kill à 4,7 s, plants à 7,8 s, smokes éclatées à 10 s
+  const late = sideReport([demo], "Vitality", "T", [5, 10]);
+  assert.equal(late.rounds, 2); // les compteurs restent sur tout le round
+  assert.equal(late.openingKills.length, 0);
+  assert.equal(late.plants.length, 2);
+  assert.equal(late.utility.smoke.spots[0].pct, 1);
+  assert.equal(late.utility.smoke.points[0].t, 10);
+  const early = sideReport([demo], "Vitality", "T", [0, 5]);
+  assert.equal(early.openingKills.length, 1);
+  assert.equal(early.plants.length, 0);
+  assert.deepEqual(early.utility.smoke.spots, []);
 });

@@ -4,6 +4,12 @@ import { messages } from "../lib/i18n";
 export const m = messages({
   en: {
     analyse: "Analyse the map",
+    timing: "Moment in the round",
+    wholeRound: "Whole round",
+    timeRange: "{from} to {to}",
+    binTitle: "{from} to {to}: {n} actions",
+    rangeFrom: "Start of the range",
+    rangeTo: "End of the range",
     roundsAria: "Rounds of the selection",
     roundsEmpty: "Click a spot, a plant or an opening duel to see its rounds.",
     spotShare: "{pct} % of {side} rounds",
@@ -57,6 +63,12 @@ export const m = messages({
   },
   fr: {
     analyse: "Analyser la map",
+    timing: "Moment du round",
+    wholeRound: "Tout le round",
+    timeRange: "{from} à {to}",
+    binTitle: "{from} à {to} : {n} actions",
+    rangeFrom: "Début de la plage",
+    rangeTo: "Fin de la plage",
     roundsAria: "Rounds de la sélection",
     roundsEmpty: "Clique sur un spot, un plant ou un premier duel pour voir ses rounds.",
     spotShare: "{pct} % des rounds {side}",
@@ -110,6 +122,12 @@ export const m = messages({
   },
   ru: {
     analyse: "Разобрать карту",
+    timing: "Момент раунда",
+    wholeRound: "Весь раунд",
+    timeRange: "с {from} до {to}",
+    binTitle: "с {from} до {to}: действий {n}",
+    rangeFrom: "Начало отрезка",
+    rangeTo: "Конец отрезка",
     roundsAria: "Раунды выбранного",
     roundsEmpty: "Нажми на спот, установку бомбы или первую дуэль, чтобы увидеть раунды.",
     spotShare: "{pct} % раундов за {side}",
