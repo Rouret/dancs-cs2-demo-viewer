@@ -195,6 +195,23 @@ code {
 .nav-links a:hover {
   color: var(--text);
 }
+/* sélecteur de langue : de simples liens, une page par langue */
+.lang-switch {
+  display: flex;
+  font: 500 12px var(--font-mono);
+}
+.lang-switch a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.lang-switch a:hover,
+.lang-switch a[aria-current] {
+  color: var(--text);
+}
 
 
 /* le dossier : colonne de texte + radar collant */

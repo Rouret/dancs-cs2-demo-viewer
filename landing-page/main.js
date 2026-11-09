@@ -201,7 +201,7 @@ function draw() {
   flap(hud.ct, String(alive.CT));
   flap(hud.t, String(alive.T));
   const line = feed
-    ? `<span class="${data.players[feed.a].side.toLowerCase()}">${data.players[feed.a].name}</span> ${WEAPONS[feed.w] ?? feed.w} <span class="${data.players[feed.v].side.toLowerCase()}">${data.players[feed.v].name}</span>${feed.smoke ? " – à travers la smoke" : ""}`
+    ? `<span class="${data.players[feed.a].side.toLowerCase()}">${data.players[feed.a].name}</span> ${WEAPONS[feed.w] ?? feed.w} <span class="${data.players[feed.v].side.toLowerCase()}">${data.players[feed.v].name}</span>${feed.smoke ? ` – ${hud.feed.dataset.smoke}` : ""}`
     : "";
   if (hud.feed.dataset.v !== line) hud.feed.innerHTML = hud.feed.dataset.v = line;
 }
@@ -228,11 +228,11 @@ const loadImage = (src) =>
 async function start() {
   try {
     const [json, img] = await Promise.all([
-      fetch("assets/round.json").then((res) => {
+      fetch("/assets/round.json").then((res) => {
         if (!res.ok) throw new Error(res.status);
         return res.json();
       }),
-      loadImage("assets/radar-de_mirage.webp"),
+      loadImage("/assets/radar-de_mirage.webp"),
     ]);
     data = json;
     radarImg = img;
@@ -241,7 +241,7 @@ async function start() {
   }
   // icônes du jeu (arme en main, utilitaires) : une icône manquante n'empêche pas le replay
   const names = new Set(data.state.flatMap((row) => row.flatMap(([, , hand, utils]) => [hand, ...utils])).filter(Boolean));
-  await Promise.all([...names].map((n) => loadImage(`assets/icons/${n}.svg`).then((im) => (icons[n] = im)).catch(() => {})));
+  await Promise.all([...names].map((n) => loadImage(`/assets/icons/${n}.svg`).then((im) => (icons[n] = im)).catch(() => {})));
 
   // position de mort de chaque joueur : dernière image où il est en vie
   deaths = data.players.map((_, s) => {
@@ -258,7 +258,7 @@ async function start() {
   const btn = radarBox.querySelector(".play");
   btn.addEventListener("click", () => {
     paused = !paused;
-    btn.textContent = paused ? "Lecture" : "Pause";
+    btn.textContent = paused ? btn.dataset.play : btn.dataset.pause;
     btn.setAttribute("aria-pressed", String(paused));
   });
   document.documentElement.classList.add("js-replay");

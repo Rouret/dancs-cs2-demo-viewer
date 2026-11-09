@@ -1,0 +1,267 @@
+<!doctype html>
+<!-- Gabarit de la landing : ne pas servir tel quel. `python tools/build_pages.py` génère index.html (en),
+     fr/index.html et ru/index.html à partir de ce fichier et de tools/i18n/<langue>.json.
+     {{clé}} insère le texte tel quel (HTML permis), {{clé|json}} l'échappe pour le JSON-LD. -->
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}" />
+  <meta name="theme-color" content="#0b0e13" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="author" content="Lucas Rouret" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="{{url}}" />
+{{alternates}}
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="{{ogLocale}}" />
+{{ogAlternates}}
+  <meta property="og:site_name" content="DanCS" />
+  <meta property="og:url" content="{{url}}" />
+  <meta property="og:title" content="{{ogTitle}}" />
+  <meta property="og:description" content="{{ogDescription}}" />
+  <meta property="og:image" content="https://dancs.app/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="{{ogImageAlt}}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:creator" content="@RouretLucas" />
+  <meta name="twitter:title" content="{{twitterTitle}}" />
+  <meta name="twitter:description" content="{{twitterDescription}}" />
+  <meta name="twitter:image" content="https://dancs.app/assets/og.png" />
+  <meta name="twitter:image:alt" content="{{ogImageAlt}}" />
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="/assets/radar-de_mirage.webp" />
+  <link rel="preload" as="fetch" href="/assets/round.json" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "DanCS",
+        "url": "{{url}}",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "{{ldOs|json}}",
+        "description": "{{ldDescription|json}}",
+        "inLanguage": "{{lang}}",
+        "screenshot": "https://dancs.app/assets/viewer-2d-1600.webp",
+        "author": { "@id": "https://dancs.app/#lucas" },
+        "creator": { "@id": "https://dancs.app/#lucas" }
+      },
+      { "@type": "Person", "@id": "https://dancs.app/#lucas", "name": "Lucas Rouret", "sameAs": ["https://x.com/RouretLucas"] },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "{{faq1Q|json}}", "acceptedAnswer": { "@type": "Answer", "text": "{{faq1A|json}}" } },
+          { "@type": "Question", "name": "{{faq2Q|json}}", "acceptedAnswer": { "@type": "Answer", "text": "{{faq2A|json}}" } },
+          { "@type": "Question", "name": "{{faq3Q|json}}", "acceptedAnswer": { "@type": "Answer", "text": "{{faq3A|json}}" } },
+          { "@type": "Question", "name": "{{faq4Q|json}}", "acceptedAnswer": { "@type": "Answer", "text": "{{faq4Ld|json}}" } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">{{skip}}</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top" aria-label="{{brandLabel}}">
+        <img src="/assets/logo.svg" width="28" height="28" alt="" />
+        <span>DanCS</span>
+      </a>
+      <nav aria-label="{{navLabel}}">
+        <ul class="nav-links">
+          <li><a href="#pieces">{{navViewer}}</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+{{langSwitch}}
+      <a class="btn btn-line btn-sm" href="https://x.com/RouretLucas" target="_blank" rel="noopener">
+        <svg width="13" height="13" aria-hidden="true"><use href="#x" /></svg> {{follow}}
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Le dossier : texte à gauche, radar qui reste à l'écran à droite -->
+    <div class="wrap dossier">
+        <section class="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">{{h1}}</h1>
+          <p class="lead">{{lead}}</p>
+          <div class="cta">
+            <a class="btn btn-solid" href="https://x.com/RouretLucas" target="_blank" rel="noopener">
+              <svg width="15" height="15" aria-hidden="true"><use href="#x" /></svg> {{ctaTalk}}
+            </a>
+            <a class="btn btn-line" href="#pieces">{{ctaViewer}}</a>
+          </div>
+          <p class="status-line"><span class="status">{{status}}</span> {{statusText}}</p>
+        </section>
+
+      <div class="replay">
+      <figure class="radar" aria-label="{{radarLabel}}">
+        <figcaption class="hud">
+          <span class="hud-team ct"><b data-hud="ct">5</b> Vitality</span>
+          <span class="hud-clock" data-hud="clock">1:55</span>
+          <span class="hud-team t">MAGIC <b data-hud="t">5</b></span>
+        </figcaption>
+        <div class="map">
+          <canvas id="replay" width="1024" height="1024" role="img" aria-label="{{canvasLabel}}"></canvas>
+          <img class="radar-fallback" src="/assets/crop-map-1400.webp" width="1400" height="1200" alt="{{radarFallbackAlt}}" />
+          <p class="feed" data-hud="feed" data-smoke="{{feedSmoke}}" aria-live="polite"></p>
+          <button class="play" type="button" aria-pressed="false" aria-label="{{pauseLabel}}" data-play="{{play}}" data-pause="{{pause}}">{{pause}}</button>
+        </div>
+      </figure>
+      <p class="radar-note">{{radarNote}}</p>
+      </div>
+    </div>
+
+    <!-- Pièces du dossier -->
+    <section class="section" id="pieces" aria-labelledby="s-vision">
+      <div class="wrap">
+        <hr class="rule" />
+        <div class="split">
+          <div class="split-text">
+            <h2 id="s-vision">{{visionH2}}</h2>
+            <p>{{visionP}}</p>
+          </div>
+          <div class="media">
+            <video src="/assets/clip-vision.webm" poster="/assets/crop-vision-700.webp" muted loop playsinline preload="none" aria-label="{{visionClipLabel}}"></video>
+            <span class="corner tl">{{visionCorner}}</span>
+            <span class="corner br">R13</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="s-more">
+      <div class="wrap">
+        <hr class="rule" />
+        <h2 id="s-more" class="h-gap">{{moreH2}}</h2>
+        <div class="board">
+          <figure class="b-main">
+            <img src="/assets/crop-3d-960.webp" srcset="/assets/crop-3d-960.webp 960w, /assets/crop-3d-1920.webp 1920w" sizes="(min-width: 960px) 820px, 100vw" width="960" height="655" loading="lazy" decoding="async" alt="{{alt3d}}" />
+            <figcaption><b>{{cap3dTitle}}</b> {{cap3d}}</figcaption>
+          </figure>
+          <figure>
+            <img src="/assets/crop-sons-700.webp" srcset="/assets/crop-sons-700.webp 700w, /assets/crop-sons-1400.webp 1400w" sizes="(min-width: 960px) 400px, 100vw" width="700" height="600" loading="lazy" decoding="async" alt="{{altSounds}}" />
+            <figcaption><b>{{capSoundsTitle}}</b> {{capSounds}}</figcaption>
+          </figure>
+          <figure>
+            <img class="top" src="/assets/crop-stats-336.webp" srcset="/assets/crop-stats-336.webp 336w, /assets/crop-stats-672.webp 672w" sizes="(min-width: 960px) 400px, 100vw" width="336" height="564" loading="lazy" decoding="async" alt="{{altStats}}" />
+            <figcaption><b>{{capStatsTitle}}</b> {{capStats}}</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="s-match">
+      <div class="wrap">
+        <hr class="rule" />
+        <div class="two">
+          <h2 id="s-match">{{matchH2}}</h2>
+          <p>{{matchP}}</p>
+        </div>
+        <figure class="plate">
+          <img src="/assets/crop-match-1392.webp" srcset="/assets/crop-match-1392.webp 1392w, /assets/crop-match-2784.webp 2784w" sizes="(min-width: 1320px) 1240px, 100vw" width="1392" height="640" loading="lazy" decoding="async" alt="{{altMatch}}" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="ia" aria-labelledby="s-ia">
+      <div class="wrap">
+        <hr class="rule" />
+        <div class="two">
+          <h2 id="s-ia">{{iaH2}}</h2>
+          <p>{{iaP}}</p>
+        </div>
+        <div class="ia">
+          <article id="strategies">
+            <h3>{{iaStratH3}} <span class="state">– {{stateNow}}</span></h3>
+            <p>{{iaStratP}}</p>
+          </article>
+          <article id="erreurs">
+            <h3>{{iaErrH3}} <span class="state">– {{stateNext}}</span></h3>
+            <p>{{iaErrP}}</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="roadmap" aria-labelledby="s-road">
+      <div class="wrap">
+        <hr class="rule" />
+        <div class="two">
+          <h2 id="s-road">{{roadH2}}</h2>
+          <p>{{roadP}}</p>
+        </div>
+        <ol class="road">
+          <li class="done"><h3>{{road1H3}} <span class="state">– {{stateDone}}</span></h3><p>{{road1P}}</p></li>
+          <li class="now"><h3>{{road2H3}} <span class="state">– {{stateNow}}</span></h3><p>{{road2P}}</p></li>
+          <li><h3>{{road3H3}} <span class="state">– {{stateNext}}</span></h3><p>{{road3P}}</p></li>
+          <li><h3>{{road4H3}} <span class="state">– {{stateThen}}</span></h3><p>{{road4P}}</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="s-maker">
+      <div class="wrap">
+        <hr class="rule" />
+        <div class="maker">
+          <h2 id="s-maker">Lucas Rouret</h2>
+          <div>
+            <p>{{maker1}}</p>
+            <p>{{maker2}}</p>
+            <p>{{maker3}}</p>
+            <a class="btn btn-solid" href="https://x.com/RouretLucas" target="_blank" rel="noopener">
+              <svg width="15" height="15" aria-hidden="true"><use href="#x" /></svg> {{makerCta}}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section last" id="faq" aria-labelledby="s-faq">
+      <div class="wrap">
+        <hr class="rule" />
+        <div class="faq">
+          <h2 id="s-faq">{{faqH2}}</h2>
+          <div class="faq-list">
+            <details><summary>{{faq1Q}}</summary><p>{{faq1A}}</p></details>
+            <details><summary>{{faq2Q}}</summary><p>{{faq2A}}</p></details>
+            <details><summary>{{faq3Q}}</summary><p>{{faq3A}}</p></details>
+            <details><summary>{{faq4Q}}</summary><p>{{faq4A}}</p></details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-in">
+      <a class="brand" href="#top"><img src="/assets/logo.svg" width="22" height="22" alt="" /><span>DanCS</span></a>
+      <div class="footer-text">
+        <p class="footer-match">{{footerMatch}}</p>
+        <p>{{footerLegal}}</p>
+      </div>
+    </div>
+  </footer>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="x" viewBox="0 0 24 24"><path fill="currentColor" d="M18.9 1.2h3.7l-8 9.2 9.4 12.4h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.3H4.3l13.3 17.3Z" /></symbol>
+  </svg>
+
+  <script src="/main.js" defer></script>
+</body>
+</html>

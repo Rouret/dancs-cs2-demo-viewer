@@ -1,40 +1,46 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DanCS – Replay et analyse de démos CS2 en 2D et 3D</title>
-  <meta name="description" content="Viewer 2D et 3D de démos CS2 : vision et sons de chaque joueur, stats du match, puis analyse des stratégies et des erreurs. Pour les équipes, analystes et joueurs." />
+  <title>DanCS – CS2 demo replay and analysis in 2D and 3D</title>
+  <meta name="description" content="2D and 3D CS2 demo viewer: what every player saw and heard, match stats, then strategy and mistake analysis. For teams, analysts and players." />
   <meta name="theme-color" content="#0b0e13" />
   <meta name="color-scheme" content="dark" />
   <meta name="author" content="Lucas Rouret" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://dancs.app/" />
+  <link rel="alternate" hreflang="en" href="https://dancs.app/" />
+  <link rel="alternate" hreflang="fr" href="https://dancs.app/fr/" />
+  <link rel="alternate" hreflang="ru" href="https://dancs.app/ru/" />
+  <link rel="alternate" hreflang="x-default" href="https://dancs.app/" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale:alternate" content="fr_FR" />
+  <meta property="og:locale:alternate" content="ru_RU" />
   <meta property="og:site_name" content="DanCS" />
   <meta property="og:url" content="https://dancs.app/" />
-  <meta property="og:title" content="DanCS – Ce que ton adversaire fait vraiment" />
-  <meta property="og:description" content="Replay 2D/3D de démos CS2 pour les équipes pro, les analystes et les joueurs : vision, sons, stats, puis lecture des stratégies et des erreurs." />
+  <meta property="og:title" content="DanCS – What your opponent really does" />
+  <meta property="og:description" content="2D/3D CS2 demo replay for pro teams, analysts and players: vision, sounds, stats, then strategy and mistake reading." />
   <meta property="og:image" content="https://dancs.app/assets/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="L'interface de DanCS : un round de Mirage rejoué en 2D" />
+  <meta property="og:image:alt" content="The DanCS interface: a Mirage round replayed in 2D" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:creator" content="@RouretLucas" />
-  <meta name="twitter:title" content="DanCS – Replay et analyse de démos CS2" />
-  <meta name="twitter:description" content="Replay 2D/3D de démos CS2 : vision, sons, stats, puis lecture des stratégies et des erreurs." />
+  <meta name="twitter:title" content="DanCS – CS2 demo replay and analysis" />
+  <meta name="twitter:description" content="2D/3D CS2 demo replay: vision, sounds, stats, then strategy and mistake reading." />
   <meta name="twitter:image" content="https://dancs.app/assets/og.png" />
-  <meta name="twitter:image:alt" content="L'interface de DanCS : un round de Mirage rejoué en 2D" />
+  <meta name="twitter:image:alt" content="The DanCS interface: a Mirage round replayed in 2D" />
 
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="preload" as="image" href="assets/radar-de_mirage.webp" />
-  <link rel="preload" as="fetch" href="assets/round.json" crossorigin />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preload" as="image" href="/assets/radar-de_mirage.webp" />
+  <link rel="preload" as="fetch" href="/assets/round.json" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
 
   <script type="application/ld+json">
   {
@@ -45,9 +51,9 @@
         "name": "DanCS",
         "url": "https://dancs.app/",
         "applicationCategory": "GameApplication",
-        "operatingSystem": "Windows, navigateur web",
-        "description": "Replay 2D et 3D de démos Counter-Strike 2 pour les équipes pro, les analystes et les joueurs : vision et sons des joueurs, stats, puis lecture des stratégies et des erreurs à exploiter.",
-        "inLanguage": "fr",
+        "operatingSystem": "Windows, web browser",
+        "description": "2D and 3D Counter-Strike 2 demo replay for pro teams, analysts and players: player vision and sounds, stats, then reading strategies and the mistakes to exploit.",
+        "inLanguage": "en",
         "screenshot": "https://dancs.app/assets/viewer-2d-1600.webp",
         "author": { "@id": "https://dancs.app/#lucas" },
         "creator": { "@id": "https://dancs.app/#lucas" }
@@ -56,10 +62,10 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "Les démos de l'équipe quittent-elles le PC ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. Dans l'application desktop, l'analyse des fichiers .dem se fait entièrement sur la machine, rien n'est envoyé sur un serveur." } },
-          { "@type": "Question", "name": "Quelles maps sont prises en charge ?", "acceptedAnswer": { "@type": "Answer", "text": "Le replay fonctionne sur les maps du pool compétitif. La lecture automatique des stratégies commence par Mirage, puis s'étendra aux autres maps." } },
-          { "@type": "Question", "name": "Où fonctionne DanCS ?", "acceptedAnswer": { "@type": "Answer", "text": "En application Windows, et aussi dans le navigateur." } },
-          { "@type": "Question", "name": "Quand pourra-t-on l'essayer ?", "acceptedAnswer": { "@type": "Answer", "text": "DanCS est en construction. Pour tester les premières versions, écris à Lucas Rouret sur X." } }
+          { "@type": "Question", "name": "Do the team's demos leave the PC?", "acceptedAnswer": { "@type": "Answer", "text": "No. In the desktop app, .dem files are analysed entirely on the machine, nothing is sent to a server." } },
+          { "@type": "Question", "name": "Which maps are supported?", "acceptedAnswer": { "@type": "Answer", "text": "The replay works on the competitive map pool. Automatic strategy reading starts with Mirage, then will extend to the other maps." } },
+          { "@type": "Question", "name": "Where does DanCS run?", "acceptedAnswer": { "@type": "Answer", "text": "As a Windows app, and also in the browser." } },
+          { "@type": "Question", "name": "When can I try it?", "acceptedAnswer": { "@type": "Answer", "text": "DanCS is in development. To test the first versions, write to Lucas Rouret on X." } }
         ]
       }
     ]
@@ -67,23 +73,28 @@
   </script>
 </head>
 <body>
-  <a class="skip" href="#main">Aller au contenu</a>
+  <a class="skip" href="#main">Skip to content</a>
 
   <header class="nav" id="top">
     <div class="wrap nav-in">
-      <a class="brand" href="#top" aria-label="DanCS, retour en haut">
-        <img src="assets/logo.svg" width="28" height="28" alt="" />
+      <a class="brand" href="#top" aria-label="DanCS, back to top">
+        <img src="/assets/logo.svg" width="28" height="28" alt="" />
         <span>DanCS</span>
       </a>
-      <nav aria-label="Navigation principale">
+      <nav aria-label="Main navigation">
         <ul class="nav-links">
-          <li><a href="#pieces">Le viewer</a></li>
+          <li><a href="#pieces">The viewer</a></li>
           <li><a href="#roadmap">Roadmap</a></li>
           <li><a href="#faq">FAQ</a></li>
         </ul>
       </nav>
+      <nav class="lang-switch" aria-label="Language">
+        <a href="/" hreflang="en" lang="en" title="English" aria-current="true">EN</a>
+        <a href="/fr/" hreflang="fr" lang="fr" title="Français">FR</a>
+        <a href="/ru/" hreflang="ru" lang="ru" title="Русский">RU</a>
+      </nav>
       <a class="btn btn-line btn-sm" href="https://x.com/RouretLucas" target="_blank" rel="noopener">
-        <svg width="13" height="13" aria-hidden="true"><use href="#x" /></svg> Suivre
+        <svg width="13" height="13" aria-hidden="true"><use href="#x" /></svg> Follow
       </a>
     </div>
   </header>
@@ -92,32 +103,32 @@
     <!-- Le dossier : texte à gauche, radar qui reste à l'écran à droite -->
     <div class="wrap dossier">
         <section class="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">Ce que ton adversaire fait vraiment.</h1>
-          <p class="lead">DanCS rejoue les démos Counter-Strike&nbsp;2 en 2D et en 3D, avec ce que chaque joueur voyait et entendait. Prochaine étape&nbsp;: lire les <a class="mark" href="#strategies">stratégies</a> et repérer les <a class="mark" href="#erreurs">erreurs</a> à exploiter.</p>
+          <h1 id="hero-title">What your opponent really does.</h1>
+          <p class="lead">DanCS replays Counter-Strike&nbsp;2 demos in 2D and 3D, with what every player saw and heard. Next up: reading <a class="mark" href="#strategies">strategies</a> and spotting the <a class="mark" href="#erreurs">mistakes</a> worth exploiting.</p>
           <div class="cta">
             <a class="btn btn-solid" href="https://x.com/RouretLucas" target="_blank" rel="noopener">
-              <svg width="15" height="15" aria-hidden="true"><use href="#x" /></svg> Discuter avec moi sur X
+              <svg width="15" height="15" aria-hidden="true"><use href="#x" /></svg> Talk to me on X
             </a>
-            <a class="btn btn-line" href="#pieces">Voir le viewer</a>
+            <a class="btn btn-line" href="#pieces">See the viewer</a>
           </div>
-          <p class="status-line"><span class="status">En construction</span> Pour les équipes pro, les analystes et les joueurs qui veulent vraiment progresser.</p>
+          <p class="status-line"><span class="status">In development</span> For pro teams, analysts and players serious about getting better.</p>
         </section>
 
       <div class="replay">
-      <figure class="radar" aria-label="Replay du round 8 sur le radar de Mirage">
+      <figure class="radar" aria-label="Replay of round 8 on the Mirage radar">
         <figcaption class="hud">
           <span class="hud-team ct"><b data-hud="ct">5</b> Vitality</span>
           <span class="hud-clock" data-hud="clock">1:55</span>
           <span class="hud-team t">MAGIC <b data-hud="t">5</b></span>
         </figcaption>
         <div class="map">
-          <canvas id="replay" width="1024" height="1024" role="img" aria-label="Positions réelles des dix joueurs pendant le round 8, Vitality en bleu, MAGIC en orange."></canvas>
-          <img class="radar-fallback" src="assets/crop-map-1400.webp" width="1400" height="1200" alt="Le radar de Mirage, joueurs en position." />
-          <p class="feed" data-hud="feed" aria-live="polite"></p>
-          <button class="play" type="button" aria-pressed="false" aria-label="Mettre en pause le replay">Pause</button>
+          <canvas id="replay" width="1024" height="1024" role="img" aria-label="Real positions of the ten players during round 8, Vitality in blue, MAGIC in orange."></canvas>
+          <img class="radar-fallback" src="/assets/crop-map-1400.webp" width="1400" height="1200" alt="The Mirage radar, players in position." />
+          <p class="feed" data-hud="feed" data-smoke="through smoke" aria-live="polite"></p>
+          <button class="play" type="button" aria-pressed="false" aria-label="Pause the replay" data-play="Play" data-pause="Pause">Pause</button>
         </div>
       </figure>
-      <p class="radar-note">Round 8 de Vitality contre MAGIC, StarSeries Fall 2026. À 1:01, apEX prend quatre kills depuis Connector. Le Dan de DanCS, c'est lui.</p>
+      <p class="radar-note">Round 8 of Vitality vs MAGIC, StarSeries Fall 2026. At 1:01, apEX gets four kills from Connector. He is the Dan in DanCS.</p>
       </div>
     </div>
 
@@ -127,11 +138,11 @@
         <hr class="rule" />
         <div class="split">
           <div class="split-text">
-            <h2 id="s-vision">Qui pouvait voir qui, et à quel moment.</h2>
-            <p>Le champ de vue de chaque joueur, coupé par les murs et les smokes, et la portée réelle de chaque bruit. Tu sais ce que le joueur savait au moment où il a joué.</p>
+            <h2 id="s-vision">Who could see whom, and when.</h2>
+            <p>Every player's field of view, cut by walls and smokes, and the real range of every sound. You know what the player knew when they made the play.</p>
           </div>
           <div class="media">
-            <video src="assets/clip-vision.webm" poster="assets/crop-vision-700.webp" muted loop playsinline preload="none" aria-label="Clip : un round de Mirage rejoué avec les champs de vision des joueurs"></video>
+            <video src="/assets/clip-vision.webm" poster="/assets/crop-vision-700.webp" muted loop playsinline preload="none" aria-label="Clip: a Mirage round replayed with the players' fields of view"></video>
             <span class="corner tl">vision</span>
             <span class="corner br">R13</span>
           </div>
@@ -142,19 +153,19 @@
     <section class="section" aria-labelledby="s-more">
       <div class="wrap">
         <hr class="rule" />
-        <h2 id="s-more" class="h-gap">Les outils d'une vraie review.</h2>
+        <h2 id="s-more" class="h-gap">The tools of a real review.</h2>
         <div class="board">
           <figure class="b-main">
-            <img src="assets/crop-3d-960.webp" srcset="assets/crop-3d-960.webp 960w, assets/crop-3d-1920.webp 1920w" sizes="(min-width: 960px) 820px, 100vw" width="960" height="655" loading="lazy" decoding="async" alt="La carte Mirage en 3D avec les joueurs positionnés dessus." />
-            <figcaption><b>Vue 3D</b> Les hauteurs, les boosts et les angles, avec un plan de coupe.</figcaption>
+            <img src="/assets/crop-3d-960.webp" srcset="/assets/crop-3d-960.webp 960w, /assets/crop-3d-1920.webp 1920w" sizes="(min-width: 960px) 820px, 100vw" width="960" height="655" loading="lazy" decoding="async" alt="The Mirage map in 3D with the players positioned on it." />
+            <figcaption><b>3D view</b> Heights, boosts and angles, with a clipping plane.</figcaption>
           </figure>
           <figure>
-            <img src="assets/crop-sons-700.webp" srcset="assets/crop-sons-700.webp 700w, assets/crop-sons-1400.webp 1400w" sizes="(min-width: 960px) 400px, 100vw" width="700" height="600" loading="lazy" decoding="async" alt="Cercles de portée sonore autour des joueurs sur Mirage." />
-            <figcaption><b>Portée des sons</b> Qui a pu entendre quoi, et d'où.</figcaption>
+            <img src="/assets/crop-sons-700.webp" srcset="/assets/crop-sons-700.webp 700w, /assets/crop-sons-1400.webp 1400w" sizes="(min-width: 960px) 400px, 100vw" width="700" height="600" loading="lazy" decoding="async" alt="Sound range circles around the players on Mirage." />
+            <figcaption><b>Sound range</b> Who could hear what, and from where.</figcaption>
           </figure>
           <figure>
-            <img class="top" src="assets/crop-stats-336.webp" srcset="assets/crop-stats-336.webp 336w, assets/crop-stats-672.webp 672w" sizes="(min-width: 960px) 400px, 100vw" width="336" height="564" loading="lazy" decoding="async" alt="Tableau des stats joueurs d'un round, au moment affiché." />
-            <figcaption><b>Stats à l'instant</b> Au round ou sur le match, jusqu'au moment affiché.</figcaption>
+            <img class="top" src="/assets/crop-stats-336.webp" srcset="/assets/crop-stats-336.webp 336w, /assets/crop-stats-672.webp 672w" sizes="(min-width: 960px) 400px, 100vw" width="336" height="564" loading="lazy" decoding="async" alt="Player stats table for a round, at the moment shown." />
+            <figcaption><b>Stats at any moment</b> For the round or the whole match, up to the moment shown.</figcaption>
           </figure>
         </div>
       </div>
@@ -164,11 +175,11 @@
       <div class="wrap">
         <hr class="rule" />
         <div class="two">
-          <h2 id="s-match">Tout le match, mesuré.</h2>
-          <p>Chaque joueur sur le match ou par side&nbsp;: dégâts, premiers duels, trades, clutchs, utilitaires. Une ligne ouvre le détail du joueur.</p>
+          <h2 id="s-match">The whole match, measured.</h2>
+          <p>Every player over the match or per side: damage, opening duels, trades, clutches, utility. Click a row to open the player's breakdown.</p>
         </div>
         <figure class="plate">
-          <img src="assets/crop-match-1392.webp" srcset="assets/crop-match-1392.webp 1392w, assets/crop-match-2784.webp 2784w" sizes="(min-width: 1320px) 1240px, 100vw" width="1392" height="640" loading="lazy" decoding="async" alt="La page Match : tableau des stats des dix joueurs, sur le match ou par side." />
+          <img src="/assets/crop-match-1392.webp" srcset="/assets/crop-match-1392.webp 1392w, /assets/crop-match-2784.webp 2784w" sizes="(min-width: 1320px) 1240px, 100vw" width="1392" height="640" loading="lazy" decoding="async" alt="The Match page: stats table of the ten players, over the match or per side." />
         </figure>
       </div>
     </section>
@@ -177,17 +188,17 @@
       <div class="wrap">
         <hr class="rule" />
         <div class="two">
-          <h2 id="s-ia">Lire les stratégies, repérer les erreurs.</h2>
-          <p>Le viewer montre ce qui s'est passé. La suite&nbsp;: que DanCS le lise pour toi, avec des algorithmes d'IA entraînés sur des démos pro.</p>
+          <h2 id="s-ia">Reading strategies, spotting mistakes.</h2>
+          <p>The viewer shows what happened. Next: DanCS reads it for you, with AI models trained on pro demos.</p>
         </div>
         <div class="ia">
           <article id="strategies">
-            <h3>Les stratégies <span class="state">– en cours</span></h3>
-            <p>Reconnaître par IA la stratégie jouée à chaque round. Pour l'entraîner, des rounds sont d'abord étiquetés à la main dans le viewer. Mirage en premier.</p>
+            <h3>Strategies <span class="state">– in progress</span></h3>
+            <p>Recognising with AI the strategy played each round. To train it, rounds are first labelled by hand in the viewer. Mirage first.</p>
           </article>
           <article id="erreurs">
-            <h3>Les erreurs <span class="state">– ensuite</span></h3>
-            <p>Repérer par IA les erreurs qui reviennent d'un match à l'autre, celles qu'une équipe adverse peut exploiter. Le plus gros chantier.</p>
+            <h3>Mistakes <span class="state">– next</span></h3>
+            <p>Spotting with AI the mistakes that repeat from match to match, the ones an opposing team can exploit. The biggest piece of work.</p>
           </article>
         </div>
       </div>
@@ -197,14 +208,14 @@
       <div class="wrap">
         <hr class="rule" />
         <div class="two">
-          <h2 id="s-road">Où en est DanCS.</h2>
-          <p>Pas encore disponible au téléchargement. Voilà où ça en est.</p>
+          <h2 id="s-road">Where DanCS stands.</h2>
+          <p>Not available for download yet. Here is where things are.</p>
         </div>
         <ol class="road">
-          <li class="done"><h3>Le viewer <span class="state">– fait</span></h3><p>Replay 2D et 3D, vision, sons, stats du match.</p></li>
-          <li class="now"><h3>Lecture des stratégies <span class="state">– en cours</span></h3><p>Par un algorithme d'IA entraîné sur des rounds étiquetés. Mirage en premier.</p></li>
-          <li><h3>Reconnaissance des erreurs <span class="state">– ensuite</span></h3><p>Par IA, pour savoir où les exploiter. Le plus gros chantier.</p></li>
-          <li><h3>Première version publique <span class="state">– puis</span></h3><p>Un installeur Windows, ouvert à tous.</p></li>
+          <li class="done"><h3>The viewer <span class="state">– done</span></h3><p>2D and 3D replay, vision, sounds, match stats.</p></li>
+          <li class="now"><h3>Strategy reading <span class="state">– in progress</span></h3><p>With an AI model trained on labelled rounds. Mirage first.</p></li>
+          <li><h3>Mistake recognition <span class="state">– next</span></h3><p>With AI, to know where to exploit them. The biggest piece of work.</p></li>
+          <li><h3>First public version <span class="state">– then</span></h3><p>A Windows installer, open to everyone.</p></li>
         </ol>
       </div>
     </section>
@@ -215,11 +226,11 @@
         <div class="maker">
           <h2 id="s-maker">Lucas Rouret</h2>
           <div>
-            <p>J'ai découvert l'esport CS grâce à Vitality début 2026, et je suis tombé amoureux du jeu. Depuis, je passe un temps fou à regarder des matchs et à essayer de les comprendre. Ce qui m'intéresse, c'est la macro.</p>
-            <p>J'ai commencé DanCS pour aider les équipes à lire leurs matchs, pas seulement Vitality. Un peu comme dans <i>Moneyball</i>, où une équipe de baseball se met à tout baser sur les données, et où ça marche.</p>
-            <p>Si ton équipe veut le tester, écris-moi&nbsp;: je réponds.</p>
+            <p>I discovered CS esports through Vitality in early 2026 and fell in love with the game. Since then I have spent a crazy amount of time watching matches and trying to understand them. What interests me is the macro.</p>
+            <p>I started DanCS to help teams read their matches, not just Vitality. A bit like <i>Moneyball</i>, where a baseball team starts basing everything on data, and it works.</p>
+            <p>If your team wants to try it, write to me: I answer.</p>
             <a class="btn btn-solid" href="https://x.com/RouretLucas" target="_blank" rel="noopener">
-              <svg width="15" height="15" aria-hidden="true"><use href="#x" /></svg> @RouretLucas sur X
+              <svg width="15" height="15" aria-hidden="true"><use href="#x" /></svg> @RouretLucas on X
             </a>
           </div>
         </div>
@@ -230,12 +241,12 @@
       <div class="wrap">
         <hr class="rule" />
         <div class="faq">
-          <h2 id="s-faq">Questions fréquentes</h2>
+          <h2 id="s-faq">Frequently asked questions</h2>
           <div class="faq-list">
-            <details><summary>Les démos de l'équipe quittent-elles le PC&nbsp;?</summary><p>Non. Dans l'application desktop, l'analyse des fichiers <code>.dem</code> se fait entièrement sur la machine, rien n'est envoyé sur un serveur.</p></details>
-            <details><summary>Quelles maps sont prises en charge&nbsp;?</summary><p>Le replay fonctionne sur les maps du pool compétitif. La lecture automatique des stratégies commence par Mirage, puis s'étendra aux autres maps.</p></details>
-            <details><summary>Où fonctionne DanCS&nbsp;?</summary><p>En application Windows, et aussi dans le navigateur.</p></details>
-            <details><summary>Quand pourra-t-on l'essayer&nbsp;?</summary><p>Le produit est en construction. Pour tester les premières versions, écris-moi sur <a href="https://x.com/RouretLucas" target="_blank" rel="noopener">X</a>.</p></details>
+            <details><summary>Do the team's demos leave the PC?</summary><p>No. In the desktop app, <code>.dem</code> files are analysed entirely on the machine, nothing is sent to a server.</p></details>
+            <details><summary>Which maps are supported?</summary><p>The replay works on the competitive map pool. Automatic strategy reading starts with Mirage, then will extend to the other maps.</p></details>
+            <details><summary>Where does DanCS run?</summary><p>As a Windows app, and also in the browser.</p></details>
+            <details><summary>When can I try it?</summary><p>The product is in development. To test the first versions, write to me on <a href="https://x.com/RouretLucas" target="_blank" rel="noopener">X</a>.</p></details>
           </div>
         </div>
       </div>
@@ -244,10 +255,10 @@
 
   <footer class="footer">
     <div class="wrap footer-in">
-      <a class="brand" href="#top"><img src="assets/logo.svg" width="22" height="22" alt="" /><span>DanCS</span></a>
+      <a class="brand" href="#top"><img src="/assets/logo.svg" width="22" height="22" alt="" /><span>DanCS</span></a>
       <div class="footer-text">
-        <p class="footer-match">Round rejoué en haut de page&nbsp;: <span id="match-credit">Vitality contre MAGIC, StarSeries Fall 2026</span>.</p>
-        <p>Construit par Lucas Rouret. Projet indépendant, non affilié à Valve. Counter-Strike est une marque de Valve Corporation.</p>
+        <p class="footer-match">Round replayed at the top of the page: <span id="match-credit">Vitality vs MAGIC, StarSeries Fall 2026</span>.</p>
+        <p>Built by Lucas Rouret. Independent project, not affiliated with Valve. Counter-Strike is a trademark of Valve Corporation.</p>
       </div>
     </div>
   </footer>
@@ -256,6 +267,6 @@
     <symbol id="x" viewBox="0 0 24 24"><path fill="currentColor" d="M18.9 1.2h3.7l-8 9.2 9.4 12.4h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.4h2L6.5 3.3H4.3l13.3 17.3Z" /></symbol>
   </svg>
 
-  <script src="main.js" defer></script>
+  <script src="/main.js" defer></script>
 </body>
 </html>
