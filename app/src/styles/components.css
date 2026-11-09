@@ -8,7 +8,7 @@
   gap: var(--sp-2);
   height: var(--control-h);
   padding: 0 var(--sp-3);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   border: 1px solid transparent;
   font-weight: 500;
   color: var(--muted);
@@ -34,7 +34,7 @@
   opacity: 0.35;
 }
 .btn.on {
-  background: var(--surface-3);
+  background: var(--raised);
   border-color: var(--line-strong);
   color: var(--text);
 }
@@ -53,7 +53,8 @@
   padding: 0;
 }
 .btn-line {
-  border-color: var(--line-strong);
+  background: var(--surface);
+  border-color: var(--line);
   color: var(--text-2);
 }
 .btn-line:hover:not(:disabled) {
@@ -64,18 +65,17 @@
   border-color: var(--text);
   color: var(--bg);
 }
-.btn-solid:hover:not(:disabled) {
-  background: #fff;
-  color: var(--bg);
-}
-.btn-accent {
-  background: var(--accent);
-  color: #fff;
-}
+.btn-solid:hover:not(:disabled),
 .btn-accent:hover:not(:disabled) {
-  background: var(--accent);
-  color: #fff;
-  filter: brightness(1.12);
+  background: var(--text);
+  color: var(--bg);
+  filter: brightness(1.08);
+}
+/* action principale (lecture) : encre claire, jamais une couleur de marque */
+.btn-accent {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow-card);
 }
 
 /* icônes dessinées (Glyph) */
@@ -98,10 +98,9 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 2px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  padding: 3px;
+  background: var(--surface-3);
+  border-radius: 8px;
 }
 .seg > button {
   display: inline-flex;
@@ -110,7 +109,7 @@
   gap: 6px;
   height: calc(var(--control-h) - 6px);
   padding: 0 var(--sp-3);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   color: var(--muted);
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -125,9 +124,9 @@
   color: var(--text);
 }
 .seg > button.on {
-  background: var(--surface-3);
+  background: var(--raised);
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: var(--shadow-card);
 }
 .seg > button.on.ct {
   color: var(--ct);
@@ -149,7 +148,8 @@
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
   min-width: 0;
 }
 .panel-head {
@@ -161,7 +161,12 @@
   border-bottom: 1px solid var(--line);
 }
 .panel-head h2 {
-  font-size: var(--fs-md);
+  font-size: var(--fs-xl);
+}
+.panel-head .count {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
 .panel-head .end {
   margin-left: auto;
@@ -177,14 +182,14 @@
   height: 36px;
   padding: 0 var(--sp-2);
   color: var(--muted);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 500;
   text-align: right;
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
 }
 .table td {
-  height: 38px;
+  height: 40px;
   padding: 0 var(--sp-2);
   text-align: right;
   border-bottom: 1px solid var(--line);
@@ -225,6 +230,13 @@
   font-weight: 600;
   font-size: var(--fs-sm);
 }
+/* ligne d'équipe teintée de la couleur du side */
+.table tr.group:has(.ct) td {
+  background-color: var(--ct-bg);
+}
+.table tr.group:has(.t) td {
+  background-color: var(--t-bg);
+}
 .table.compact td {
   height: 32px;
 }
@@ -254,10 +266,10 @@
 .table td.bar {
   background-image: linear-gradient(
     to left,
-    rgb(232 236 241 / 0.32) calc(var(--v) * 100%),
-    rgb(232 236 241 / 0.06) calc(var(--v) * 100%)
+    rgb(238 241 245 / 0.45) calc(var(--v) * 100%),
+    rgb(238 241 245 / 0.08) calc(var(--v) * 100%)
   );
-  background-size: 56px 2px;
+  background-size: 56px 3px;
   background-position: right var(--sp-2) bottom 6px;
   background-repeat: no-repeat;
 }
@@ -266,7 +278,7 @@
 }
 /* case « chaleur » : plus la valeur est haute, plus le rouge est fort */
 .table td.heat {
-  background-image: linear-gradient(rgb(255 93 93 / calc(var(--v) * 0.32)), rgb(255 93 93 / calc(var(--v) * 0.32)));
+  background-image: linear-gradient(rgb(242 85 90 / calc(var(--v) * 0.48)), rgb(242 85 90 / calc(var(--v) * 0.48)));
   color: var(--text);
 }
 /* début d'un groupe de colonnes */
@@ -311,18 +323,30 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 18px;
-  padding: 0 6px;
+  height: 20px;
+  padding: 0 7px;
   border-radius: var(--r-sm);
   background: var(--surface-3);
   color: var(--text-2);
-  font: 500 var(--fs-2xs) / 1 var(--font-ui);
+  font: 500 var(--fs-xs) / 1 var(--font-ui);
   font-style: normal;
   white-space: nowrap;
 }
 .tag.ok {
-  background: rgb(62 207 142 / 0.12);
+  background: var(--ok-bg);
   color: var(--ok);
+}
+.tag.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.tag.ct {
+  background: var(--ct-bg);
+  color: var(--ct);
+}
+.tag.t {
+  background: var(--t-bg);
+  color: var(--t);
 }
 .tag.bad {
   background: var(--red-bg);
@@ -333,17 +357,22 @@
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 4px;
+  padding: 4px;
   background: var(--overlay);
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
   backdrop-filter: blur(8px);
 }
 .toolbar .btn {
-  height: 28px;
+  height: 30px;
   padding: 0 10px;
   font-size: var(--fs-sm);
+}
+/* calque éteint : icône grisée ; allumé : fond relevé, icône pleine */
+.toolbar .btn:not(.on) :is(.icon, .tint-icon, .glyph, img) {
+  opacity: 0.5;
 }
 /* calque activé : l'icône fait un petit battement, l'état se lit sans regarder la carte */
 .toolbar .btn.on .glyph {
@@ -359,7 +388,7 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .toolbar .btn-icon {
-  width: 28px;
+  width: 30px;
   padding: 0;
 }
 .toolbar .seg {
@@ -368,7 +397,7 @@
   background: none;
 }
 .toolbar .seg > button {
-  height: 28px;
+  height: 30px;
 }
 .dot-warn {
   display: inline-block;
@@ -407,7 +436,7 @@
 }
 .specs dd {
   margin: 2px 0 0;
-  font: 500 var(--fs-lg) var(--font-mono);
+  font: 600 var(--fs-xl) var(--font-mono);
 }
 
 /* ---------- état vide ---------- */

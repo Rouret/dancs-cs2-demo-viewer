@@ -160,7 +160,7 @@ const COLS: { key: Col; label: string; title: () => string }[] = [
   { key: "adr", label: "ADR", title: () => m("adrTitle") },
   { key: "kast", label: "KAST", title: () => m("kastTitle") },
   { key: "hs", label: "%HS", title: () => m("hsTitle") },
-  { key: "fk", label: "FK–FD", title: () => m("fkTitle") },
+  { key: "fk", label: "FK:FD", title: () => m("fkTitle") },
   { key: "trades", label: "trades", title: () => m("tradesTitle", { s: TRADE }) },
   { key: "multi", label: "2K+", title: () => m("multiTitle") },
   { key: "clutchWon", label: "clutch", title: () => m("clutchTitle") },
@@ -177,7 +177,7 @@ function cell(t: Totals, key: Col) {
     case "adr": return Math.round(t.adr);
     case "kast": return pct(t.kast);
     case "hs": return t.k ? pct(t.hs) : "–";
-    case "fk": return `${t.fk}–${t.fd}`;
+    case "fk": return `${t.fk}:${t.fd}`;
     case "clutchWon": return t.clutchPlayed ? `${t.clutchWon}/${t.clutchPlayed}` : "–";
     default: return t[key];
   }
@@ -339,17 +339,21 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
       <header className="mv-drawer-head">
         <div>
           <h2 className={cls(slot)}>{info.players[slot].name}</h2>
-          <p>{teamOf[slot]}{side !== "all" && ` – ${m("sideOnly", { side })}`} – {m("drawerKeys")}</p>
+          <p className="mv-drawer-meta">
+            <span>{teamOf[slot]}</span>
+            {side !== "all" && <span>{m("sideOnly", { side })}</span>}
+            <span>{m("drawerKeys")}</span>
+          </p>
         </div>
         <button className="btn btn-icon" onClick={onClose} title={m("closeTitle")} aria-label={m("close")}>
           <Glyph name="close" />
         </button>
       </header>
       <dl className="specs">
-        <Chip label="K–D–A" value={`${t.k}–${t.d}–${t.a}`} />
+        <Chip label="K / D / A" value={`${t.k} / ${t.d} / ${t.a}`} />
         <Chip label="ADR" value={Math.round(t.adr)} />
         <Chip label="KAST" value={pct(t.kast)} />
-        <Chip label={m("opening")} value={`${t.fk}–${t.fd}`} />
+        <Chip label={m("opening")} value={`${t.fk}:${t.fd}`} />
         <Chip label={m("clutches")} value={t.clutchPlayed ? `${t.clutchWon}/${t.clutchPlayed}` : "–"} />
       </dl>
 
@@ -390,7 +394,7 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
               <tr key={o} className={cls(o)}>
                 <td className={`name ${cls(o)}`}>{info.players[o].name}</td>
                 <td className={a > b ? "pos" : a < b ? "neg" : ""} title={m("duelTitle", { a, b })}>
-                  {a} – {b}
+                  {a} : {b}
                 </td>
               </tr>
             );
@@ -426,7 +430,7 @@ function FormChart({ rounds }: { rounds: PlayerRound[] }) {
       <line x1={0} x2={rounds.length * COL} y1={y(100)} y2={y(100)} className="mv-grid" />
       {rounds.map((r, i) => (
         <rect key={i} x={i * COL + 3} y={y(r.dmg)} width={COL - 6} height={H - y(r.dmg)} className={`mv-bar ${r.side.toLowerCase()}`}>
-          <title>{`R${r.round + 1} – ${m("dmgN", { n: r.dmg })}`}</title>
+          <title>{`R${r.round + 1}, ${m("dmgN", { n: r.dmg })}`}</title>
         </rect>
       ))}
       <polyline points={avg.map((v, i) => `${i * COL + COL / 2},${y(v)}`).join(" ")} className="mv-avg" />
@@ -493,9 +497,9 @@ function DuelMap({
           const foe = e.foe ? xy(e.foe) : null;
           return (
             <g key={i} className={`mv-mark ${e.mark}`} onClick={() => jump(e.k.round, e.k.tick)}>
-              <title>{`R${e.k.round + 1} – ${MARKS.find((x) => x.key === e.mark)!.label} – ${
+              <title>{`R${e.k.round + 1}, ${MARKS.find((x) => x.key === e.mark)!.label}, ${
                 e.other !== null && e.other >= 0 ? info.players[e.other].name : "?"
-              } – ${killWeapon(e.k.weapon)}`}</title>
+              }, ${killWeapon(e.k.weapon)}`}</title>
               {foe && <line x1={x} y1={y} x2={foe[0]} y2={foe[1]} className="mv-mark-line" />}
               {foe && <circle cx={foe[0]} cy={foe[1]} r={5} className={`mv-foe ${e.other !== null && e.other >= 0 ? cls(e.other) : ""}`} />}
               <g transform={`translate(${x},${y}) scale(2.4)`}>

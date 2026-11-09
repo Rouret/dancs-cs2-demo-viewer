@@ -38,9 +38,9 @@ export function TeamPanels() {
               <div className="team-id">
                 <span className="team-name">{side === "CT" ? r.ctTeam : r.tTeam}</span>
                 <span className="team-meta">
-                  <span className="team-side">{side === "CT" ? m("sideCt") : m("sideT")}</span>
+                  <span className={`tag ${side.toLowerCase()}`}>{side}</span>
                   <span>{m("alive", { alive, total: list.length })}</span>
-                  <span className="mono">${money.toLocaleString(locale())}</span>
+                  <span className={moneyClass(money / list.length)}>${money.toLocaleString(locale())}</span>
                 </span>
               </div>
               <span className="team-score">{side === "CT" ? scoreBefore(info.rounds, round, "ct") : scoreBefore(info.rounds, round, "t")}</span>
@@ -60,6 +60,9 @@ export function TeamPanels() {
     </div>
   );
 }
+
+/** Échelle de l'argent : vert quand on peut acheter, gris quand on est à sec (jamais rouge). */
+const moneyClass = (money: number) => (money >= 5000 ? "money-high" : money >= 2000 ? "money-mid" : "money-low");
 
 /** Score de chaque équipe AVANT le round affiché. */
 function scoreBefore(rounds: Round[], round: number, side: "ct" | "t") {
@@ -93,7 +96,7 @@ function PlayerRow({
       <div className="player-top">
         <span className={`hp-num ${dead ? "" : hpClass}`}>{dead ? "0" : st.hp}</span>
         <span className="player-name">{name}</span>
-        <span className="player-money">${st.money.toLocaleString(locale())}</span>
+        <span className={`player-money ${moneyClass(st.money)}`}>${st.money.toLocaleString(locale())}</span>
       </div>
       <div className="hp-bar">
         <div className={`hp-fill ${hpClass}`} style={{ width: `${dead ? 0 : st.hp}%` }} />

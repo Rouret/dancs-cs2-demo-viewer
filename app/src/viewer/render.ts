@@ -5,13 +5,13 @@ import { RoundVision } from "../lib/vision";
 import { BombEvent, FLAG, Kill, MatchInfo, Nade, NadeKind } from "../lib/types";
 
 export const COLORS = {
-  ct: "#62b8ff",
-  t: "#ffb547",
-  ctDim: "rgba(98,184,255,0.55)",
-  tDim: "rgba(255,181,71,0.55)",
-  outline: "#0b0f14",
-  text: "#f4f6f8",
-  bomb: "#ff4d4d",
+  ct: "#5b9bff",
+  t: "#f0a43a",
+  ctDim: "rgba(91,155,255,0.55)",
+  tDim: "rgba(240,164,58,0.55)",
+  outline: "#07090d",
+  text: "#eef1f5",
+  bomb: "#f2555a",
   nade: {
     smoke: "#d5dbe3",
     flash: "#ffffff",
@@ -203,7 +203,7 @@ export function label(
   size = 11,
   bold = false,
 ) {
-  ctx.font = `${bold ? 700 : 600} ${size}px Inter, "Segoe UI", system-ui, sans-serif`;
+  ctx.font = `${bold ? 700 : 600} ${size}px Barlow, "Segoe UI", system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -225,7 +225,7 @@ export function timerLabel(
 ) {
   if (radius < 18 || seconds <= 0) return;
   ctx.globalAlpha = alpha;
-  ctx.font = `700 ${Math.min(14, radius / 2.4)}px Inter, "Segoe UI", system-ui, sans-serif`;
+  ctx.font = `700 ${Math.min(14, radius / 2.4)}px Barlow, "Segoe UI", system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = color;

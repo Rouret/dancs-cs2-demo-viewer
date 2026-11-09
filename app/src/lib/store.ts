@@ -140,6 +140,11 @@ export const useViewer = create<ViewerState>((set, get) => ({
         ? await invoke<MatchInfo>("open_demo", { path })
         : ((await (await fetch("/dev-demo/info.json")).json()) as MatchInfo);
       if (info.rounds.length === 0) throw new Error("noRounds"); // clé traduite par errorText
+      // Morts parasites du redémarrage serveur (restart admin) : rien de réel ne meurt dans la 1re seconde du round.
+      info.kills = info.kills.filter((k) => {
+        const r = info.rounds[k.round];
+        return !r || k.tick >= r.startTick + info.tickrate;
+      });
       // round et images remis à zéro : ceux de la démo précédente peuvent ne pas exister dans celle-ci
       const recents = [path, ...get().recents.filter((p) => p !== path)].slice(0, RECENTS_MAX);
       saveRecents(recents);

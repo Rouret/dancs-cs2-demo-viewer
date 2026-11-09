@@ -97,7 +97,7 @@
   place-items: center;
   border: 2px dashed var(--text-2);
   border-radius: var(--r-lg);
-  background: rgb(11 14 19 / 0.8);
+  background: var(--overlay);
   font: 600 var(--fs-2xl) var(--font-title);
   pointer-events: none;
 }
@@ -112,6 +112,18 @@
     "top top top"
     "left center right"
     "bottom bottom bottom";
+  gap: var(--gutter);
+  padding-bottom: var(--gutter);
+}
+/* chaque zone est une carte posée sur le fond, séparée par une gouttière */
+.left,
+.right,
+.center,
+.bottom {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
 .left,
 .right {
@@ -119,16 +131,15 @@
   background: var(--surface);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 .left {
   grid-area: left;
-  border-right: 1px solid var(--line);
+  margin-left: var(--gutter);
   overflow-y: auto;
 }
 .right {
   grid-area: right;
-  border-left: 1px solid var(--line);
+  margin-right: var(--gutter);
 }
 .center {
   grid-area: center;
@@ -138,8 +149,8 @@
 }
 .bottom {
   grid-area: bottom;
+  margin: 0 var(--gutter);
   background: var(--surface);
-  border-top: 1px solid var(--line);
 }
 
 /* ---------- barre du haut ---------- */
@@ -206,12 +217,11 @@
   white-space: nowrap;
   font-weight: 600;
 }
+.sb-team {
+  color: var(--text-2);
+}
 .sb-team.ct {
   text-align: right;
-  color: var(--ct);
-}
-.sb-team.t {
-  color: var(--t);
 }
 .sb-score {
   min-width: 28px;
@@ -232,11 +242,14 @@
   padding: 3px var(--sp-4);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: 8px;
 }
 .sb-round {
   color: var(--muted);
   font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .sb-time {
   font: 600 var(--fs-lg) var(--font-mono);
@@ -315,14 +328,16 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: 10px var(--sp-4) 6px;
-  box-shadow: inset 0 2px 0 var(--team);
+  padding: 10px var(--sp-4) 8px;
+  background: var(--team-bg);
 }
 .team-ct {
   --team: var(--ct);
+  --team-bg: var(--ct-bg);
 }
 .team-t {
   --team: var(--t);
+  --team-bg: var(--t-bg);
 }
 .team-id {
   flex: 1;
@@ -340,13 +355,10 @@
 }
 .team-meta {
   display: flex;
+  align-items: center;
   gap: var(--sp-3);
   color: var(--muted);
   font-size: var(--fs-xs);
-}
-.team-side {
-  color: var(--team);
-  font-weight: 500;
 }
 .team-score {
   font: 600 var(--fs-2xl) var(--font-mono);
@@ -386,27 +398,35 @@
   color: var(--text);
 }
 .player-money {
-  color: var(--ok);
   font: 500 var(--fs-xs) var(--font-mono);
+}
+.money-high {
+  color: var(--money-high);
+}
+.money-mid {
+  color: var(--money-mid);
+}
+.money-low {
+  color: var(--money-low);
 }
 .hp-num {
   min-width: 28px;
   font: 600 var(--fs-xs) var(--font-mono);
 }
 .hp-num.hp-high {
-  color: var(--ok);
+  color: var(--hp-high);
 }
 .hp-num.hp-mid {
-  color: var(--warn);
+  color: var(--hp-mid);
 }
 .hp-num.hp-low {
-  color: var(--red);
+  color: var(--hp-low);
 }
 .hp-bar {
-  height: 2px;
+  height: 4px;
   margin: 5px 0;
   background: var(--surface-3);
-  border-radius: 1px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .hp-fill {
@@ -414,13 +434,13 @@
   transition: width 0.15s;
 }
 .hp-fill.hp-high {
-  background: var(--ok);
+  background: var(--hp-high);
 }
 .hp-fill.hp-mid {
-  background: var(--warn);
+  background: var(--hp-mid);
 }
 .hp-fill.hp-low {
-  background: var(--red);
+  background: var(--hp-low);
 }
 .player-gear {
   display: flex;
@@ -496,9 +516,9 @@
   border-radius: 3px;
 }
 .kf-toggle.on .kf-box {
-  background: var(--accent, var(--text));
-  border-color: var(--accent, var(--text));
-  color: var(--bg, #000);
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
 }
 .kf-list {
   flex: 1;
@@ -573,7 +593,7 @@
   font-weight: 500;
 }
 .kf-row.kf-team {
-  background: rgb(255 93 93 / 0.06);
+  background: var(--red-bg);
 }
 .kf-dmg {
   color: var(--muted);
@@ -661,38 +681,58 @@
 }
 .track {
   position: relative;
-  height: 32px;
-  background: var(--surface-2);
-  border-radius: var(--r-sm);
+  height: 40px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
   cursor: pointer;
 }
+/* freeze time et fin de round : zones hachurées, hors du jeu ; le bord du freeze marque le début des fights */
 .track-freeze,
 .track-after {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--bg);
-  opacity: 0.7;
-  border-radius: var(--r-sm);
+  background: repeating-linear-gradient(-45deg, rgb(238 241 245 / 0.09) 0 2px, transparent 2px 7px), var(--canvas);
+  pointer-events: none;
 }
+.track-freeze {
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  border-right: 1px solid var(--line-strong);
+}
+.track-after {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+/* partie déjà jouée : un voile clair, les hachures restent lisibles dessous */
 .track-fill {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  background: var(--accent-bg);
-  border-radius: var(--r-sm) 0 0 var(--r-sm);
+  background: rgb(238 241 245 / 0.07);
+  border-radius: var(--r-md) 0 0 var(--r-md);
   pointer-events: none;
 }
+/* tête de lecture : trait vertical qui dépasse la piste, avec une poignée en haut */
 .cursor {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  top: -6px;
+  bottom: -6px;
   width: 2px;
   margin-left: -1px;
   background: var(--text);
   border-radius: 1px;
   pointer-events: none;
+}
+.cursor::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -4px;
+  width: 10px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--text);
 }
 .mk {
   position: absolute;
@@ -727,7 +767,7 @@
   width: 2px;
   margin-left: -1px;
   background: var(--red);
-  opacity: 0.45;
+  opacity: 0.7;
 }
 .mk.bomb.defuse::before {
   background: var(--ct);
@@ -779,8 +819,8 @@
 }
 .round {
   width: 28px;
-  height: 22px;
-  border-radius: var(--r-sm);
+  height: 26px;
+  border-radius: 5px;
   font: 500 var(--fs-xs) var(--font-mono);
   transition: filter var(--dur-fast);
 }
@@ -795,9 +835,14 @@
 .round:hover {
   filter: brightness(1.4);
 }
-.round.current {
-  box-shadow: inset 0 0 0 1.5px var(--text);
-  color: var(--text);
+/* round affiché : la case se remplit de la couleur du side gagnant */
+.round.current.ct {
+  background: var(--ct);
+  color: var(--bg);
+}
+.round.current.t {
+  background: var(--t);
+  color: var(--bg);
 }
 
 /* ---------- vue match ---------- */
@@ -807,32 +852,20 @@
   overflow-y: auto;
 }
 .mv-page {
-  max-width: 1440px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: var(--sp-8) var(--sp-8) var(--sp-10);
+  padding: var(--sp-6) var(--sp-6) var(--sp-8);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-10);
+  gap: var(--sp-4);
 }
 .mv-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
-  gap: var(--sp-10) var(--sp-6);
-  align-items: start;
+  gap: var(--sp-4);
+  align-items: stretch;
 }
-.mv-section-head {
-  margin-bottom: var(--sp-4);
-}
-.mv-section-head h2 {
-  font-size: var(--fs-xl);
-}
-.mv-section-head p {
-  margin-top: var(--sp-1);
-  max-width: 70ch;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-}
-.mv-section .card {
+.mv-section {
   overflow-x: auto;
 }
 /* barre de filtres en tête de carte */
@@ -863,7 +896,7 @@
   max-width: 640px;
   margin: 0 auto;
   background: var(--canvas);
-  border-radius: var(--r-md);
+  border-radius: 8px;
 }
 .mv-cell {
   cursor: pointer;
@@ -959,7 +992,7 @@
   color: var(--text-2);
 }
 .sev-2 b {
-  background: rgb(232 197 71 / 0.16);
+  background: var(--warn-bg);
   color: var(--warn);
 }
 .sev-3 b {
@@ -989,11 +1022,16 @@ span.sev-3:not(.mv-victim) {
   justify-content: center;
 }
 span.mv-hl-kind {
-  color: var(--accent);
-  background: var(--accent-bg);
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 span.mv-err-kind.sev-2 {
   color: var(--warn);
+  background: var(--warn-bg);
+}
+span.mv-err-kind.sev-3 {
+  color: var(--red);
+  background: var(--red-bg);
 }
 .mv-arrow {
   color: var(--muted);
@@ -1063,6 +1101,11 @@ span.mv-err-kind.sev-2 {
   color: var(--muted);
   font-size: var(--fs-sm);
 }
+.mv-drawer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
 .mv-drawer-head .btn {
   margin-left: auto;
 }
@@ -1123,7 +1166,7 @@ span.mv-err-kind.sev-2 {
   color: var(--ok);
 }
 :is(.mv-mark, .mv-mark-btn).failed {
-  color: var(--accent);
+  color: var(--warn);
 }
 :is(.mv-mark, .mv-mark-btn).traded {
   color: var(--muted);
@@ -1239,7 +1282,7 @@ span.mv-err-kind.sev-2 {
   box-shadow: var(--shadow-pop);
 }
 .confirm-dialog::backdrop {
-  background: rgb(11 14 19 / 0.6);
+  background: var(--scrim);
 }
 .confirm-dialog h2 {
   font-size: var(--fs-xl);

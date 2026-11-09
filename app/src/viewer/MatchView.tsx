@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { when } from "../lib/clock";
 import { NADE_ICONS } from "../lib/icons";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
@@ -40,55 +40,39 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
   return (
     <div className="match-view">
       <div className="mv-page">
-        <section className="mv-section">
-          <header className="mv-section-head">
-            <h2>{m("players")}</h2>
-            <p>{m("playersHint")}</p>
-          </header>
-          <div className="card">
-            <MatchPlayers info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
-          </div>
-        </section>
+        <Section title={m("players")} hint={m("playersHint")}>
+          <MatchPlayers info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
+        </Section>
         <div className="mv-pair">
-          <section className="mv-section">
-            <header className="mv-section-head">
-              <h2>{m("utility")}</h2>
-              <p>{m("utilityHint")}</p>
-            </header>
-            <div className="card">
-              <NadeHeatmap info={info} teams={teams} teamOf={teamOf} jump={jump} />
-            </div>
-          </section>
-          <section className="mv-section">
-            <header className="mv-section-head">
-              <h2>{m("utilErrors")}</h2>
-              <p>{m("utilErrorsHint")}</p>
-            </header>
-            <div className="card">
-              <UtilityErrors info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
-            </div>
-          </section>
+          <Section title={m("utility")} hint={m("utilityHint")}>
+            <NadeHeatmap info={info} teams={teams} teamOf={teamOf} jump={jump} />
+          </Section>
+          <Section title={m("utilErrors")} hint={m("utilErrorsHint")}>
+            <UtilityErrors info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
+          </Section>
         </div>
-        <section className="mv-section">
-          <header className="mv-section-head">
-            <h2>{m("errors")}</h2>
-            <p>{m("errorsHint")}</p>
-          </header>
-          <div className="card">
+        <div className="mv-pair">
+          <Section title={m("errors")} hint={m("errorsHint")}>
             <ErrorList info={info} teamOf={teamOf} cls={cls} jump={jump} />
-          </div>
-        </section>
-        <section className="mv-section">
-          <header className="mv-section-head">
-            <h2>{m("highlights")}</h2>
-            <p>{m("highlightsHint")}</p>
-          </header>
-          <div className="card">
+          </Section>
+          <Section title={m("highlights")} hint={m("highlightsHint")}>
             <HighlightList info={info} teamOf={teamOf} cls={cls} jump={jump} />
-          </div>
-        </section>
+          </Section>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Carte de section : titre dans l'en-tête de la carte, l'aide passe en infobulle. */
+function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <section className="card mv-section">
+      <header className="panel-head">
+        <h2 title={hint}>{title}</h2>
+      </header>
+      {children}
+    </section>
   );
 }
 
@@ -104,7 +88,7 @@ interface Props {
 const CELL = 32; // côté d'une case, en pixels radar (grille de 32 × 32 cases)
 const GRID = RADAR_SIZE / CELL;
 /** Rampe de chaleur, du froid au chaud. */
-const RAMP = ["#2d1b69", "#7b2a8c", "#d4456a", "#f98c3a", "#fcf26b"];
+const RAMP = ["#3b2a12", "#7a5216", "#c08420", "#e8c547", "#fff3c2"]; // rampe chaude du design system (status/warning)
 
 function heat(v: number): string {
   const f = Math.max(0, Math.min(1, v)) * (RAMP.length - 1);

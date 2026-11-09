@@ -174,7 +174,7 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
         <div className="match-title">
           <strong>{info.map.replace("de_", "")}</strong>
           <span>
-            {last.ctTeam} {last.scoreCt} – {last.scoreT} {last.tTeam}
+            {last.ctTeam} {last.scoreCt} : {last.scoreT} {last.tTeam}
           </span>
         </div>
       </div>
