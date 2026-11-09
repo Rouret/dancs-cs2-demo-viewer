@@ -5,9 +5,91 @@
 //! donc une démo modifiée ou une nouvelle version du parseur repart d'un parsing complet.
 //! Format : [longueur du JSON u64][MatchInfo en JSON][frame_count u64][images f32 LE].
 use crate::demo::ParsedMatch;
+use crate::model::Round;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
+
+/// Une démo de la bibliothèque, lue dans l'en-tête de son fichier de cache.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryDemo {
+    /// Fichier ouvert par l'utilisateur (.dem ou .zip), de quoi la rouvrir.
+    pub path: String,
+    pub file_name: String,
+    pub map: String,
+    /// Équipes et score final, lus au dernier round (équipe CT puis T de ce round).
+    pub team_a: String,
+    pub score_a: u32,
+    pub team_b: String,
+    pub score_b: u32,
+    /// Dernière mise en cache, en secondes depuis 1970 : la plus récente en tête de liste.
+    pub cached_at: u64,
+}
+
+/// Seuls les champs utiles à la bibliothèque : serde saute le reste du JSON.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Header {
+    id: String,
+    file_name: String,
+    map: String,
+    rounds: Vec<Round>,
+}
+
+/// Lit l'en-tête JSON d'un fichier de cache sans charger les images (des centaines de Mo).
+fn read_header(file: &Path) -> Option<Header> {
+    let mut f = std::fs::File::open(file).ok()?;
+    let size = f.metadata().ok()?.len();
+    let mut len = [0u8; 8];
+    f.read_exact(&mut len).ok()?;
+    let len = u64::from_le_bytes(len);
+    if len > size {
+        return None; // fichier tronqué ou étranger : jamais d'allocation géante
+    }
+    let mut json = vec![0; len as usize];
+    f.read_exact(&mut json).ok()?;
+    serde_json::from_slice(&json).ok()
+}
+
+/// Toutes les démos du cache, une seule fois chacune, la plus récemment mise en cache d'abord.
+/// Une même démo peut avoir plusieurs fichiers (un par version de l'app) : on garde le plus récent.
+pub fn library(dir: &Path) -> Vec<LibraryDemo> {
+    let mut by_path: HashMap<String, LibraryDemo> = HashMap::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let file = entry.path();
+        if file.extension().is_none_or(|e| e != "bin") {
+            continue;
+        }
+        let Some(h) = read_header(&file) else { continue };
+        let Some(last) = h.rounds.last() else { continue };
+        let modified = entry.metadata().and_then(|m| m.modified()).unwrap_or(UNIX_EPOCH);
+        let demo = LibraryDemo {
+            path: h.id,
+            file_name: h.file_name,
+            map: h.map,
+            team_a: last.ct_team.clone(),
+            score_a: last.score_ct,
+            team_b: last.t_team.clone(),
+            score_b: last.score_t,
+            cached_at: modified.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()),
+        };
+        if by_path.get(&demo.path).is_none_or(|old| old.cached_at < demo.cached_at) {
+            by_path.insert(demo.path.clone(), demo);
+        }
+    }
+    let mut out: Vec<_> = by_path.into_values().collect();
+    out.sort_by(|a, b| b.cached_at.cmp(&a.cached_at).then_with(|| a.file_name.cmp(&b.file_name)));
+    out
+}
+
+/// La démo est-elle déjà en cache pour cette version de l'app ? (sans rien lire)
+pub fn contains(dir: &Path, demo: &Path) -> bool {
+    file_for(dir, demo).is_some_and(|f| f.exists())
+}
 
 fn file_for(dir: &Path, demo: &Path) -> Option<PathBuf> {
     let meta = std::fs::metadata(demo).ok()?;
@@ -87,6 +169,43 @@ mod tests {
 
         clear(&dir).unwrap();
         clear(&dir).unwrap();
+        std::fs::remove_dir_all(&tmp).unwrap();
+    }
+
+    fn info(id: &str, map: &str) -> crate::model::MatchInfo {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "fileName": "a.zip", "map": map, "tickrate": 64, "frameStep": 2,
+            "playerFields": 17, "invSlots": 8, "server": "", "players": [], "items": [],
+            "rounds": [{ "num": 24, "startTick": 0, "freezeEndTick": 0, "endTick": 0, "officialEndTick": 0,
+                         "winner": "CT", "reason": "", "ctTeam": "Vitality", "tTeam": "Aurora", "scoreCt": 13, "scoreT": 11 }],
+            "kills": [], "nades": [], "bomb": [], "damages": [], "sounds": [], "smokeShots": [], "blinds": []
+        }))
+        .unwrap()
+    }
+
+    /// une démo mise en cache par deux versions de l'app ne sort qu'une fois, la plus récente ;
+    /// un fichier étranger ou tronqué est ignoré.
+    #[test]
+    fn library_dedup() {
+        let tmp = std::env::temp_dir().join(format!("dancs-library-test-{}", std::process::id()));
+        let dir = tmp.join("cache");
+        std::fs::create_dir_all(&dir).unwrap();
+        let demo = tmp.join("a.zip");
+        std::fs::write(&demo, b"v1").unwrap();
+        let p = |info| ParsedMatch { info, frames: vec![0.0; 4], frame_count: 1 };
+        save(&dir, &demo, &p(info("C:/demos/a.zip", "de_dust2"))).unwrap();
+        let old = file_for(&dir, &demo).unwrap();
+        std::fs::File::options().write(true).open(&old).unwrap().set_modified(UNIX_EPOCH + std::time::Duration::from_secs(10)).unwrap();
+        std::fs::write(&demo, b"v2 plus long").unwrap(); // autre clé, comme après une mise à jour
+        save(&dir, &demo, &p(info("C:/demos/a.zip", "de_mirage"))).unwrap();
+        std::fs::write(dir.join("junk.bin"), [255u8; 16]).unwrap();
+
+        let lib = library(&dir);
+        assert_eq!(lib.len(), 1);
+        assert_eq!(lib[0].map, "de_mirage");
+        assert_eq!((lib[0].team_a.as_str(), lib[0].score_a, lib[0].team_b.as_str(), lib[0].score_b), ("Vitality", 13, "Aurora", 11));
+        assert!(contains(&dir, &demo));
+        assert!(library(&tmp.join("absent")).is_empty());
         std::fs::remove_dir_all(&tmp).unwrap();
     }
 }

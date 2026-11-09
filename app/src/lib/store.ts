@@ -32,8 +32,6 @@ interface ViewerState {
   follow: boolean;
   /** Avancement du parsing (événements « parse-progress » de Rust). */
   progress: ParseProgress | null;
-  /** Démos récemment ouvertes (chemins), la plus récente en premier. */
-  recents: string[];
   /** Équipe (clan) de chaque joueur, calculée une fois à l'ouverture de la démo ; "" si inconnue. */
   clans: string[];
   /** Blocs de l'interface affichés (panneau Paramètres) ; tout est affiché par défaut. */
@@ -47,7 +45,6 @@ interface ViewerState {
   setPlaying: (p: boolean) => void;
   setSpeed: (s: number) => void;
   select: (slot: number | null) => void;
-  forgetRecent: (path: string) => void;
   toggleShown: (b: Block) => void;
 }
 
@@ -66,26 +63,6 @@ function loadShown(): Record<Block, boolean> {
     // stockage illisible : tout reste affiché
   }
   return all;
-}
-
-const RECENTS_KEY = "dancs.recents";
-const RECENTS_MAX = 10;
-
-function loadRecents(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((p): p is string => typeof p === "string").slice(0, RECENTS_MAX) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveRecents(recents: string[]) {
-  try {
-    localStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
-  } catch {
-    // stockage indisponible : la liste reste en mémoire pour la session
-  }
 }
 
 const cache = new Map<number, RoundFrames>();
@@ -149,7 +126,6 @@ export const useViewer = create<ViewerState>((set, get) => ({
   selected: null,
   follow: false,
   progress: null,
-  recents: loadRecents(),
   clans: [],
   shown: loadShown(),
 
@@ -167,10 +143,8 @@ export const useViewer = create<ViewerState>((set, get) => ({
         return !r || k.tick >= r.startTick + info.tickrate;
       });
       // round et images remis à zéro : ceux de la démo précédente peuvent ne pas exister dans celle-ci
-      const recents = [path, ...get().recents.filter((p) => p !== path)].slice(0, RECENTS_MAX);
-      saveRecents(recents);
       const clans = await computeClans(info);
-      set({ info, status: "ready", selected: null, round: 0, frames: null, recents, clans });
+      set({ info, status: "ready", selected: null, round: 0, frames: null, clans });
       await get().setRound(0, "freeze");
     } catch (e) {
       set({ status: "error", error: e instanceof Error ? e.message : String(e), info: null }); // traduit au rendu (errorText)
@@ -203,11 +177,6 @@ export const useViewer = create<ViewerState>((set, get) => ({
   setPlaying: (playing) => set({ playing }),
   setSpeed: (speed) => set({ speed }),
   select: (selected) => set((s) => ({ selected: s.selected === selected ? null : selected })),
-  forgetRecent: (path) => {
-    const recents = get().recents.filter((p) => p !== path);
-    saveRecents(recents);
-    set({ recents });
-  },
   toggleShown: (b) => {
     const shown = { ...get().shown, [b]: !get().shown[b] };
     try {

@@ -1220,26 +1220,62 @@ span.mv-err-kind.sev-3 {
   border-top: 1px solid var(--line);
 }
 
-/* ---------- démos récentes (accueil) et confirmation de sortie ---------- */
-.home-recents {
+/* ---------- bibliothèque de démos (accueil) ; confirmation de sortie ---------- */
+.library {
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
-.home-recents h2,
+.library-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-left: var(--sp-3);
+}
+.library-head h2,
 .home-changelog h2 {
   margin-bottom: var(--sp-2);
-  padding-left: var(--sp-3);
   color: var(--muted);
   font: 600 var(--fs-xs) var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.home-recents ul {
+.library-head h2 {
+  flex: 1;
+  margin: 0;
+}
+.library-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.field {
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: 0 var(--sp-2);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.field::placeholder {
+  color: var(--muted);
+}
+.field:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.library ul {
+  min-height: 0;
+  overflow-y: auto;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.home-recent {
+.library-demo {
   width: 100%;
   height: auto;
   padding: var(--sp-2) var(--sp-3);
@@ -1248,13 +1284,36 @@ span.mv-err-kind.sev-3 {
   gap: 2px;
   text-align: left;
 }
-.home-recent > span {
+.library-score,
+.library-meta {
   max-width: 100%;
+  display: flex;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+.library-score {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.library-score .win {
+  color: var(--text);
+}
+.library-meta {
+  color: var(--text-2);
+}
+.library-meta .muted {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color var(--dur-fast);
 }
-.home-recent-name {
-  color: var(--text);
+.library-demo:hover .library-meta .muted {
+  color: var(--text-2);
+}
+.library-empty,
+.library-batch {
+  padding: 0 var(--sp-3);
 }
 /* nouveautés : icône discrète en bas de la colonne, panneau qui s'ouvre au-dessus */
 .home-changelog-btn {
@@ -1327,20 +1386,14 @@ span.mv-err-kind.sev-3 {
 .home-card .error {
   animation: rise-in var(--dur) var(--ease-out);
 }
-.home-recents li {
+.library li {
   animation: rise-in var(--dur-enter) var(--ease-out) both;
   animation-delay: 240ms;
 }
-.home-recents li:nth-child(1) { animation-delay: 120ms; }
-.home-recents li:nth-child(2) { animation-delay: 150ms; }
-.home-recents li:nth-child(3) { animation-delay: 180ms; }
-.home-recents li:nth-child(4) { animation-delay: 210ms; }
-.home-recent-dir {
-  transition: color var(--dur-fast);
-}
-.home-recent:hover .home-recent-dir {
-  color: var(--text-2);
-}
+.library li:nth-child(1) { animation-delay: 120ms; }
+.library li:nth-child(2) { animation-delay: 150ms; }
+.library li:nth-child(3) { animation-delay: 180ms; }
+.library li:nth-child(4) { animation-delay: 210ms; }
 @keyframes rise-in {
   from {
     opacity: 0;
