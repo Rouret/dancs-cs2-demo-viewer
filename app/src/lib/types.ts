@@ -18,6 +18,9 @@ export interface Round {
   tTeam: string;
   scoreCt: number;
   scoreT: number;
+  /** Valeur de l'équipement de l'équipe CT puis T, 5 s après le freeze time ; 0 ou absent dans un ancien cache. */
+  equipCt?: number;
+  equipT?: number;
 }
 
 export interface Kill {

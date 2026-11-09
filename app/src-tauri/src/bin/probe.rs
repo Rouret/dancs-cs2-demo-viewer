@@ -22,9 +22,9 @@ fn main() {
         let k = i.kills.iter().filter(|k| k.round == r.num as usize - 1).count();
         let n = i.nades.iter().filter(|n| n.round == r.num as usize - 1).count();
         println!(
-            "  round {:>2} [{:>6}..{:>6}..{:>6}..{:>6}] {:<3} {:<22} {:>2}-{:<2} CT={} kills={} grenades={}",
+            "  round {:>2} [{:>6}..{:>6}..{:>6}..{:>6}] {:<3} {:<22} {:>2}-{:<2} CT={} kills={} grenades={} equip CT={} T={}",
             r.num, r.start_tick, r.freeze_end_tick, r.end_tick, r.official_end_tick, r.winner, r.reason,
-            r.score_ct, r.score_t, r.ct_team, k, n
+            r.score_ct, r.score_t, r.ct_team, k, n, r.equip_ct, r.equip_t
         );
     }
     let mut kinds = std::collections::BTreeMap::new();

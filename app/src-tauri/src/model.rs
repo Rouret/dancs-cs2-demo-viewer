@@ -78,6 +78,11 @@ pub struct Round {
     /// Score après ce round, pour l'équipe CT puis T de CE round.
     pub score_ct: u32,
     pub score_t: u32,
+    /// Valeur de l'équipement de l'équipe CT puis T, 5 s après le freeze time ; 0 dans un ancien cache.
+    #[serde(default)]
+    pub equip_ct: u32,
+    #[serde(default)]
+    pub equip_t: u32,
 }
 
 #[derive(Serialize, Deserialize, Clone)]

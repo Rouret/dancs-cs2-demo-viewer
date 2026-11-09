@@ -48,7 +48,7 @@ impl ParsedMatch {
 const PLAYER_PROPS: &[&str] = &[
     "X", "Y", "Z", "yaw", "health", "armor_value", "has_helmet", "has_defuser", "balance",
     "is_alive", "team_num", "active_weapon_name", "inventory", "is_defusing", "team_clan_name",
-    "duck_amount", "flash_duration",
+    "duck_amount", "flash_duration", "current_equip_value",
 ];
 
 const EVENTS: &[&str] = &[
@@ -183,6 +183,7 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
     let events = &ev.game_events;
     let mut rounds = build_rounds(events, max_tick);
     assign_teams(&mut rounds, &frames, frame_count, &clans);
+    assign_equip(&mut rounds, &cols);
     // Round contenant ce tick, ou NO_ROUND (échauffement, redémarrage) : ces événements sont ignorés.
     const NO_ROUND: usize = usize::MAX;
     let round_of = |tick: i32| -> usize {
@@ -475,6 +476,23 @@ fn collect_players(c: &Columns) -> Vec<(u64, String, String)> {
     v.into_iter().map(|(sid, name, _, clan)| (sid, name, clan)).collect()
 }
 
+/// Valeur de l'équipement de chaque camp 5 s après le freeze time, comme `scripts/patterns.py`.
+/// Lue une fois par round dans les colonnes du parsing, sans rien ajouter aux images.
+fn assign_equip(rounds: &mut [Round], c: &Columns) {
+    let at: HashMap<i64, usize> =
+        rounds.iter().enumerate().map(|(i, r)| ((r.freeze_end_tick + 5 * 64) as i64, i)).collect();
+    let (k_tick, k_team, k_equip) = (c.col("tick"), c.col("team_num"), c.col("current_equip_value"));
+    for i in 0..c.len {
+        let Some(&ri) = k_tick.i64(i).and_then(|t| at.get(&t)) else { continue };
+        let equip = k_equip.i64(i).unwrap_or(0).max(0) as u32;
+        match k_team.i64(i) {
+            Some(3) => rounds[ri].equip_ct += equip,
+            Some(2) => rounds[ri].equip_t += equip,
+            _ => {}
+        }
+    }
+}
+
 /// Nom des équipes CT / T de chaque round (d'après le camp des joueurs au freeze end),
 /// puis score cumulé par équipe.
 fn assign_teams(rounds: &mut [Round], frames: &[f32], frame_count: usize, clans: &[String]) {
@@ -694,6 +712,8 @@ fn build_rounds(events: &[GameEvent], max_tick: i32) -> Vec<Round> {
             // remplis ensuite par assign_teams
             score_ct: 0,
             score_t: 0,
+            equip_ct: 0,
+            equip_t: 0,
             ct_team: String::new(),
             t_team: String::new(),
         });

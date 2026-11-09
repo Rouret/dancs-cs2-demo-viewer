@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { when } from "../lib/clock";
 import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
+import { BUY_TYPES, BuyType, buyType } from "../lib/buy";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { Kill, MatchInfo } from "../lib/types";
 import { Glyph, Icon } from "./Icon";
@@ -197,8 +198,12 @@ export function MatchPlayers({ info, teams, members, teamOf, cls, jump }: Props)
   const [side, setSide] = useState<"all" | Side>("all");
   const [sort, setSort] = useState<Col>("adr");
   const [open, setOpen] = useState<number | null>(null);
+  const [buy, setBuy] = useState<"all" | BuyType>("all");
   const rounds = useMemo(() => playerRounds(info, teamOf), [info, teamOf]);
-  const keep = (r: PlayerRound) => r.side !== "" && (side === "all" || r.side === side);
+  // type d'achat de l'équipe du joueur sur ce round ; filtre caché pour une démo d'un ancien cache
+  const hasBuy = info.rounds.some((r) => r.equipCt || r.equipT);
+  const keep = (r: PlayerRound) =>
+    r.side !== "" && (side === "all" || r.side === side) && (buy === "all" || buyType(info.rounds[r.round], r.round, r.side) === buy);
   const order = members.map((team) =>
     team.map((s) => totals(s, rounds[s].filter(keep))).sort((a, b) => (b[sort] as number) - (a[sort] as number) || b.adr - a.adr),
   );
@@ -219,6 +224,15 @@ export function MatchPlayers({ info, teams, members, teamOf, cls, jump }: Props)
   return (
     <>
       <div className="mv-filters">
+      {hasBuy && (
+        <div className="seg">
+          {(["all", ...BUY_TYPES] as const).map((b) => (
+            <button key={b} className={buy === b ? "on" : ""} onClick={() => setBuy(b)} title={b === "all" ? undefined : m(`${b}Title`)}>
+              {b === "all" ? m("allBuys") : m(b)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="seg">
         {(["all", "CT", "T"] as const).map((s) => (
           <button key={s} className={`${side === s ? "on" : ""} ${s === "CT" ? "ct" : s === "T" ? "t" : ""}`} onClick={() => setSide(s)}>
