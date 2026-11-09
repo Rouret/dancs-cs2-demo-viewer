@@ -1,3 +1,4 @@
+mod archive;
 pub mod demo;
 #[cfg(feature = "dev-tools")]
 pub mod dev_tools;
@@ -23,11 +24,17 @@ struct AppState {
 /// Parse une démo (en tâche de fond) et renvoie ses infos. Les images restent côté Rust.
 #[tauri::command]
 async fn open_demo(path: String, app: AppHandle, state: State<'_, AppState>) -> Result<MatchInfo, String> {
-    let p = PathBuf::from(&path);
-    if p.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()) != Some("dem".into()) {
-        return Err("Ce fichier n'est pas une démo .dem".into());
+    let mut p = PathBuf::from(&path);
+    let ext = p.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase());
+    if ext.as_deref() != Some("dem") && ext.as_deref() != Some("zip") {
+        return Err("Ce fichier n'est pas une démo .dem (ni un .zip)".into());
     }
     let parsed = tauri::async_runtime::spawn_blocking(move || {
+        if ext.as_deref() == Some("zip") {
+            let size_mb = std::fs::metadata(&p).map_or(0.0, |m| m.len() as f32 / 1_000_000.0);
+            let _ = app.emit("parse-progress", demo::Progress { stage: "Décompression du zip…".into(), done: 0.0, next: 0.02, size_mb });
+            p = archive::extract_dem(&p, &std::env::temp_dir().join("dancs"))?;
+        }
         demo::parse_with_progress(&p, &|pr| {
             let _ = app.emit("parse-progress", pr);
         })

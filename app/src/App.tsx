@@ -23,7 +23,7 @@ export default function App() {
     };
   }, []);
 
-  // Glisser-déposer d'un .dem n'importe où dans la fenêtre
+  // Glisser-déposer d'un .dem (ou .zip) n'importe où dans la fenêtre
   useEffect(() => {
     if (!IN_TAURI) return;
     const un = getCurrentWebview().onDragDropEvent((e) => {
@@ -31,7 +31,7 @@ export default function App() {
       else if (e.payload.type === "leave") setDragging(false);
       else if (e.payload.type === "drop") {
         setDragging(false);
-        const dem = e.payload.paths.find((p) => p.toLowerCase().endsWith(".dem"));
+        const dem = e.payload.paths.find((p) => /\.(dem|zip)$/i.test(p));
         if (dem) void openDemo(dem);
       }
     });
@@ -58,7 +58,7 @@ function Home() {
 
   const pick = async () => {
     if (!IN_TAURI) return void openDemo("dev-demo");
-    const path = await open({ multiple: false, filters: [{ name: "Démo CS2", extensions: ["dem"] }] });
+    const path = await open({ multiple: false, filters: [{ name: "Démo CS2", extensions: ["dem", "zip"] }] });
     if (typeof path === "string") void openDemo(path);
   };
 
@@ -84,7 +84,7 @@ function Home() {
             <button className="btn btn-solid btn-lg" onClick={pick}>
               Ouvrir une démo
             </button>
-            <p className="home-hint">ou glisse un fichier .dem dans la fenêtre</p>
+            <p className="home-hint">ou glisse un fichier .dem ou .zip dans la fenêtre</p>
           </>
         )}
         {lost ? (
