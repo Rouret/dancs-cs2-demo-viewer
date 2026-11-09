@@ -112,6 +112,7 @@ pub struct ScoutNade {
 pub struct ScoutDemo {
     pub id: String,
     pub map: String,
+    pub tickrate: i32,
     pub players: Vec<Player>,
     pub rounds: Vec<Round>,
     pub kills: Vec<Kill>,

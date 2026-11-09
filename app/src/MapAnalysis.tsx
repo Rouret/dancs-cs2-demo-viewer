@@ -2,7 +2,8 @@
 // avec ses utilitaires, ses plants et ses premiers duels en calques.
 import { useEffect, useRef, useState } from "react";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
-import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, UTILITY, UtilityKind } from "./lib/scouting";
+import { Ev, Mark, Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, UTILITY, UtilityKind } from "./lib/scouting";
+import { errorText, useViewer } from "./lib/store";
 import { NADE_ICONS } from "./lib/icons";
 import type { Side } from "./lib/types";
 import { COLORS } from "./viewer/render";
@@ -19,6 +20,34 @@ const LAYERS: { key: Layer; icon: string; folder?: "equipment" | "deathnotice" }
   { key: "openings", icon: "icon_headshot", folder: "deathnotice" },
 ];
 
+type View = { x: number; y: number; w: number };
+
+/** Ce qui est sélectionné sur la carte (spot, plant ou premier duel) et les rounds derrière. */
+interface Selection {
+  id: string;
+  title: string;
+  icon: string;
+  folder?: "equipment" | "deathnotice";
+  color: string;
+  side: Side;
+  x: number;
+  y: number;
+  /** Part des rounds, pour un spot de grenade. */
+  pct?: number;
+  events: Ev[];
+}
+
+/** Réglages de l'écran, gardés le temps d'aller revoir un round puis de revenir. */
+let saved: {
+  map: string;
+  team: string;
+  side: SideFilter;
+  off: Set<string>;
+  on: Record<Layer, boolean>;
+  view: View;
+  sel: Selection | null;
+} | null = null;
+
 const MIN_ZOOM = 0.6; // comme le viewer 2D, relatif à « carte entière »
 const MAX_ZOOM = 14;
 
@@ -26,9 +55,9 @@ const MAX_ZOOM = 14;
  * Caméra d'un SVG de RADAR_SIZE de côté : molette centrée sur le curseur, glisser pour déplacer,
  * double-clic pour revoir toute la carte. Même comportement que MapCanvas, dont le moteur est lié à la lecture d'un round.
  */
-function useCamera() {
+function useCamera(initial: View) {
   const ref = useRef<SVGSVGElement>(null);
-  const [view, setView] = useState({ x: 0, y: 0, w: RADAR_SIZE });
+  const [view, setView] = useState(initial);
   const drag = useRef<{ px: number; py: number } | null>(null);
 
   /** Point de l'écran en unités du SVG (tient compte de la carte centrée dans un cadre non carré). */
@@ -79,11 +108,18 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
   const teams = [...new Set(demos.flatMap((d) => d.rounds.flatMap((r) => [r.ctTeam, r.tTeam])))].sort((a, b) =>
     a === team0 ? -1 : b === team0 ? 1 : a.localeCompare(b),
   );
-  const [team, setTeam] = useState(team0);
-  const [side, setSide] = useState<SideFilter>("T");
-  const [off, setOff] = useState<Set<string>>(new Set()); // démos décochées
-  const [on, setOn] = useState<Record<Layer, boolean>>({ smoke: true, flash: false, he: false, molotov: true, plants: true, openings: true });
-  const cam = useCamera();
+  const keep = saved?.map === map ? saved : null;
+  const [team, setTeam] = useState(keep?.team ?? team0);
+  const [side, setSide] = useState<SideFilter>(keep?.side ?? "T");
+  const [off, setOff] = useState<Set<string>>(keep?.off ?? new Set()); // démos décochées
+  const [on, setOn] = useState<Record<Layer, boolean>>(
+    keep?.on ?? { smoke: true, flash: false, he: false, molotov: true, plants: true, openings: true },
+  );
+  const [sel, setSel] = useState<Selection | null>(keep?.sel ?? null);
+  const cam = useCamera(keep?.view ?? { x: 0, y: 0, w: RADAR_SIZE });
+  useEffect(() => {
+    saved = { map, team, side, off, on, view: cam.view, sel };
+  });
 
   const ours = demos.filter((d) => d.rounds.some((r) => r.ctTeam === team || r.tTeam === team));
   const picked = ours.filter((d) => !off.has(d.id));
@@ -103,11 +139,14 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
     return { opp: usCt ? last.tTeam : last.ctTeam, us: usCt ? last.scoreCt : last.scoreT, them: usCt ? last.scoreT : last.scoreCt };
   };
 
-  const spotLabels = (spots: Spot[], color: string) =>
+  const spotLabels = (spots: Spot[], u: UtilityKind, side: Side) =>
     spots.map((s, i) => {
       const [x, y] = xy(s);
+      const id = `${side}-${u}-${i}`;
+      const pick = () =>
+        setSel({ id, title: m(u), icon: NADE_ICONS[u], color: COLORS.nade[u], side, x: s.x, y: s.y, pct: s.pct, events: s.events });
       return (
-        <g key={i} className="mapview-spot" style={{ color }}>
+        <g key={i} className="mapview-spot mapview-pick" style={{ color: COLORS.nade[u] }} onClick={pick}>
           <title>{m("spotTitle", { pct: Math.round(s.pct * 100) })}</title>
           <circle cx={x} cy={y} r={r} />
           <rect x={x - 22 * k} y={y - 11 * k} width={44 * k} height={22 * k} rx={5 * k} strokeWidth={1.5 * k} />
@@ -115,6 +154,23 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
         </g>
       );
     });
+
+  /** Point cliquable (plant, premier duel) : un seul round derrière. */
+  const dot = (p: Mark, i: number, cls: string, side: Side, title: string, icon: string, folder?: "equipment" | "deathnotice") => {
+    const [x, y] = xy(p);
+    const id = `${side}-${cls}-${i}`;
+    const color = cls === "sc-plant" ? "var(--warn)" : cls === "sc-kill" ? "var(--ok)" : "var(--red)";
+    return (
+      <circle
+        key={id}
+        className={`${cls} mapview-pick`}
+        cx={x}
+        cy={y}
+        r={5 * k}
+        onClick={() => setSel({ id, title, icon, folder, color, side, x: p.x, y: p.y, events: [p.ev] })}
+      />
+    );
+  };
 
   const draw = (rep: SideReport, s: Side) => (
     <g key={s}>
@@ -126,25 +182,11 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
           })}
         </g>
       ))}
-      {on.plants &&
-        rep.plants.map((p, i) => {
-          const [x, y] = xy(p);
-          return <circle key={i} className="sc-plant" cx={x} cy={y} r={5 * k} />;
-        })}
-      {on.openings && (
-        <>
-          {rep.openingKills.map((p, i) => {
-            const [x, y] = xy(p);
-            return <circle key={`k${i}`} className="sc-kill" cx={x} cy={y} r={5 * k} />;
-          })}
-          {rep.openingDeaths.map((p, i) => {
-            const [x, y] = xy(p);
-            return <circle key={`d${i}`} className="sc-death" cx={x} cy={y} r={5 * k} />;
-          })}
-        </>
-      )}
+      {on.plants && rep.plants.map((p, i) => dot(p, i, "sc-plant", s, m("plants"), "c4"))}
+      {on.openings && rep.openingKills.map((p, i) => dot(p, i, "sc-kill", s, m("openingKill"), "icon_headshot", "deathnotice"))}
+      {on.openings && rep.openingDeaths.map((p, i) => dot(p, i, "sc-death", s, m("openingDeath"), "icon_headshot", "deathnotice"))}
       {UTILITY.filter((u) => on[u]).map((u) => (
-        <g key={`s${u}`}>{spotLabels(rep.utility[u].spots, COLORS.nade[u])}</g>
+        <g key={`s${u}`}>{spotLabels(rep.utility[u].spots, u, s)}</g>
       ))}
     </g>
   );
@@ -164,7 +206,7 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
       <aside className="card mapview-filters">
         <label className="mapview-group">
           <h3>{m("team")}</h3>
-          <select className="field" value={team} onChange={(e) => (setTeam(e.target.value), setOff(new Set()))}>
+          <select className="field" value={team} onChange={(e) => (setTeam(e.target.value), setOff(new Set()), setSel(null))}>
             {teams.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -245,6 +287,15 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
         >
           <image href={radarUrl(map)} width={RADAR_SIZE} height={RADAR_SIZE} opacity={0.5} />
           {reports.map((rep, i) => draw(rep, sides[i]))}
+          {sel && (
+            <circle
+              className="mapview-selected"
+              cx={xy(sel)[0]}
+              cy={xy(sel)[1]}
+              r={sel.pct !== undefined ? r + 6 * k : 10 * k}
+              strokeWidth={2 * k}
+            />
+          )}
         </svg>
         <div className="mapview-legend">
           {on.openings && (
@@ -256,6 +307,86 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
           {on.plants && side !== "CT" && <span><i className="sc-plant" /> {m("plants")}</span>}
         </div>
       </section>
+
+      <RoundsPanel sel={sel} demos={demos} team={team} />
     </div>
+  );
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/** Rounds derrière la sélection ; un clic rouvre la démo au round, 3 s avant l'action, caméra sur le joueur. */
+function RoundsPanel({ sel, demos, team }: { sel: Selection | null; demos: ScoutDemo[]; team: string }) {
+  const status = useViewer((s) => s.status);
+  const error = useViewer((s) => s.error);
+  const [opening, setOpening] = useState<string | null>(null);
+  const byId = new Map(demos.map((d) => [d.id, d]));
+  const order = new Map(demos.map((d, i) => [d.id, i]));
+
+  const rows = (sel?.events ?? [])
+    .filter((ev) => byId.get(ev.demo)?.rounds[ev.round])
+    .sort((a, b) => order.get(a.demo)! - order.get(b.demo)! || a.round - b.round)
+    .map((ev) => {
+      const d = byId.get(ev.demo)!;
+      const r = d.rounds[ev.round];
+      const pl = ev.player === null ? null : ev.player;
+      return {
+        ev,
+        key: `${ev.demo}:${ev.round}:${ev.tick}`,
+        opp: r.ctTeam === team ? r.tTeam : r.ctTeam,
+        player: pl === null ? "" : (d.players[pl]?.name ?? ""),
+        cls: pl === null ? "" : d.clans[pl] === r.ctTeam ? "ct" : "t",
+        t: Math.max(0, (ev.tick - r.freezeEndTick) / (d.tickrate || 64)),
+      };
+    });
+  const times = rows.map((r) => r.t).sort((a, b) => a - b);
+  const median = times.length ? times[Math.floor(times.length / 2)] : 0;
+
+  const play = async (ev: Ev, key: string) => {
+    setOpening(key);
+    await useViewer.getState().openDemo(ev.demo);
+    const v = useViewer.getState();
+    if (v.status !== "ready" || !v.info?.rounds[ev.round]) return setOpening(null);
+    useViewer.setState({ playing: false });
+    // 3 s avant l'action, ou 1 s avant le lancer d'une grenade pour voir le lineup
+    const from = ev.start !== undefined ? ev.start - v.info.tickrate : ev.tick - 3 * v.info.tickrate;
+    await v.setRound(ev.round, Math.max(v.info.rounds[ev.round].freezeEndTick, from));
+    useViewer.setState({ selected: ev.player, follow: ev.player !== null, playing: true });
+  };
+
+  return (
+    <aside className="card mapview-rounds" aria-label={m("roundsAria")}>
+      {!sel ? (
+        <p className="muted small mapview-rounds-empty">{m("roundsEmpty")}</p>
+      ) : (
+        <>
+          <header className="mapview-rounds-head">
+            <h2>
+              <Icon name={sel.icon} folder={sel.folder} size={16} />
+              {sel.title}
+            </h2>
+            <p className="muted small">
+              {sel.pct !== undefined && <span>{m("spotShare", { pct: Math.round(sel.pct * 100), side: sel.side })}</span>}
+              <span>{rows.length === 1 ? m("oneRound") : m("nRounds", { n: rows.length })}</span>
+              <span>{m("around", { t: clock(median) })}</span>
+            </p>
+          </header>
+          {status === "error" && opening && <p className="error small mapview-rounds-empty">{errorText(error)}</p>}
+          <ul>
+            {rows.map((row) => (
+              <li key={row.key}>
+                <button className="mapview-round" onClick={() => void play(row.ev, row.key)} disabled={status === "loading"} title={m("playRound")}>
+                  <span className="muted">R{row.ev.round + 1}</span>
+                  <span className="mapview-round-opp">{m("versus", { team: row.opp })}</span>
+                  <span className={row.cls}>{row.player}</span>
+                  <span className="muted">{clock(row.t)}</span>
+                  {opening === row.key && status === "loading" ? <span className="muted">…</span> : <Glyph name="play" size={14} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </aside>
   );
 }

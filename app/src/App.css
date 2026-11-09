@@ -1915,3 +1915,83 @@ select.scouting-team:hover {
 @media print {
   .scouting-analyse { display: none; }
 }
+
+/* ---------- rounds d'un spot ---------- */
+.mapview {
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+}
+.mapview-pick {
+  cursor: pointer;
+}
+.mapview-spot.mapview-pick:hover circle {
+  fill-opacity: 0.22;
+}
+.mapview-selected {
+  fill: none;
+  stroke: var(--text);
+  pointer-events: none;
+}
+.mapview-rounds {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mapview-rounds-empty {
+  padding: var(--sp-4);
+}
+.mapview-rounds-head {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.mapview-rounds-head h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-1);
+  font: 600 var(--fs-md) var(--font-title);
+}
+.mapview-rounds-head p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin: 0;
+}
+.mapview-rounds ul {
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mapview-round {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto auto 16px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.mapview-round:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.mapview-round:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.mapview-round-opp {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mapview-round .ct { color: var(--ct); }
+.mapview-round .t { color: var(--t); }

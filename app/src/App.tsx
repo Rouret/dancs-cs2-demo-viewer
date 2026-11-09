@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -59,14 +60,25 @@ export default function App() {
   );
 }
 
+/**
+ * Où on en est sur l'accueil : rapport de scouting et viewer de map ouverts. Gardé hors de Home,
+ * qui disparaît le temps de revoir un round, pour retrouver le même écran au retour.
+ */
+const useNav = create<{
+  scout: { team: string; paths: string[] } | null;
+  analyse: { map: string; team: string; demos: ScoutDemo[] } | null;
+}>(() => ({ scout: null, analyse: null }));
+const setScout = (scout: { team: string; paths: string[] } | null) => useNav.setState({ scout });
+const setAnalyse = (analyse: { map: string; team: string; demos: ScoutDemo[] } | null) => useNav.setState({ analyse });
+
 function Home() {
   const status = useViewer((s) => s.status);
   const error = useViewer((s) => s.error);
   const openDemo = useViewer((s) => s.openDemo);
   const lang = useLang((s) => s.lang);
   const [lost, setLost] = useState<string | null>(null);
-  const [scout, setScout] = useState<{ team: string; paths: string[] } | null>(null);
-  const [analyse, setAnalyse] = useState<{ map: string; team: string; demos: ScoutDemo[] } | null>(null);
+  const scout = useNav((s) => s.scout);
+  const analyse = useNav((s) => s.analyse);
 
   // Viewer de map en plein écran ; le retour revient au rapport de la même équipe.
   if (analyse) return <MapAnalysis map={analyse.map} team={analyse.team} demos={analyse.demos} onBack={() => setAnalyse(null)} />;

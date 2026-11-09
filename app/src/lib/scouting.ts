@@ -6,6 +6,7 @@ import { dbscan } from "./cluster.ts";
 export interface ScoutDemo {
   id: string;
   map: string;
+  tickrate: number;
   players: Player[];
   rounds: Round[];
   kills: Kill[];
@@ -57,9 +58,24 @@ export interface Point {
   x: number;
   y: number;
 }
-/** Spot de grenade fréquent : centre et part des rounds où il est utilisé. */
+/** Ce qui s'est passé derrière un point de la carte, de quoi rouvrir le round au bon moment. */
+export interface Ev {
+  /** Chemin de la démo (`ScoutDemo.id`). */
+  demo: string;
+  round: number;
+  /** Moment de l'action : éclatement d'une grenade, plant, kill. */
+  tick: number;
+  /** Début de l'action s'il est bien avant (lancer d'une grenade) : la lecture part de là. */
+  start?: number;
+  player: number | null;
+}
+export interface Mark extends Point {
+  ev: Ev;
+}
+/** Spot de grenade fréquent : centre, part des rounds où il est utilisé, et un événement par round. */
 export interface Spot extends Point {
   pct: number;
+  events: Ev[];
 }
 
 /** Utilitaires suivis sur la carte (point d'éclatement), dans l'ordre des calques. */
@@ -71,30 +87,32 @@ export interface SideReport {
   rounds: number;
   won: number;
   /** Par type d'utilitaire : chaque point d'éclatement et les spots fréquents. */
-  utility: Record<UtilityKind, { points: Point[]; spots: Spot[] }>;
+  utility: Record<UtilityKind, { points: Mark[]; spots: Spot[] }>;
   /** Bombes posées par l'équipe (côté T seulement). */
-  plants: Point[];
+  plants: Mark[];
   /** Plants par site lu dans la démo, le plus fréquent d'abord ; vide si la démo ne le dit pas (ancien cache). */
   sites: { site: string; n: number }[];
   /** Rounds où l'équipe fait le premier kill / subit la première mort, et où ça s'est passé. */
   openingKillRounds: number;
   openingDeathRounds: number;
-  openingKills: Point[];
-  openingDeaths: Point[];
+  openingKills: Mark[];
+  openingDeaths: Mark[];
   /** Rounds gagnés parmi ceux où l'équipe a fait le premier kill. */
   wonAfterOpening: number;
 }
 
 /** Spots fréquents : grenades regroupées par proximité, gardés s'ils servent sur au moins 10 % des rounds. */
-function spots(points: (Point & { key: string })[], rounds: number): Spot[] {
+function spots(points: (Mark & { key: string })[], rounds: number): Spot[] {
   if (!rounds) return [];
   const labels = dbscan(points.map((p) => [p.x, p.y]), SPOT, Math.max(2, Math.round(MIN_PCT * rounds)));
   const out: Spot[] = [];
   for (let k = 0; labels.includes(k); k++) {
     const g = points.filter((_, i) => labels[i] === k);
-    const pct = new Set(g.map((p) => p.key)).size / rounds;
+    const byRound = new Map(g.map((p) => [p.key, p.ev] as const)); // un événement par round, le dernier du round
+    const pct = byRound.size / rounds;
     if (pct < MIN_PCT) continue;
-    out.push({ x: g.reduce((s, p) => s + p.x, 0) / g.length, y: g.reduce((s, p) => s + p.y, 0) / g.length, pct });
+    const x = g.reduce((s, p) => s + p.x, 0) / g.length, y = g.reduce((s, p) => s + p.y, 0) / g.length;
+    out.push({ x, y, pct, events: [...byRound.values()] });
   }
   return out.sort((a, b) => b.pct - a.pct);
 }
@@ -106,7 +124,7 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
     utility: { smoke: { points: [], spots: [] }, flash: { points: [], spots: [] }, he: { points: [], spots: [] }, molotov: { points: [], spots: [] } },
     openingKillRounds: 0, openingDeathRounds: 0, openingKills: [], openingDeaths: [], wonAfterOpening: 0,
   };
-  const nades: Record<string, (Point & { key: string })[]> = { smoke: [], flash: [], he: [], molotov: [] };
+  const nades: Record<string, (Mark & { key: string })[]> = { smoke: [], flash: [], he: [], molotov: [] };
   const sites = new Map<string, number>();
   demos.forEach((d, di) => {
     const ours = new Set(d.rounds.flatMap((r, ri) => ((side === "CT" ? r.ctTeam : r.tTeam) === team ? [ri] : [])));
@@ -115,14 +133,15 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
 
     for (const n of d.nades) {
       if (!ours.has(n.round) || n.thrower === null || d.clans[n.thrower] !== team) continue;
-      nades[n.kind]?.push({ x: n.x, y: n.y, key: `${di}:${n.round}` });
+      const ev = { demo: d.id, round: n.round, tick: n.detonateTick ?? n.throwTick, start: n.throwTick, player: n.thrower };
+      nades[n.kind]?.push({ x: n.x, y: n.y, key: `${di}:${n.round}`, ev });
     }
 
     if (side === "T") {
       for (const b of d.bomb) {
         const ri = d.rounds.findIndex((r) => b.tick >= r.startTick && b.tick <= r.officialEndTick);
         if (b.kind !== "plant" || !ours.has(ri)) continue;
-        rep.plants.push({ x: b.x, y: b.y });
+        rep.plants.push({ x: b.x, y: b.y, ev: { demo: d.id, round: ri, tick: b.tick, player: b.player } });
         if (b.site) sites.set(b.site, (sites.get(b.site) ?? 0) + 1);
       }
     }
@@ -136,10 +155,12 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideRe
     for (const [ri, k] of first) {
       if (d.clans[k.victim!] === team) {
         rep.openingDeathRounds++;
-        if (k.victimPos) rep.openingDeaths.push({ x: k.victimPos[0], y: k.victimPos[1] });
+        const ev = { demo: d.id, round: ri, tick: k.tick, player: k.victim };
+        if (k.victimPos) rep.openingDeaths.push({ x: k.victimPos[0], y: k.victimPos[1], ev });
       } else if (d.clans[k.attacker!] === team) {
         rep.openingKillRounds++;
-        if (k.attackerPos) rep.openingKills.push({ x: k.attackerPos[0], y: k.attackerPos[1] });
+        const ev = { demo: d.id, round: ri, tick: k.tick, player: k.attacker };
+        if (k.attackerPos) rep.openingKills.push({ x: k.attackerPos[0], y: k.attackerPos[1], ev });
         rep.wonAfterOpening += d.rounds[ri].winner === side ? 1 : 0;
       }
     }

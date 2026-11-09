@@ -15,7 +15,7 @@ const kill = (round: number, tick: number, attacker: number, victim: number) => 
 });
 // joueurs 0-1 : Vitality (T aux rounds 0-1, CT au round 2) ; joueurs 2-3 : MOUZ
 const demo: ScoutDemo = {
-  id: "a.dem", map: "de_mirage", players: [], clans: ["Vitality", "Vitality", "MOUZ", "MOUZ"],
+  id: "a.dem", map: "de_mirage", tickrate: 64, players: [], clans: ["Vitality", "Vitality", "MOUZ", "MOUZ"],
   rounds: [round(0, "MOUZ", "Vitality", "T"), round(1, "MOUZ", "Vitality", "CT"), { ...round(2, "Vitality", "MOUZ", "CT"), scoreCt: 13, scoreT: 9 }],
   kills: [kill(0, 500, 0, 2), kill(0, 400, 1, 3), kill(1, 300, 2, 0), kill(1, 200, 3, 3) /* suicide ignoré */],
   nades: [
@@ -36,14 +36,16 @@ test("rapport côté T : sites, premiers duels, spots", () => {
   assert.deepEqual(r.sites, [{ site: "B", n: 1 }]); // le plant sans site compte dans plants, pas dans sites
   assert.equal(r.plants.length, 2);
   assert.equal(r.openingKillRounds, 1); // round 0 : premier kill au tick 400, par le joueur 1
-  assert.deepEqual(r.openingKills, [{ x: 10, y: 0 }]);
+  assert.deepEqual(r.openingKills.map(({ x, y, ev }) => [x, y, ev]), [[10, 0, { demo: "a.dem", round: 0, tick: 400, player: 1 }]]);
   assert.equal(r.openingDeathRounds, 1); // round 1 : le suicide du tick 200 ne compte pas
   assert.equal(r.wonAfterOpening, 1);
   assert.equal(r.utility.smoke.points.length, 2);
-  assert.deepEqual(r.utility.flash.points, [{ x: 9, y: 9, key: "0:0" }]);
+  assert.deepEqual(r.utility.flash.points.map((p) => p.ev), [{ demo: "a.dem", round: 0, tick: 0, start: 0, player: 1 }]);
   assert.equal(r.utility.he.points.length, 0);
   assert.equal(r.utility.smoke.spots.length, 1);
   assert.equal(r.utility.smoke.spots[0].pct, 1);
+  // le spot liste un événement par round compté dans son %
+  assert.deepEqual(r.utility.smoke.spots[0].events.map((e) => e.round), [0, 1]);
 });
 
 test("veto : match gagné, rounds par côté", () => {
