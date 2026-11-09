@@ -5,11 +5,12 @@
 //! donc une démo modifiée ou une nouvelle version du parseur repart d'un parsing complet.
 //! Format : [longueur du JSON u64][MatchInfo en JSON][frame_count u64][images f32 LE].
 use crate::demo::ParsedMatch;
-use crate::model::Round;
+use crate::model::{flags, BombEvent, Kill, Player, Round};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -28,6 +29,9 @@ pub struct LibraryDemo {
     pub score_b: u32,
     /// Dernière mise en cache, en secondes depuis 1970 : la plus récente en tête de liste.
     pub cached_at: u64,
+    /// Fichier de cache lu (le plus récent pour cette démo).
+    #[serde(skip)]
+    file: PathBuf,
 }
 
 /// Seuls les champs utiles à la bibliothèque : serde saute le reste du JSON.
@@ -41,7 +45,8 @@ struct Header {
 }
 
 /// Lit l'en-tête JSON d'un fichier de cache sans charger les images (des centaines de Mo).
-fn read_header(file: &Path) -> Option<Header> {
+/// Renvoie aussi la longueur du JSON, de quoi retrouver les images derrière.
+fn read_header<T: DeserializeOwned>(file: &Path) -> Option<(T, u64)> {
     let mut f = std::fs::File::open(file).ok()?;
     let size = f.metadata().ok()?.len();
     let mut len = [0u8; 8];
@@ -52,7 +57,7 @@ fn read_header(file: &Path) -> Option<Header> {
     }
     let mut json = vec![0; len as usize];
     f.read_exact(&mut json).ok()?;
-    serde_json::from_slice(&json).ok()
+    Some((serde_json::from_slice(&json).ok()?, len))
 }
 
 /// Toutes les démos du cache, une seule fois chacune, la plus récemment mise en cache d'abord.
@@ -64,7 +69,7 @@ pub fn library(dir: &Path) -> Vec<LibraryDemo> {
         if file.extension().is_none_or(|e| e != "bin") {
             continue;
         }
-        let Some(h) = read_header(&file) else { continue };
+        let Some((h, _)) = read_header::<Header>(&file) else { continue };
         let Some(last) = h.rounds.last() else { continue };
         let modified = entry.metadata().and_then(|m| m.modified()).unwrap_or(UNIX_EPOCH);
         let demo = LibraryDemo {
@@ -76,6 +81,7 @@ pub fn library(dir: &Path) -> Vec<LibraryDemo> {
             team_b: last.t_team.clone(),
             score_b: last.score_t,
             cached_at: modified.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()),
+            file,
         };
         if by_path.get(&demo.path).is_none_or(|old| old.cached_at < demo.cached_at) {
             by_path.insert(demo.path.clone(), demo);
@@ -84,6 +90,86 @@ pub fn library(dir: &Path) -> Vec<LibraryDemo> {
     let mut out: Vec<_> = by_path.into_values().collect();
     out.sort_by(|a, b| b.cached_at.cmp(&a.cached_at).then_with(|| a.file_name.cmp(&b.file_name)));
     out
+}
+
+/// Grenade, sans sa trajectoire : le scouting n'a besoin que du point d'éclatement.
+#[derive(Serialize, Deserialize)]
+pub struct ScoutNade {
+    pub kind: String,
+    pub thrower: Option<usize>,
+    pub round: usize,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// Une démo vue par le rapport de scouting : l'en-tête du cache, jamais les images,
+/// plus le clan de chaque joueur (lu dans une image par round, au freeze end).
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScoutDemo {
+    pub id: String,
+    pub map: String,
+    pub players: Vec<Player>,
+    pub rounds: Vec<Round>,
+    pub kills: Vec<Kill>,
+    pub nades: Vec<ScoutNade>,
+    pub bomb: Vec<BombEvent>,
+    /// Clan de chaque joueur (index = joueur), "" si inconnu.
+    #[serde(default)]
+    pub clans: Vec<String>,
+    #[serde(skip_serializing)]
+    frame_step: i32,
+    #[serde(skip_serializing)]
+    player_fields: usize,
+}
+
+/// Clan de chaque joueur : son camp au freeze end d'un round donne l'équipe CT ou T de ce round.
+/// Lit une seule image par round, et seulement tant qu'un joueur reste sans équipe.
+fn read_clans(file: &Path, json_len: u64, d: &ScoutDemo) -> Vec<String> {
+    let (n, pf) = (d.players.len(), d.player_fields);
+    let mut clans = vec![String::new(); n];
+    let Ok(mut f) = std::fs::File::open(file) else { return clans };
+    let base = 8 + json_len;
+    let mut fc = [0u8; 8];
+    if f.seek(SeekFrom::Start(base)).and_then(|_| f.read_exact(&mut fc)).is_err() || n == 0 || pf < 8 {
+        return clans;
+    }
+    let frame_count = u64::from_le_bytes(fc);
+    let mut buf = vec![0u8; n * pf * 4];
+    for r in &d.rounds {
+        if clans.iter().all(|c| !c.is_empty()) {
+            break;
+        }
+        let fi = ((r.freeze_end_tick.max(0) / d.frame_step.max(1)) as u64).min(frame_count.saturating_sub(1));
+        let at = base + 8 + fi * (n * pf * 4) as u64;
+        if f.seek(SeekFrom::Start(at)).and_then(|_| f.read_exact(&mut buf)).is_err() {
+            break;
+        }
+        for (s, clan) in clans.iter_mut().enumerate().filter(|(_, c)| c.is_empty()) {
+            let o = (s * pf + 7) * 4;
+            let fl = f32::from_le_bytes(buf[o..o + 4].try_into().unwrap()) as u32;
+            if fl & flags::CT != 0 {
+                *clan = r.ct_team.clone();
+            } else if fl & flags::T != 0 {
+                *clan = r.t_team.clone();
+            }
+        }
+    }
+    clans
+}
+
+/// Démos de la bibliothèque demandées par le scouting (par chemin), dans le même ordre que la bibliothèque.
+/// Une démo absente du cache ou illisible est sautée.
+pub fn scout(dir: &Path, ids: &[String]) -> Vec<ScoutDemo> {
+    library(dir)
+        .into_iter()
+        .filter(|d| ids.contains(&d.path))
+        .filter_map(|d| {
+            let (mut s, len) = read_header::<ScoutDemo>(&d.file)?;
+            s.clans = read_clans(&d.file, len, &s);
+            Some(s)
+        })
+        .collect()
 }
 
 /// La démo est-elle déjà en cache pour cette version de l'app ? (sans rien lire)
@@ -206,6 +292,29 @@ mod tests {
         assert_eq!((lib[0].team_a.as_str(), lib[0].score_a, lib[0].team_b.as_str(), lib[0].score_b), ("Vitality", 13, "Aurora", 11));
         assert!(contains(&dir, &demo));
         assert!(library(&tmp.join("absent")).is_empty());
+        std::fs::remove_dir_all(&tmp).unwrap();
+    }
+
+    /// le scouting lit le clan de chaque joueur dans l'image du freeze end, sans charger les autres.
+    #[test]
+    fn scout_reads_clans() {
+        let tmp = std::env::temp_dir().join(format!("dancs-scout-test-{}", std::process::id()));
+        let dir = tmp.join("cache");
+        std::fs::create_dir_all(&tmp).unwrap();
+        let demo = tmp.join("a.dem");
+        std::fs::write(&demo, b"demo").unwrap();
+        let mut i = info("C:/demos/a.dem", "de_mirage");
+        i.players = vec![Player { steamid: "1".into(), name: "a".into() }, Player { steamid: "2".into(), name: "b".into() }];
+        i.rounds[0].freeze_end_tick = 2; // image 1 (frame_step 2)
+        let pf = 17;
+        let mut frames = vec![0.0; 3 * 2 * pf];
+        frames[(2 + 0) * pf + 7] = (flags::ALIVE | flags::T) as f32; // image 1, joueur 0
+        frames[(2 + 1) * pf + 7] = (flags::ALIVE | flags::CT) as f32; // image 1, joueur 1
+        save(&dir, &demo, &ParsedMatch { info: i, frames, frame_count: 3 }).unwrap();
+
+        let s = scout(&dir, &["C:/demos/a.dem".into(), "absente".into()]);
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0].clans, vec!["Aurora".to_string(), "Vitality".to_string()]);
         std::fs::remove_dir_all(&tmp).unwrap();
     }
 }

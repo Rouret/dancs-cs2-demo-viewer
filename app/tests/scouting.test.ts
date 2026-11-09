@@ -1,0 +1,45 @@
+// veto et rapport d'un côté sur une mini-démo écrite à la main.
+// Lancer :  node --test app/tests/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { sideReport, veto, type ScoutDemo } from "../src/lib/scouting.ts";
+
+const round = (i: number, ctTeam: string, tTeam: string, winner: string) => ({
+  num: i + 1, startTick: i * 1000, freezeEndTick: i * 1000 + 100, endTick: i * 1000 + 900, officialEndTick: i * 1000 + 999,
+  winner, reason: "", ctTeam, tTeam, scoreCt: 0, scoreT: 0,
+});
+const kill = (round: number, tick: number, attacker: number, victim: number) => ({
+  tick, round, attacker, victim, assister: null, weapon: "ak47", headshot: false, wallbang: false, throughSmoke: false,
+  noscope: false, attackerBlind: false, flashAssist: false, attackerPos: [attacker * 10, 0, 0] as [number, number, number],
+  victimPos: [victim * 10, 0, 0] as [number, number, number],
+});
+// joueurs 0-1 : Vitality (T aux rounds 0-1, CT au round 2) ; joueurs 2-3 : MOUZ
+const demo: ScoutDemo = {
+  id: "a.dem", map: "de_mirage", players: [], clans: ["Vitality", "Vitality", "MOUZ", "MOUZ"],
+  rounds: [round(0, "MOUZ", "Vitality", "T"), round(1, "MOUZ", "Vitality", "CT"), { ...round(2, "Vitality", "MOUZ", "CT"), scoreCt: 13, scoreT: 9 }],
+  kills: [kill(0, 500, 0, 2), kill(0, 400, 1, 3), kill(1, 300, 2, 0), kill(1, 200, 3, 3) /* suicide ignoré */],
+  nades: [
+    { kind: "smoke", thrower: 0, round: 0, x: 0, y: 0 }, { kind: "smoke", thrower: 1, round: 1, x: 50, y: 0 },
+    { kind: "smoke", thrower: 2, round: 0, x: 0, y: 0 } /* MOUZ */, { kind: "smoke", thrower: 0, round: 2, x: 0, y: 0 } /* côté CT */,
+  ],
+  bomb: [{ kind: "plant", tick: 600, player: 0, x: 5, y: 5, z: 0 }, { kind: "plant", tick: 1600, player: 1, x: 500, y: 500, z: 0 }],
+};
+const zones = [{ name: "A", site: "A", polygon: [[0, 0], [10, 0], [10, 10], [0, 10]] as [number, number][] }];
+
+test("rapport côté T : sites, premiers duels, spots", () => {
+  const r = sideReport([demo], "Vitality", "T", zones);
+  assert.equal(r.rounds, 2);
+  assert.equal(r.won, 1);
+  assert.deepEqual(r.sites, [{ site: "A", n: 1 }, { site: "?", n: 1 }]);
+  assert.equal(r.openingKillRounds, 1); // round 0 : premier kill au tick 400, par le joueur 1
+  assert.deepEqual(r.openingKills, [{ x: 10, y: 0 }]);
+  assert.equal(r.openingDeathRounds, 1); // round 1 : le suicide du tick 200 ne compte pas
+  assert.equal(r.wonAfterOpening, 1);
+  assert.equal(r.smokes.length, 2);
+  assert.equal(r.smokeSpots.length, 1);
+  assert.equal(r.smokeSpots[0].pct, 1);
+});
+
+test("veto : match gagné, rounds par côté", () => {
+  assert.deepEqual(veto([demo], "Vitality"), [{ map: "de_mirage", matches: 1, wins: 1, ctWon: 1, ctPlayed: 1, tWon: 1, tPlayed: 2 }]);
+});

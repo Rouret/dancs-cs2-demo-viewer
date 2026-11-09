@@ -6,6 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { IN_TAURI } from "./lib/store";
 import { Glyph } from "./viewer/Icon";
 import { m } from "./i18n/app";
+import { m as ms } from "./i18n/scouting";
 
 /** Démo de la bibliothèque, telle que renvoyée par la commande Rust `library`. */
 interface LibraryDemo {
@@ -26,12 +27,12 @@ interface LibraryProgress {
 }
 
 /** « de_mirage » devient « Mirage ». */
-const mapName = (map: string) => {
+export const mapName = (map: string) => {
   const s = map.replace(/^[a-z]+_/, "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-export function Library({ onOpen }: { onOpen: (path: string) => void }) {
+export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; onScout: (team: string, paths: string[]) => void }) {
   const [demos, setDemos] = useState<LibraryDemo[]>([]);
   const [team, setTeam] = useState("");
   const [map, setMap] = useState("");
@@ -39,6 +40,8 @@ export function Library({ onOpen }: { onOpen: (path: string) => void }) {
 
   const refresh = () => {
     if (IN_TAURI) void invoke<LibraryDemo[]>("library").then(setDemos);
+    // hors Tauri : bibliothèque exportée par `cargo run --bin scout_export` (mode navigateur, dev)
+    else void fetch("/dev-demo/library.json").then((r) => (r.ok ? r.json() : [])).then(setDemos, () => {});
   };
   useEffect(refresh, []);
 
@@ -64,6 +67,10 @@ export function Library({ onOpen }: { onOpen: (path: string) => void }) {
   const shown = demos.filter(
     (d) => (!map || d.map === map) && (!q || d.teamA.toLowerCase().includes(q) || d.teamB.toLowerCase().includes(q)),
   );
+  // Équipe à scouter : celle qui correspond au filtre dans le plus de démos affichées.
+  const count = new Map<string, number>();
+  if (q) for (const d of shown) for (const t of [d.teamA, d.teamB]) if (t.toLowerCase().includes(q)) count.set(t, (count.get(t) ?? 0) + 1);
+  const scoutTeam = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
 
   return (
     <section className="library" aria-label={m("libraryAria")}>
@@ -86,6 +93,14 @@ export function Library({ onOpen }: { onOpen: (path: string) => void }) {
             ))}
           </select>
         </div>
+      )}
+      {scoutTeam && (
+        <button
+          className="btn btn-sm btn-line library-scout"
+          onClick={() => onScout(scoutTeam, shown.filter((d) => d.teamA === scoutTeam || d.teamB === scoutTeam).map((d) => d.path))}
+        >
+          {ms("scoutTeam", { team: scoutTeam })}
+        </button>
       )}
       {demos.length === 0 ? (
         <p className="library-empty muted small">{m("libraryEmpty")}</p>

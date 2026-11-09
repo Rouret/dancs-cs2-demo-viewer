@@ -56,3 +56,11 @@ npm run dev
 ```
 
 Ouvre ensuite http://localhost:1420. L'app y charge la démo exportée.
+
+Pour la bibliothèque et le rapport de scouting dans le navigateur :
+
+```
+cargo run --release --bin scout_export -- ../public/dev-demo <a.dem> <b.dem> ...
+```
+
+Tests du calcul du scouting : `node --test app/tests/` depuis la racine du dépôt.

@@ -1512,3 +1512,193 @@ span.mv-err-kind.sev-3 {
   margin: 0;
   accent-color: var(--text);
 }
+
+/* ---------- rapport de scouting d'un adversaire ---------- */
+.library-scout {
+  margin: 0 0 var(--sp-1);
+}
+.home-scouting {
+  display: block;
+  overflow-y: auto;
+  padding: var(--sp-5) var(--sp-6) var(--sp-6);
+}
+.scouting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.scouting-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.scouting-head h1 {
+  margin: 0;
+  font: 600 20px var(--font-title);
+}
+.scouting-team {
+  color: var(--text-2);
+  font: 500 20px var(--font-title);
+}
+.scouting-print {
+  margin-left: auto;
+}
+.scouting-veto {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.scouting-veto th,
+.scouting-veto td {
+  padding: 0 var(--sp-3);
+  height: 36px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.scouting-veto th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+}
+.scouting-veto th:first-child,
+.scouting-veto td:first-child {
+  text-align: left;
+  padding-left: var(--sp-4);
+}
+.scouting-veto tr:last-child td {
+  border-bottom: 0;
+}
+.scouting .strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.scouting-body {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(240px, 1fr);
+  gap: var(--sp-6);
+  padding: var(--sp-4);
+}
+.scouting-radar {
+  margin: 0;
+}
+.scouting-layers {
+  display: flex;
+  gap: var(--sp-1);
+  margin-left: var(--sp-3);
+}
+.sc-smokes.t circle,
+.sc-spot.t circle {
+  fill: var(--t);
+}
+.sc-smokes.ct circle,
+.sc-spot.ct circle {
+  fill: var(--ct);
+}
+.sc-spot circle {
+  fill-opacity: 0.12;
+  stroke-width: 3;
+}
+.sc-spot.t circle {
+  stroke: var(--t);
+}
+.sc-spot.ct circle {
+  stroke: var(--ct);
+}
+.sc-spot.molotov circle {
+  fill: var(--red);
+  stroke: var(--red);
+}
+.sc-spot rect {
+  fill: var(--canvas);
+  fill-opacity: 0.85;
+  stroke-width: 2;
+}
+.sc-spot.t rect {
+  stroke: var(--t);
+}
+.sc-spot.ct rect {
+  stroke: var(--ct);
+}
+.sc-spot.molotov rect {
+  stroke: var(--red);
+}
+.sc-spot text {
+  fill: var(--text);
+  font: 600 17px var(--font-ui);
+  text-anchor: middle;
+}
+.sc-molotov {
+  fill: var(--red);
+  opacity: 0.12;
+}
+.sc-plant {
+  fill: var(--warn);
+}
+.sc-kill {
+  fill: var(--ok);
+}
+.sc-death {
+  fill: var(--red);
+}
+.scouting-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.scouting-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.scouting-block h3 {
+  margin: 0 0 var(--sp-1);
+  color: var(--muted);
+  font: 600 var(--fs-2xs) var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.scouting-bar {
+  display: grid;
+  grid-template-columns: 160px 1fr 48px;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.scouting-bar > :last-child {
+  text-align: right;
+}
+.scouting-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.scouting-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.scouting-track .t { background: var(--t); }
+.scouting-track .ct { background: var(--ct); }
+.scouting-track .ok { background: var(--ok); }
+.scouting-track .red { background: var(--red); }
+.scouting-track .text { background: var(--text-2); }
+.scouting-track .faint { background: var(--faint); }
+
+/* export PDF : l'impression du webview ne garde que le rapport, une map par page si possible */
+@media print {
+  .home { display: block; height: auto; }
+  .home-side, .scouting-head .btn, .scouting-layers, .scouting .seg { display: none; }
+  .home-scouting { overflow: visible; padding: 0; }
+  .scouting-card { break-inside: avoid; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+.scouting-body.print-only,
+.scouting-side-title {
+  display: none;
+}
+@media print {
+  .scouting-body.print-only { display: grid; }
+  .scouting-side-title { display: block; grid-column: 1 / -1; margin: 0; }
+}

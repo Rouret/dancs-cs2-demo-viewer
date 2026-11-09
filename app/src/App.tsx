@@ -5,6 +5,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { errorText, IN_TAURI, ParseProgress, stageText, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
 import { Library } from "./Library";
+import { Scouting } from "./Scouting";
 import { Glyph } from "./viewer/Icon";
 import { CHANGELOG } from "./changelog";
 import { LANGS, Lang, locale, useLang } from "./lib/i18n";
@@ -61,6 +62,7 @@ function Home() {
   const openDemo = useViewer((s) => s.openDemo);
   const lang = useLang((s) => s.lang);
   const [lost, setLost] = useState<string | null>(null);
+  const [scout, setScout] = useState<{ team: string; paths: string[] } | null>(null);
 
   const pick = async () => {
     if (!IN_TAURI) return void openDemo("dev-demo");
@@ -77,7 +79,7 @@ function Home() {
   return (
     <div className="home">
       <aside className="home-side">
-        {status !== "loading" && <Library onOpen={(p) => void reopen(p)} />}
+        {status !== "loading" && <Library onOpen={(p) => void reopen(p)} onScout={(team, paths) => setScout({ team, paths })} />}
         <button className="btn btn-icon home-changelog-btn" popoverTarget="home-changelog" title={m("whatsNew")} aria-label={m("whatsNew")}>
           <Glyph name="sparkle" />
         </button>
@@ -97,6 +99,12 @@ function Home() {
           ))}
         </div>
       </aside>
+      {scout && status !== "loading" ? (
+        <main className="home-main home-scouting">
+          <Scouting key={scout.team + scout.paths.join()} team={scout.team} paths={scout.paths} onClose={() => setScout(null)} />
+        </main>
+      ) : (
+      <>
       <LangSelect />
       <main className="home-main">
       <div className="home-card">
@@ -120,6 +128,8 @@ function Home() {
         )}
       </div>
       </main>
+      </>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 mod archive;
-mod cache;
+pub mod cache;
 pub mod demo;
 #[cfg(feature = "dev-tools")]
 pub mod dev_tools;
@@ -76,6 +76,13 @@ async fn open_demo(path: String, app: AppHandle, state: State<'_, AppState>) -> 
 async fn library(app: AppHandle) -> Result<Vec<cache::LibraryDemo>, String> {
     let dir = demos_cache_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || cache::library(&dir)).await.map_err(|e| e.to_string())
+}
+
+/// Données du rapport de scouting pour ces démos de la bibliothèque, sans leurs images.
+#[tauri::command]
+async fn scouting(paths: Vec<String>, app: AppHandle) -> Result<Vec<cache::ScoutDemo>, String> {
+    let dir = demos_cache_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || cache::scout(&dir, &paths)).await.map_err(|e| e.to_string())
 }
 
 /// Tous les .dem et .zip d'un dossier et de ses sous-dossiers.
@@ -175,7 +182,7 @@ async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
 pub fn run() {
     let app = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).manage(AppState::default());
     let app = app.invoke_handler(tauri::generate_handler![
-        open_demo, library, library_add_folder, clear_cache, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
+        open_demo, library, library_add_folder, scouting, clear_cache, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
     ]);
     app.run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");
