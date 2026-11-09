@@ -15,13 +15,6 @@ export interface ScoutDemo {
   clans: string[];
 }
 
-/** Zone de data/zones/<map>.json ; `site` vaut "A", "B"… pour les sites de bombe. */
-export interface Zone {
-  name: string;
-  site: string | null;
-  polygon: [number, number][];
-}
-
 export const SMOKE_RADIUS = 144; // rayon d'une smoke CS2, en unités du jeu
 const SPOT = 150; // deux grenades à moins de 150 u = même spot (comme scripts/smokes.py)
 const MIN_PCT = 0.1; // un spot n'est montré que s'il sert sur au moins 10 % des rounds
@@ -79,7 +72,7 @@ export interface SideReport {
   molotovSpots: Spot[];
   /** Bombes posées par l'équipe (côté T seulement). */
   plants: Point[];
-  /** Plants par site (« ? » hors des zones), le plus fréquent d'abord ; vide si la map n'a pas de zones. */
+  /** Plants par site lu dans la démo, le plus fréquent d'abord ; vide si la démo ne le dit pas (ancien cache). */
   sites: { site: string; n: number }[];
   /** Rounds où l'équipe fait le premier kill / subit la première mort, et où ça s'est passé. */
   openingKillRounds: number;
@@ -88,15 +81,6 @@ export interface SideReport {
   openingDeaths: Point[];
   /** Rounds gagnés parmi ceux où l'équipe a fait le premier kill. */
   wonAfterOpening: number;
-}
-
-function inPolygon(x: number, y: number, poly: [number, number][]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
 }
 
 /** Spots fréquents : grenades regroupées par proximité, gardés s'ils servent sur au moins 10 % des rounds. */
@@ -114,7 +98,7 @@ function spots(points: (Point & { key: string })[], rounds: number): Spot[] {
 }
 
 /** Tout ce que fait l'équipe d'un côté sur une map, à partir de ses démos de cette map. */
-export function sideReport(demos: ScoutDemo[], team: string, side: Side, zones: Zone[]): SideReport {
+export function sideReport(demos: ScoutDemo[], team: string, side: Side): SideReport {
   const rep: SideReport = {
     rounds: 0, won: 0, smokes: [], smokeSpots: [], molotovs: [], molotovSpots: [], plants: [], sites: [],
     openingKillRounds: 0, openingDeathRounds: 0, openingKills: [], openingDeaths: [], wonAfterOpening: 0,
@@ -139,10 +123,7 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side, zones: 
         const ri = d.rounds.findIndex((r) => b.tick >= r.startTick && b.tick <= r.officialEndTick);
         if (b.kind !== "plant" || !ours.has(ri)) continue;
         rep.plants.push({ x: b.x, y: b.y });
-        if (zones.length) {
-          const site = zones.find((z) => z.site && inPolygon(b.x, b.y, z.polygon))?.site ?? "?";
-          sites.set(site, (sites.get(site) ?? 0) + 1);
-        }
+        if (b.site) sites.set(b.site, (sites.get(b.site) ?? 0) + 1);
       }
     }
 

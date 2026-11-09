@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { IN_TAURI } from "./lib/store";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
-import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, veto, VetoRow, Zone } from "./lib/scouting";
+import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, veto, VetoRow } from "./lib/scouting";
 import type { Side } from "./lib/types";
 import { Glyph, Icon } from "./viewer/Icon";
 import { mapName } from "./Library";
@@ -22,7 +22,6 @@ const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 1
 
 export function Scouting({ team, paths, onClose }: { team: string; paths: string[]; onClose: () => void }) {
   const [demos, setDemos] = useState<ScoutDemo[] | null>(null);
-  const [zones, setZones] = useState<Record<string, Zone[]>>({});
 
   useEffect(() => {
     let live = true;
@@ -30,17 +29,7 @@ export function Scouting({ team, paths, onClose }: { team: string; paths: string
       const all: ScoutDemo[] = IN_TAURI
         ? await invoke<ScoutDemo[]>("scouting", { paths })
         : await fetch("/dev-demo/scouting.json").then((r) => r.json());
-      const ds = all.filter((d) => paths.includes(d.id));
-      const zs: Record<string, Zone[]> = {};
-      for (const map of new Set(ds.map((d) => d.map))) {
-        // une map sans zones (ou hors Tauri) garde les plants sans site
-        const json = IN_TAURI ? await invoke<string | null>("zones_load", { map }).catch(() => null) : null;
-        zs[map] = json ? (JSON.parse(json).zones ?? []) : [];
-      }
-      if (live) {
-        setZones(zs);
-        setDemos(ds);
-      }
+      if (live) setDemos(all.filter((d) => paths.includes(d.id)));
     })();
     return () => {
       live = false;
@@ -70,7 +59,7 @@ export function Scouting({ team, paths, onClose }: { team: string; paths: string
         <>
           <VetoTable rows={rows} />
           {rows.map((r) => (
-            <MapReport key={r.map} map={r.map} team={team} demos={demos.filter((d) => d.map === r.map)} zones={zones[r.map] ?? []} />
+            <MapReport key={r.map} map={r.map} team={team} demos={demos.filter((d) => d.map === r.map)} />
           ))}
         </>
       )}
@@ -113,7 +102,7 @@ function VetoTable({ rows }: { rows: VetoRow[] }) {
   );
 }
 
-function MapReport({ map, team, demos, zones }: { map: string; team: string; demos: ScoutDemo[]; zones: Zone[] }) {
+function MapReport({ map, team, demos }: { map: string; team: string; demos: ScoutDemo[] }) {
   const [side, setSide] = useState<Side>("T");
   const [on, setOn] = useState<Record<Layer, boolean>>({ smokes: true, molotovs: true, plants: true, openings: true });
   const rounds = demos.reduce((n, d) => n + d.rounds.length, 0);
@@ -154,8 +143,7 @@ function MapReport({ map, team, demos, zones }: { map: string; team: string; dem
           side={s}
           hidden={s !== side}
           on={on}
-          rep={sideReport(demos, team, s, zones)}
-          hasZones={zones.length > 0}
+          rep={sideReport(demos, team, s)}
         />
       ))}
     </section>
@@ -168,14 +156,12 @@ function SideView({
   hidden,
   on,
   rep,
-  hasZones,
 }: {
   map: string;
   side: Side;
   hidden: boolean;
   on: Record<Layer, boolean>;
   rep: SideReport;
-  hasZones: boolean;
 }) {
   const cal = calibration(map);
   const xy = (p: Point) => toRadar(cal, p.x, p.y);
@@ -240,11 +226,10 @@ function SideView({
       <div className="scouting-stats">
         {side === "T" && (
           <StatBlock title={m("bombPlanted")}>
-            {!hasZones && <p className="muted small">{m("noZones")}</p>}
             {rep.sites.map((s) => (
-              <Bar key={s.site} label={s.site === "?" ? m("noSite") : m("site", { site: s.site })} n={s.n} total={rep.rounds} cls="t" />
+              <Bar key={s.site} label={m("site", { site: s.site })} n={s.n} total={rep.rounds} cls="t" />
             ))}
-            {!hasZones && plantRounds > 0 && <Bar label={m("plants")} n={plantRounds} total={rep.rounds} cls="t" />}
+            {rep.sites.length === 0 && plantRounds > 0 && <Bar label={m("plants")} n={plantRounds} total={rep.rounds} cls="t" />}
             <Bar label={m("noPlant")} n={rep.rounds - plantRounds} total={rep.rounds} cls="faint" />
           </StatBlock>
         )}

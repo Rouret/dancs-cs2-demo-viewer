@@ -141,4 +141,7 @@ pub struct BombEvent {
     pub x: f32,
     pub y: f32,
     pub z: f32,
+    /// Site de bombe où était le joueur (« A », « B »), lu dans la démo ; vide sinon.
+    #[serde(default)]
+    pub site: String,
 }

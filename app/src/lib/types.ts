@@ -65,6 +65,8 @@ export interface Nade {
 }
 
 export interface BombEvent {
+  /** Site où était le joueur (« A », « B »), lu dans la démo ; vide sinon ou dans un ancien cache. */
+  site?: string;
   kind: "plant" | "defuse" | "explode" | "plant_begin" | "defuse_begin";
   tick: number;
   player: number | null;

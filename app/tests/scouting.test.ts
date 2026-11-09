@@ -22,15 +22,18 @@ const demo: ScoutDemo = {
     { kind: "smoke", thrower: 0, round: 0, x: 0, y: 0 }, { kind: "smoke", thrower: 1, round: 1, x: 50, y: 0 },
     { kind: "smoke", thrower: 2, round: 0, x: 0, y: 0 } /* MOUZ */, { kind: "smoke", thrower: 0, round: 2, x: 0, y: 0 } /* côté CT */,
   ],
-  bomb: [{ kind: "plant", tick: 600, player: 0, x: 5, y: 5, z: 0 }, { kind: "plant", tick: 1600, player: 1, x: 500, y: 500, z: 0 }],
+  bomb: [
+    { kind: "plant", tick: 600, player: 0, x: 5, y: 5, z: 0, site: "B" },
+    { kind: "plant", tick: 1600, player: 1, x: 500, y: 500, z: 0, site: "" } /* ancien cache : site inconnu */,
+  ],
 };
-const zones = [{ name: "A", site: "A", polygon: [[0, 0], [10, 0], [10, 10], [0, 10]] as [number, number][] }];
 
 test("rapport côté T : sites, premiers duels, spots", () => {
-  const r = sideReport([demo], "Vitality", "T", zones);
+  const r = sideReport([demo], "Vitality", "T");
   assert.equal(r.rounds, 2);
   assert.equal(r.won, 1);
-  assert.deepEqual(r.sites, [{ site: "A", n: 1 }, { site: "?", n: 1 }]);
+  assert.deepEqual(r.sites, [{ site: "B", n: 1 }]); // le plant sans site compte dans plants, pas dans sites
+  assert.equal(r.plants.length, 2);
   assert.equal(r.openingKillRounds, 1); // round 0 : premier kill au tick 400, par le joueur 1
   assert.deepEqual(r.openingKills, [{ x: 10, y: 0 }]);
   assert.equal(r.openingDeathRounds, 1); // round 1 : le suicide du tick 200 ne compte pas

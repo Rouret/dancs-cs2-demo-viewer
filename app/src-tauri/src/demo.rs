@@ -87,7 +87,7 @@ fn settings<'a>(
         parse_projectiles: grenades,
         parse_grenades: grenades,
         // Même réglage que demoparser2 en Python pour parse_ticks.
-        only_header: !player_props.is_empty(),
+        only_header: !player_props.is_empty() && events.is_empty(),
         list_props: false,
         only_convars: false,
         huffman_lookup_table: huf,
@@ -141,7 +141,8 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
     let (ev, (ticks, nades)) = rayon_join3(
         // Ces deux props « de partie » sont ajoutées à chaque événement (warmup, redémarrages).
         || {
-            let r = run(&mmap, settings(&huf, &[], &["is_warmup_period", "total_rounds_played"], EVENTS, false));
+            // last_place_name : place du joueur dans chaque événement (« BombsiteA » au plant)
+            let r = run(&mmap, settings(&huf, &["last_place_name"], &["is_warmup_period", "total_rounds_played"], EVENTS, false));
             pass_finished("eventsRead");
             r
         },
@@ -272,7 +273,11 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
                 let (x, y, z) = player
                     .map(|p| position_at(&frames, frame_count, players.len(), p, e.tick))
                     .unwrap_or((0.0, 0.0, 0.0));
-                bomb.push(BombEvent { kind: kind.into(), tick: e.tick, player, x, y, z });
+                // « BombsiteA » -> « A » ; vide hors d'un site ou si la démo ne le dit pas
+                let site = field_str(e, "user_last_place_name")
+                    .and_then(|p| p.strip_prefix("Bombsite").map(str::to_string))
+                    .unwrap_or_default();
+                bomb.push(BombEvent { kind: kind.into(), tick: e.tick, player, x, y, z, site });
             }
             _ => {}
         }
