@@ -10,21 +10,21 @@ const MAX_DEM_BYTES: u64 = 4 << 30;
 /// Extrait le .dem du zip dans `cache_dir/<nom du zip>/<nom du .dem>` et renvoie son chemin.
 /// S'il y en a plusieurs, on prend le plus gros. Une extraction de même taille déjà présente est réutilisée.
 pub fn extract_dem(zip_path: &Path, cache_dir: &Path) -> Result<PathBuf, String> {
-    let file = File::open(zip_path).map_err(|e| format!("Impossible d'ouvrir le zip : {e}"))?;
-    let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("Zip illisible : {e}"))?;
+    let file = File::open(zip_path).map_err(|e| format!("zipOpenFailed: {e}"))?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("zipUnreadable: {e}"))?;
 
     let mut best: Option<(usize, u64, String)> = None;
     for i in 0..zip.len() {
-        let entry = zip.by_index_raw(i).map_err(|e| format!("Zip illisible : {e}"))?;
+        let entry = zip.by_index_raw(i).map_err(|e| format!("zipUnreadable: {e}"))?;
         // Seul le nom final sert (jamais le chemin de l'entrée : zip-slip).
-        let name = entry.name().map_err(|e| format!("Zip illisible : {e}"))?.rsplit(['/', '\\']).next().unwrap_or("").to_string();
+        let name = entry.name().map_err(|e| format!("zipUnreadable: {e}"))?.rsplit(['/', '\\']).next().unwrap_or("").to_string();
         if entry.is_file() && name.to_lowercase().ends_with(".dem") && best.as_ref().is_none_or(|b| entry.size() > b.1) {
             best = Some((i, entry.size(), name));
         }
     }
-    let (index, size, name) = best.ok_or("Aucune démo .dem dans ce zip")?;
+    let (index, size, name) = best.ok_or("zipNoDem")?;
     if size > MAX_DEM_BYTES {
-        return Err("Démo trop grosse dans ce zip (plus de 4 Go)".into());
+        return Err("zipTooBig".into());
     }
     let name: String = name.chars().map(|c| if c.is_control() || r#"<>:"|?*"#.contains(c) { '_' } else { c }).collect();
     let stem = zip_path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -35,18 +35,18 @@ pub fn extract_dem(zip_path: &Path, cache_dir: &Path) -> Result<PathBuf, String>
         return Ok(out);
     }
 
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Dossier de cache inaccessible : {e}"))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cacheDirFailed: {e}"))?;
     let part = dir.join(format!("{name}.part"));
-    let entry = zip.by_index(index).map_err(|e| format!("Zip illisible : {e}"))?;
+    let entry = zip.by_index(index).map_err(|e| format!("zipUnreadable: {e}"))?;
     let written = (|| -> io::Result<u64> {
         // Taille déclarée non fiable : on borne aussi ce qui est réellement décompressé.
         let mut src = entry.take(MAX_DEM_BYTES + 1);
         io::copy(&mut src, &mut File::create(&part)?)
     })();
     let result = match written {
-        Ok(n) if n > MAX_DEM_BYTES => Err("Démo trop grosse dans ce zip (plus de 4 Go)".into()),
-        Ok(_) => std::fs::rename(&part, &out).map_err(|e| format!("Extraction impossible : {e}")),
-        Err(e) => Err(format!("Décompression impossible : {e}")),
+        Ok(n) if n > MAX_DEM_BYTES => Err("zipTooBig".into()),
+        Ok(_) => std::fs::rename(&part, &out).map_err(|e| format!("extractFailed: {e}")),
+        Err(e) => Err(format!("unzipFailed: {e}")),
     };
     if result.is_err() {
         let _ = std::fs::remove_file(&part);
@@ -86,7 +86,7 @@ mod tests {
 
         let empty = tmp.join("none.zip");
         make_zip(&empty, &[("readme.txt", b"x")]);
-        assert_eq!(extract_dem(&empty, &cache).unwrap_err(), "Aucune démo .dem dans ce zip");
+        assert_eq!(extract_dem(&empty, &cache).unwrap_err(), "zipNoDem");
 
         let _ = std::fs::remove_dir_all(&tmp);
     }

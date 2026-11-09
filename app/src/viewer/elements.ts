@@ -10,8 +10,9 @@
 import { RoundFrames } from "../lib/frames";
 import { canvasIcon, itemIcon, NADE_ICONS } from "../lib/icons";
 import { RADAR_SIZE } from "../lib/maps";
+import { m } from "../i18n/viewer";
 import { RoundVision } from "../lib/vision";
-import { FLAG, flashLevel, MatchInfo, Nade } from "../lib/types";
+import { FLAG, flashLevel, flashLevelLabel, MatchInfo, Nade } from "../lib/types";
 import { Canvas2DPainter, Painter } from "./painter";
 import {
   bombIcon, COLORS, DrawArgs, FIRE_RADIUS, heHoles, label, Layers, RoundScene, sideColor, SMOKE_RADIUS,
@@ -243,7 +244,7 @@ export const ELEMENTS: MapElement[] = [
         const secs = (s.end - tick) / tr;
         p.overlay(n.x, n.y, n.z + SMOKE_CENTER, (ctx, x, y, k) => {
           timerLabel(ctx, x, y, secs, r * k, s.fade, "#1b2129");
-          if (broken && r * k >= 18) label(ctx, "cassée", x, y + Math.min(r * k * 0.55, 18), "#ffd36b", 10, true);
+          if (broken && r * k >= 18) label(ctx, m("smokeBroken"), x, y + Math.min(r * k * 0.55, 18), "#ffd36b", 10, true);
         });
         // balles qui traversent la smoke : traçantes de 0,2 s
         for (const sh of scene.smokeShots) {
@@ -447,7 +448,7 @@ export const ELEMENTS: MapElement[] = [
               ctx.fill();
             }
             ctx.restore();
-            if (blind.lvl === "blanc" && blind.left > 0.3) label(ctx, "BLANC", ox, oy - r - 11, "#ffffff", 10, true);
+            if (blind.lvl === "blanc" && blind.left > 0.3) label(ctx, flashLevelLabel("blanc").toUpperCase(), ox, oy - r - 11, "#ffffff", 10, true);
           }
           if (fl & FLAG.DEFUSING) {
             const pulse = 0.5 + 0.5 * Math.sin(tick / 6);

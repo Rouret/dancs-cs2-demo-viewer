@@ -1,4 +1,5 @@
 // Classement des objets d'inventaire (noms tels que renvoyés par la démo).
+import { m } from "../i18n/lib";
 
 const GRENADES: Record<string, { short: string; kind: string }> = {
   "Smoke Grenade": { short: "S", kind: "smoke" },
@@ -56,13 +57,13 @@ const KILL_WEAPONS: Record<string, string> = {
   xm1014: "XM1014", mag7: "MAG-7", sawedoff: "Sawed-Off", m249: "M249", negev: "Negev",
   glock: "Glock", usp_silencer: "USP-S", hkp2000: "P2000", p250: "P250", fiveseven: "Five-SeveN",
   tec9: "Tec-9", cz75a: "CZ75", deagle: "Deagle", elite: "Dualies", revolver: "R8",
-  hegrenade: "HE", inferno: "Molotov", molotov: "Molotov", incgrenade: "Incendiaire",
-  flashbang: "Flash", smokegrenade: "Smoke", decoy: "Decoy", taser: "Zeus", world: "Monde",
+  hegrenade: "HE", inferno: "Molotov", molotov: "Molotov", get incgrenade() { return m("incendiary"); },
+  flashbang: "Flash", smokegrenade: "Smoke", decoy: "Decoy", taser: "Zeus", get world() { return m("world"); },
   planted_c4: "C4", g3sg1: "G3SG1", scar20: "SCAR-20",
 };
 
 export function killWeapon(w: string): string {
-  if (w.startsWith("knife") || w.includes("bayonet")) return "Couteau";
+  if (w.startsWith("knife") || w.includes("bayonet")) return m("knife");
   return KILL_WEAPONS[w] ?? w;
 }
 

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
-import { IN_TAURI, ParseProgress, useViewer } from "./lib/store";
+import { errorText, IN_TAURI, ParseProgress, stageText, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
 import { CHANGELOG } from "./changelog";
+import { LANGS, Lang, locale, useLang } from "./lib/i18n";
+import { m } from "./i18n/app";
 import "./App.css";
 
 export default function App() {
@@ -40,11 +42,14 @@ export default function App() {
     };
   }, [openDemo]);
 
+  // Les textes sont lus au rendu : changer de langue remonte l'interface (le choix se fait sur l'accueil).
+  const lang = useLang((s) => s.lang);
+
   return (
-    <>
+    <Fragment key={lang}>
       {status === "ready" ? <Viewer /> : <Home />}
-      {dragging && <div className="drop-overlay">Lâche la démo pour l'ouvrir</div>}
-    </>
+      {dragging && <div className="drop-overlay">{m("dropToOpen")}</div>}
+    </Fragment>
   );
 }
 
@@ -54,11 +59,12 @@ function Home() {
   const openDemo = useViewer((s) => s.openDemo);
   const recents = useViewer((s) => s.recents);
   const forgetRecent = useViewer((s) => s.forgetRecent);
+  const lang = useLang((s) => s.lang);
   const [lost, setLost] = useState<string | null>(null);
 
   const pick = async () => {
     if (!IN_TAURI) return void openDemo("dev-demo");
-    const path = await open({ multiple: false, filters: [{ name: "Démo CS2", extensions: ["dem", "zip"] }] });
+    const path = await open({ multiple: false, filters: [{ name: m("dialogFilter"), extensions: ["dem", "zip"] }] });
     if (typeof path === "string") void openDemo(path);
   };
 
@@ -73,30 +79,29 @@ function Home() {
 
   return (
     <div className="home">
+      <LangSelect />
       <div className="home-card">
         <img src="/logo.svg" alt="" width="72" height="72" />
         <h1>DanCS</h1>
-        <p className="home-lead">Replay 2D et 3D et analyse de démos CS2, en local.</p>
+        <p className="home-lead">{m("lead")}</p>
         {status === "loading" ? (
           <LoadingBar />
         ) : (
           <>
             <button className="btn btn-solid btn-lg" onClick={pick}>
-              Ouvrir une démo
+              {m("openDemo")}
             </button>
-            <p className="home-hint">ou glisse un fichier .dem ou .zip dans la fenêtre</p>
+            <p className="home-hint">{m("dropHint")}</p>
           </>
         )}
         {lost ? (
-          <p className="error">
-            Impossible de rouvrir {lost} – le fichier a peut-être été déplacé ou supprimé. Il a été retiré des récents.
-          </p>
+          <p className="error">{m("reopenFailed", { file: lost })}</p>
         ) : (
-          error && <p className="error">{error}</p>
+          error && <p className="error">{errorText(error)}</p>
         )}
         {status !== "loading" && recents.length > 0 && (
-          <section className="home-recents" aria-label="Démos récentes">
-            <h2>Récemment ouvertes</h2>
+          <section className="home-recents" aria-label={m("recentsAria")}>
+            <h2>{m("recentsTitle")}</h2>
             <ul>
               {recents.map((p) => (
                 <li key={p}>
@@ -111,14 +116,14 @@ function Home() {
         )}
         {status !== "loading" && (
           <details className="home-changelog">
-            <summary>Nouveautés</summary>
+            <summary>{m("whatsNew")}</summary>
             {CHANGELOG.map((e) => (
               <section key={e.version}>
                 <h3>
                   {e.version} <span className="muted small">– {e.date}</span>
                 </h3>
                 <ul>
-                  {e.items.map((it) => (
+                  {e.items[lang].map((it) => (
                     <li key={it}>{it}</li>
                   ))}
                 </ul>
@@ -128,6 +133,20 @@ function Home() {
         )}
       </div>
     </div>
+  );
+}
+
+function LangSelect() {
+  const lang = useLang((s) => s.lang);
+  const setLang = useLang((s) => s.setLang);
+  return (
+    <select className="home-lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language">
+      {LANGS.map((l) => (
+        <option key={l.key} value={l.key}>
+          {l.label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -158,10 +177,10 @@ function LoadingBar() {
         <div className="progress-fill" style={{ width: `${Math.round(pct * 1000) / 10}%` }} />
       </div>
       <div className="progress-text">
-        <span>{progress?.stage ?? "Ouverture de la démo…"}</span>
+        <span>{progress ? stageText(progress.stage) : m("opening")}</span>
         <span className="muted">{Math.floor(pct * 100)} %</span>
       </div>
-      {progress && <span className="muted small mono">{Math.round(progress.sizeMb)} Mo</span>}
+      {progress && <span className="muted small mono">{m("mb", { n: Math.round(progress.sizeMb).toLocaleString(locale()) })}</span>}
     </div>
   );
 }

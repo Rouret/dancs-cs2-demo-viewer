@@ -27,12 +27,12 @@ async fn open_demo(path: String, app: AppHandle, state: State<'_, AppState>) -> 
     let mut p = PathBuf::from(&path);
     let ext = p.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase());
     if ext.as_deref() != Some("dem") && ext.as_deref() != Some("zip") {
-        return Err("Ce fichier n'est pas une démo .dem (ni un .zip)".into());
+        return Err("notDemo".into());
     }
     let parsed = tauri::async_runtime::spawn_blocking(move || {
         if ext.as_deref() == Some("zip") {
             let size_mb = std::fs::metadata(&p).map_or(0.0, |m| m.len() as f32 / 1_000_000.0);
-            let _ = app.emit("parse-progress", demo::Progress { stage: "Décompression du zip…".into(), done: 0.0, next: 0.02, size_mb });
+            let _ = app.emit("parse-progress", demo::Progress { stage: "unzip".into(), done: 0.0, next: 0.02, size_mb });
             p = archive::extract_dem(&p, &std::env::temp_dir().join("dancs"))?;
         }
         demo::parse_with_progress(&p, &|pr| {
@@ -49,7 +49,7 @@ async fn open_demo(path: String, app: AppHandle, state: State<'_, AppState>) -> 
 /// Images de positions d'un round, en binaire (Float32Array côté interface).
 #[tauri::command]
 fn round_frames(round: usize, state: State<'_, AppState>) -> Result<Response, String> {
-    let cur = state.current.lock().unwrap().clone().ok_or("Aucune démo ouverte")?;
+    let cur = state.current.lock().unwrap().clone().ok_or("noDemoOpen")?;
     let bytes = cur.round_frames(round).ok_or("Round introuvable")?;
     Ok(Response::new(bytes))
 }
@@ -58,7 +58,7 @@ fn round_frames(round: usize, state: State<'_, AppState>) -> Result<Response, St
 /// fond : l'interface ne les attend pas pour changer de round.
 #[tauri::command]
 async fn round_vision(round: usize, state: State<'_, AppState>) -> Result<Response, String> {
-    let cur = state.current.lock().unwrap().clone().ok_or("Aucune démo ouverte")?;
+    let cur = state.current.lock().unwrap().clone().ok_or("noDemoOpen")?;
     let map = cur.info.map.clone();
     let cached = state.mesh.lock().unwrap().clone().filter(|(m, _)| *m == map);
     let mesh = match cached {
@@ -82,7 +82,7 @@ async fn round_vision(round: usize, state: State<'_, AppState>) -> Result<Respon
 /// Fichier `.mesh` brut de la map ouverte (format AWMH, voir `vision::load_mesh`), pour la vue 3D.
 #[tauri::command]
 async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
-    let map = state.current.lock().unwrap().as_ref().ok_or("Aucune démo ouverte")?.info.map.clone();
+    let map = state.current.lock().unwrap().as_ref().ok_or("noDemoOpen")?.info.map.clone();
     let bytes = tauri::async_runtime::spawn_blocking(move || vision::mesh_bytes(&map).map(|b| b.into_owned()))
         .await
         .map_err(|e| e.to_string())??;

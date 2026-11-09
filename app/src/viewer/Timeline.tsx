@@ -4,6 +4,7 @@ import { SPEEDS, useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
 import { Glyph, TintIcon } from "./Icon";
 import { timelinePanels } from "./extensions";
+import { m } from "../i18n/viewer";
 
 /** Barre de lecture : contrôles, timeline du round avec ses événements, choix du round. */
 export function Timeline() {
@@ -67,22 +68,22 @@ export function Timeline() {
   return (
     <div className="timeline">
       <div className="controls">
-        <button className="btn btn-icon" title="Round précédent ( [ )" aria-label="Round précédent" onClick={() => setRound(round - 1)} disabled={round === 0}>
+        <button className="btn btn-icon" title={m("prevRoundTitle")} aria-label={m("prevRound")} onClick={() => setRound(round - 1)} disabled={round === 0}>
           <Glyph name="prev" />
         </button>
-        <button className="btn btn-icon" title="-5 s (←)" aria-label="Reculer de 5 secondes" onClick={() => seek(useViewer.getState().tick - 5 * info.tickrate)}>
+        <button className="btn btn-icon" title={m("back5Title")} aria-label={m("back5")} onClick={() => seek(useViewer.getState().tick - 5 * info.tickrate)}>
           <Glyph name="back" />
         </button>
-        <button className="btn btn-icon btn-accent play" title="Lecture / pause (Espace)" aria-label={playing ? "Pause" : "Lecture"} onClick={togglePlay}>
+        <button className="btn btn-icon btn-accent play" title={m("playPauseTitle")} aria-label={playing ? m("pause") : m("play")} onClick={togglePlay}>
           <Glyph name={playing ? "pause" : "play"} />
         </button>
-        <button className="btn btn-icon" title="+5 s (→)" aria-label="Avancer de 5 secondes" onClick={() => seek(useViewer.getState().tick + 5 * info.tickrate)}>
+        <button className="btn btn-icon" title={m("forward5Title")} aria-label={m("forward5")} onClick={() => seek(useViewer.getState().tick + 5 * info.tickrate)}>
           <Glyph name="forward" />
         </button>
-        <button className="btn btn-icon" title="Round suivant ( ] )" aria-label="Round suivant" onClick={() => setRound(round + 1)} disabled={round === info.rounds.length - 1}>
+        <button className="btn btn-icon" title={m("nextRoundTitle")} aria-label={m("nextRound")} onClick={() => setRound(round + 1)} disabled={round === info.rounds.length - 1}>
           <Glyph name="next" />
         </button>
-        <div className="seg" aria-label="Vitesse">
+        <div className="seg" aria-label={m("speed")}>
           {SPEEDS.map((s) => (
             <button key={s} className={s === speed ? "on" : ""} onClick={() => setSpeed(s)}>
               ×{s}
@@ -110,7 +111,7 @@ export function Timeline() {
               key={i}
               className={`mk kill ${side}`}
               style={{ left: pct(k.tick) }}
-              title={`${k.attacker !== null ? info.players[k.attacker].name : "Monde"} → ${k.victim !== null ? info.players[k.victim].name : "?"}${k.headshot ? " (HS)" : ""}`}
+              title={`${k.attacker !== null ? info.players[k.attacker].name : m("world")} → ${k.victim !== null ? info.players[k.victim].name : "?"}${k.headshot ? " (HS)" : ""}`}
             >
               <TintIcon
                 name={k.headshot ? "icon_headshot" : "icon_suicide"}
@@ -128,7 +129,7 @@ export function Timeline() {
               key={i}
               className={`mk bomb ${b.kind}`}
               style={{ left: pct(b.tick) }}
-              title={b.kind === "plant" ? "Bombe posée" : b.kind === "defuse" ? "Bombe désamorcée" : "Bombe explosée"}
+              title={b.kind === "plant" ? m("bombPlanted") : b.kind === "defuse" ? m("bombDefused") : m("bombExploded")}
             >
               <TintIcon
                 name={b.kind === "plant" ? "c4" : b.kind === "defuse" ? "defuser" : "planted_c4"}
@@ -137,7 +138,7 @@ export function Timeline() {
               />
             </div>
           ))}
-        <div className="mk end" style={{ left: pct(r.endTick) }} title="Fin du round" />
+        <div className="mk end" style={{ left: pct(r.endTick) }} title={m("roundEnd")} />
         {timelinePanels.map((Panel, i) => (
           <Panel key={i} pct={pct} />
         ))}
@@ -164,10 +165,10 @@ function RoundStrip() {
         const sideSwap = i > 0 && info.rounds[i - 1].ctTeam !== r.ctTeam;
         return (
           <span key={i} className="round-cell">
-            {sideSwap && <span className="half" title="Changement de côté" />}
+            {sideSwap && <span className="half" title={m("sideSwap")} />}
             <button
               className={`round ${r.winner === "CT" ? "ct" : "t"}${i === round ? " current" : ""}`}
-              title={`Round ${r.num} : ${r.winner === "CT" ? r.ctTeam : r.tTeam} (${r.scoreCt}-${r.scoreT})`}
+              title={m("roundTitle", { n: r.num, team: r.winner === "CT" ? r.ctTeam : r.tTeam, ct: r.scoreCt, t: r.scoreT })}
               onClick={() => setRound(i)}
             >
               {r.num}

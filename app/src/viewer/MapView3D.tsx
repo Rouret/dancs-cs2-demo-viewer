@@ -3,12 +3,13 @@ import { RefObject, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MeshBVH } from "three-mesh-bvh";
-import { IN_TAURI, useViewer } from "../lib/store";
+import { errorText, IN_TAURI, useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
 import { RoundVision } from "../lib/vision";
 import { drawElements, Hit, hitTest } from "./elements";
 import { Painter3D } from "./painter3d";
 import { Layers, RoundScene } from "./render";
+import { m } from "../i18n/viewer";
 
 /** Caméra TPS : distance derrière la tête, et marge gardée devant un mur. */
 const TPS_BACK = 140;
@@ -22,7 +23,7 @@ function loadMesh(map: string): Promise<ArrayBuffer> {
     p = IN_TAURI
       ? invoke<ArrayBuffer>("map_mesh")
       : fetch(`/dev-demo/${map}.mesh`).then((r) => {
-          if (!r.ok || r.headers.get("content-type")?.includes("html")) throw new Error(`Géométrie absente pour ${map}`);
+          if (!r.ok || r.headers.get("content-type")?.includes("html")) throw new Error(m("meshMissing", { map }));
           return r.arrayBuffer();
         });
     p.catch(() => meshCache.delete(map));
@@ -35,12 +36,12 @@ function loadMesh(map: string): Promise<ArrayBuffer> {
 export function parseMesh(buf: ArrayBuffer): THREE.BufferGeometry {
   const h = new Uint32Array(buf, 0, 4);
   if (new TextDecoder().decode(new Uint8Array(buf, 0, 4)) !== "AWMH" || h[1] !== 1)
-    throw new Error("format de maillage inconnu (attendu AWMH v1)");
+    throw new Error(m("meshUnknown"));
   const [nv, nt] = [h[2], h[3]];
-  if (buf.byteLength < 16 + nv * 12 + nt * 12) throw new Error("maillage tronqué");
+  if (buf.byteLength < 16 + nv * 12 + nt * 12) throw new Error(m("meshTruncated"));
   const pos = new Float32Array(buf, 16, nv * 3);
   const idx = new Uint32Array(buf, 16 + nv * 12, nt * 3);
-  if (idx.some((i) => i >= nv)) throw new Error("maillage invalide : indice hors limites");
+  if (idx.some((i) => i >= nv)) throw new Error(m("meshInvalid"));
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -120,7 +121,7 @@ export function MapView3D({ scene: sceneRef, vision, layers }: {
         camera.position.set(center.x, center.y - size * 0.45, min.z + size * 0.9);
         setBounds([Math.floor(min.z), Math.ceil(max.z)]);
       })
-      .catch((e) => live && setError(String(e)));
+      .catch((e) => live && setError(errorText(e)));
 
     const painter = new Painter3D(scene, camera, size, dpr);
     const hits: Hit[] = [];
@@ -238,8 +239,8 @@ export function MapView3D({ scene: sceneRef, vision, layers }: {
     <div className="map-wrap" ref={wrapRef}>
       {error && <div className="map3d-error toolbar">{error}</div>}
       {bounds && (
-        <label className="map3d-cut toolbar" title="Coupe : cache ce qui est au-dessus (toits, étages)">
-          Coupe
+        <label className="map3d-cut toolbar" title={m("cutTitle")}>
+          {m("cut")}
           <input
             type="range"
             min={bounds[0]}

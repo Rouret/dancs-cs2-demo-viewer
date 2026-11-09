@@ -1,4 +1,5 @@
 // Miroir des structures Rust (src-tauri/src/model.rs).
+import { m } from "../i18n/lib";
 
 export interface Player {
   steamid: string;
@@ -134,4 +135,9 @@ export type FlashLevel = "léger" | "flashé" | "blanc";
  */
 export function flashLevel(seconds: number): FlashLevel {
   return seconds >= 3 ? "blanc" : seconds >= 1 ? "flashé" : "léger";
+}
+
+/** Libellé affiché d'un niveau de flash, dans la langue courante (les valeurs de FlashLevel restent des clés). */
+export function flashLevelLabel(level: FlashLevel): string {
+  return m(level === "blanc" ? "flashWhite" : level === "flashé" ? "flashFlashed" : "flashLight");
 }

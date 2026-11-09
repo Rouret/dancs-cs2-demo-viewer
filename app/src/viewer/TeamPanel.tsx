@@ -3,6 +3,8 @@ import { loadout } from "../lib/items";
 import { Icon } from "./Icon";
 import { useViewer } from "../lib/store";
 import { FLAG, PlayerState, Round, Side } from "../lib/types";
+import { locale } from "../lib/i18n";
+import { m } from "../i18n/viewer";
 
 /** Les deux équipes, CT en haut et T en bas, avec l'état de chaque joueur. */
 export function TeamPanels() {
@@ -36,9 +38,9 @@ export function TeamPanels() {
               <div className="team-id">
                 <span className="team-name">{side === "CT" ? r.ctTeam : r.tTeam}</span>
                 <span className="team-meta">
-                  <span className="team-side">{side === "CT" ? "Côté CT" : "Côté T"}</span>
-                  <span>{alive}/{list.length} en vie</span>
-                  <span className="mono">${money.toLocaleString("fr-FR")}</span>
+                  <span className="team-side">{side === "CT" ? m("sideCt") : m("sideT")}</span>
+                  <span>{m("alive", { alive, total: list.length })}</span>
+                  <span className="mono">${money.toLocaleString(locale())}</span>
                 </span>
               </div>
               <span className="team-score">{side === "CT" ? scoreBefore(info.rounds, round, "ct") : scoreBefore(info.rounds, round, "t")}</span>
@@ -91,7 +93,7 @@ function PlayerRow({
       <div className="player-top">
         <span className={`hp-num ${dead ? "" : hpClass}`}>{dead ? "0" : st.hp}</span>
         <span className="player-name">{name}</span>
-        <span className="player-money">${st.money.toLocaleString("fr-FR")}</span>
+        <span className="player-money">${st.money.toLocaleString(locale())}</span>
       </div>
       <div className="hp-bar">
         <div className={`hp-fill ${hpClass}`} style={{ width: `${dead ? 0 : st.hp}%` }} />
@@ -111,13 +113,13 @@ function PlayerRow({
                 name={st.flags & FLAG.HELMET ? "armor_helmet" : "armor"}
                 size={14}
                 className="gear-static"
-                title={st.flags & FLAG.HELMET ? `Kevlar + casque (${st.armor})` : `Kevlar (${st.armor})`}
+                title={st.flags & FLAG.HELMET ? m("kevlarHelmet", { armor: st.armor }) : m("kevlar", { armor: st.armor })}
               />
             )}
             {st.flags & FLAG.DEFUSER ? (
-              <Icon name="defuser" size={14} className="gear-kit" title="Kit de désamorçage" />
+              <Icon name="defuser" size={14} className="gear-kit" title={m("defuseKit")} />
             ) : null}
-            {lo.bomb && <Icon name="c4" size={15} className="gear-c4" title="Porte la bombe" />}
+            {lo.bomb && <Icon name="c4" size={15} className="gear-c4" title={m("carriesBomb")} />}
           </span>
         </div>
       )}

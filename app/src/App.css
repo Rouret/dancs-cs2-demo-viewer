@@ -6,10 +6,23 @@
 
 /* ---------- accueil ---------- */
 .home {
+  position: relative;
   height: 100%;
   display: grid;
   place-items: center;
   padding: var(--sp-8);
+}
+.home-lang {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
 }
 .home-card {
   width: min(460px, 100%);

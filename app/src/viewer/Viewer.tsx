@@ -8,6 +8,7 @@ import { Glyph } from "./Icon";
 import { MatchView } from "./MatchView";
 import { TeamPanels } from "./TeamPanel";
 import { Timeline } from "./Timeline";
+import { m } from "../i18n/viewer";
 
 export function Viewer() {
   const info = useViewer((s) => s.info)!;
@@ -113,10 +114,10 @@ function RightPanel() {
       <div className="panel-head">
         <div className="seg fill" role="tablist">
           <button role="tab" aria-selected={tab === "kills"} className={tab === "kills" ? "on" : ""} onClick={() => setTab("kills")}>
-            Kills
+            {m("tabKills")}
           </button>
           <button role="tab" aria-selected={tab === "stats"} className={tab === "stats" ? "on" : ""} onClick={() => setTab("stats")}>
-            Stats joueurs
+            {m("tabPlayerStats")}
           </button>
         </div>
       </div>
@@ -146,9 +147,9 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
   return (
     <header className="topbar">
       <div className="topbar-start">
-        <button className="btn btn-sm" onClick={askQuit} title="Ouvrir une autre démo">
+        <button className="btn btn-sm" onClick={askQuit} title={m("openAnotherDemo")}>
           <Glyph name="left" size={14} />
-          Démos
+          {m("demos")}
         </button>
         {/* modale native : Échap annule, le focus va sur « Quitter », Entrée le valide ;
             stopPropagation garde les raccourcis de lecture (Espace, flèches) hors de la modale */}
@@ -158,14 +159,14 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
           aria-labelledby="confirm-quit-title"
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <h2 id="confirm-quit-title">Êtes-vous sûr de quitter cette démo ?</h2>
-          <p>Vous reviendrez à l'accueil pour ouvrir une autre démo.</p>
+          <h2 id="confirm-quit-title">{m("quitTitle")}</h2>
+          <p>{m("quitBody")}</p>
           <div className="confirm-actions">
             <button className="btn btn-line" onClick={() => confirm.current?.close()}>
-              Annuler
+              {m("cancel")}
             </button>
             <button ref={quit} className="btn btn-solid" onClick={close}>
-              Quitter la démo
+              {m("quitDemo")}
             </button>
           </div>
         </dialog>
@@ -182,20 +183,20 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
         <span className="sb-team ct">{r.ctTeam}</span>
         <span className="sb-score ct">{before(r.ctTeam)}</span>
         <div className={`sb-clock ${clock.phase}`}>
-          <span className="sb-round">Round {r.num}</span>
-          <span className="sb-time" title={clock.phase === "bomb" ? "Bombe posée" : undefined}>
-            {clock.phase === "freeze" ? `Freeze ${clock.label}` : clock.label}
+          <span className="sb-round">{m("roundN", { n: r.num })}</span>
+          <span className="sb-time" title={clock.phase === "bomb" ? m("bombPlanted") : undefined}>
+            {clock.phase === "freeze" ? m("freeze", { t: clock.label }) : clock.label}
           </span>
         </div>
         <span className="sb-score t">{before(r.tTeam)}</span>
         <span className="sb-team t">{r.tTeam}</span>
       </div>
-      <div className="topbar-end seg" role="tablist" aria-label="Vue">
+      <div className="topbar-end seg" role="tablist" aria-label={m("view")}>
         <button role="tab" aria-selected={view === "round"} className={view === "round" ? "on" : ""} onClick={() => setView("round")}>
-          Round
+          {m("viewRound")}
         </button>
         <button role="tab" aria-selected={view === "match"} className={view === "match" ? "on" : ""} onClick={() => setView("match")}>
-          Match
+          {m("viewMatch")}
         </button>
       </div>
     </header>

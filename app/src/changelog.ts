@@ -1,42 +1,80 @@
-/** Changelog affiché sur l'accueil. Ajouter les nouveautés en tête, en mots d'utilisateur. */
+/** Changelog affiché sur l'accueil. Ajouter les nouveautés en tête, en mots d'utilisateur, dans les trois langues. */
+import type { Lang } from "./lib/i18n";
+
 export interface ChangelogEntry {
   version: string;
   date: string; // AAAA-MM-JJ
-  items: string[];
+  items: Record<Lang, string[]>;
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.1.0",
     date: "2026-11-08",
-    items: [
-      "Vue Match : nouvelle section Erreurs (morts sous flash alliée, flashs alliées longues, coéquipiers tués)",
-      "Vue Match : l'analyse ne disparaît plus quand on revient du viewer",
-      "Démos récemment ouvertes sur l'accueil",
-      "Confirmation avant de quitter une démo",
-      "Calques de la carte en icônes, Trajectoires montre la traînée de chaque joueur",
-      "Détail utilitaires : case à cocher, masqué quand le round n'en a pas",
-      "Chargement des démos plus rapide",
-      "Petites animations dans l'interface (coupées si le système réduit les animations)",
-    ],
+    items: {
+      en: [
+        "Match view: new Mistakes section (deaths under team flash, long team flashes, teammates killed)",
+        "Match view: the analysis no longer disappears when you come back from the viewer",
+        "Recently opened demos on the home screen",
+        "Confirmation before leaving a demo",
+        "Map layers as icons, Trails shows each player's trail",
+        "Utility details: checkbox, hidden when the round has none",
+        "Faster demo loading",
+        "Small animations in the interface (turned off if the system reduces motion)",
+      ],
+      fr: [
+        "Vue Match : nouvelle section Erreurs (morts sous flash alliée, flashs alliées longues, coéquipiers tués)",
+        "Vue Match : l'analyse ne disparaît plus quand on revient du viewer",
+        "Démos récemment ouvertes sur l'accueil",
+        "Confirmation avant de quitter une démo",
+        "Calques de la carte en icônes, Trajectoires montre la traînée de chaque joueur",
+        "Détail utilitaires : case à cocher, masqué quand le round n'en a pas",
+        "Chargement des démos plus rapide",
+        "Petites animations dans l'interface (coupées si le système réduit les animations)",
+      ],
+      ru: [
+        "Вид матча: новый раздел «Ошибки» (смерти под своей флешкой, долгие свои флешки, убитые союзники)",
+        "Вид матча: анализ больше не пропадает при возврате из вьюера",
+        "Недавно открытые демки на главном экране",
+        "Подтверждение перед выходом из демки",
+        "Слои карты в виде иконок, «Траектории» показывают след каждого игрока",
+        "Детали гранат: чекбокс, скрыт, если в раунде их нет",
+        "Демки загружаются быстрее",
+        "Небольшие анимации в интерфейсе (отключаются, если система сокращает анимации)",
+      ],
+    },
   },
   {
     version: "1.0.0",
     date: "2026-11-06",
-    items: [
-      "Build Windows portable en un seul .exe",
-      "Vue 3D des maps",
-      "Logo et nom DanCS",
-    ],
+    items: {
+      en: ["Portable Windows build as a single .exe", "3D view of the maps", "DanCS logo and name"],
+      fr: ["Build Windows portable en un seul .exe", "Vue 3D des maps", "Logo et nom DanCS"],
+      ru: ["Портативная сборка для Windows в одном .exe", "3D-вид карт", "Логотип и название DanCS"],
+    },
   },
   {
     version: "0.x",
     date: "2026-11-05",
-    items: [
-      "Import de démo CS2 et replay 2D",
-      "Icônes, sons et stats des joueurs",
-      "Cône de vision coupé par les murs et les smokes",
-      "Smokes cassées par une HE",
-    ],
+    items: {
+      en: [
+        "CS2 demo import and 2D replay",
+        "Icons, sounds and player stats",
+        "Vision cone blocked by walls and smokes",
+        "Smokes cleared by an HE",
+      ],
+      fr: [
+        "Import de démo CS2 et replay 2D",
+        "Icônes, sons et stats des joueurs",
+        "Cône de vision coupé par les murs et les smokes",
+        "Smokes cassées par une HE",
+      ],
+      ru: [
+        "Импорт демок CS2 и 2D-реплей",
+        "Иконки, звуки и статистика игроков",
+        "Конус обзора перекрывается стенами и смоками",
+        "Смоки, пробитые HE",
+      ],
+    },
   },
 ];

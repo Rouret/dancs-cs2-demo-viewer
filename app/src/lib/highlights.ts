@@ -1,5 +1,6 @@
 // Highlights du match, calculés à partir des événements de la démo, comme lib/errors.
 import type { Damage, Kill, MatchInfo, Nade } from "./types";
+import { m } from "../i18n/lib";
 
 /** s : écart max entre deux kills d'une même série « d'un coup ». */
 export const BURST_GAP = 6;
@@ -10,8 +11,9 @@ export const UTIL_DMG_MIN = 60;
 
 export type HighlightKind = "multiKill" | "utilDamage";
 export const HIGHLIGHT_KINDS: { key: HighlightKind; label: string; title: string }[] = [
-  { key: "multiKill", label: "Multi-kill", title: `${BURST_MIN} kills ou plus, moins de ${BURST_GAP} s entre chaque` },
-  { key: "utilDamage", label: "Grenade rentable", title: `Une HE ou une molotov qui fait ${UTIL_DMG_MIN} dégâts ou plus à plusieurs ennemis` },
+  // Getters : textes lus dans la langue courante.
+  { key: "multiKill", get label() { return m("multiKill"); }, get title() { return m("multiKillTitle", { min: BURST_MIN, gap: BURST_GAP }); } },
+  { key: "utilDamage", get label() { return m("utilDamage"); }, get title() { return m("utilDamageTitle", { dmg: UTIL_DMG_MIN }); } },
 ];
 
 export interface Highlight {

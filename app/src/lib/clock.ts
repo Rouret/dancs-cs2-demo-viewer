@@ -1,4 +1,5 @@
 import { MatchInfo, Round } from "./types";
+import { m } from "../i18n/lib";
 
 const ROUND_TIME = 115; // 1:55
 const BOMB_TIME = 40;
@@ -17,7 +18,7 @@ export interface RoundClock {
 /** Horloge du round telle qu'affichée en jeu. */
 export function roundClock(info: MatchInfo, r: Round, tick: number): RoundClock {
   const tr = info.tickrate;
-  if (tick >= r.endTick) return { phase: "over", label: "Fin du round", seconds: 0 };
+  if (tick >= r.endTick) return { phase: "over", label: m("roundOver"), seconds: 0 };
   if (tick < r.freezeEndTick) {
     const s = (r.freezeEndTick - tick) / tr;
     return { phase: "freeze", label: fmt(s), seconds: s };
@@ -38,16 +39,17 @@ export function sinceFreeze(info: MatchInfo, r: Round, tick: number): string {
 
 /** « Round 4 à 1:48 » : numéro du round et horloge du jeu à ce moment. */
 export function when(info: MatchInfo, round: number, tick: number): string {
-  return `Round ${round + 1} à ${sinceFreeze(info, info.rounds[round], tick)}`;
+  return m("when", { round: round + 1, time: sinceFreeze(info, info.rounds[round], tick) });
 }
 
+// Getters : textes lus dans la langue courante.
 export const REASONS: Record<string, string> = {
-  ct_killed: "CT éliminés",
-  t_killed: "T éliminés",
-  bomb_exploded: "Bombe explosée",
-  bomb_defused: "Bombe désamorcée",
-  time_ran_out: "Temps écoulé",
-  target_saved: "Temps écoulé",
-  t_surrender: "Abandon T",
-  ct_surrender: "Abandon CT",
+  get ct_killed() { return m("ctKilled"); },
+  get t_killed() { return m("tKilled"); },
+  get bomb_exploded() { return m("bombExploded"); },
+  get bomb_defused() { return m("bombDefused"); },
+  get time_ran_out() { return m("timeRanOut"); },
+  get target_saved() { return m("timeRanOut"); },
+  get t_surrender() { return m("tSurrender"); },
+  get ct_surrender() { return m("ctSurrender"); },
 };

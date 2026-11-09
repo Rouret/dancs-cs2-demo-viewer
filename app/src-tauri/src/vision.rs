@@ -38,13 +38,13 @@ pub fn mesh_bytes(map: &str) -> Result<std::borrow::Cow<'static, [u8]>, String> 
             "de_ancient", "de_anubis", "de_cache", "de_dust2", "de_inferno", "de_mirage", "de_nuke",
             "de_overpass", "de_train", "de_vertigo"
         );
-        embedded.map(std::borrow::Cow::Borrowed).ok_or_else(|| format!("Pas de géométrie pour {map}"))
+        embedded.map(std::borrow::Cow::Borrowed).ok_or_else(|| format!("noGeometry: {map}"))
     }
     #[cfg(debug_assertions)]
     {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../geometry").join(format!("{map}.mesh"));
         std::fs::read(&path).map(std::borrow::Cow::Owned).map_err(|_| {
-            format!("Géométrie absente pour {map} : lancez scripts/download_geometry.py ({})", path.display())
+            format!("noGeometry: {map} (dev: run scripts/download_geometry.py, {})", path.display())
         })
     }
 }
@@ -52,18 +52,18 @@ pub fn mesh_bytes(map: &str) -> Result<std::borrow::Cow<'static, [u8]>, String> 
 /// Charge `<map>.mesh` (en-tête : "AWMH", version 1, nb sommets, nb triangles ; puis sommets
 /// f32 x3 et triangles u32 x3, little endian) et construit son BVH.
 pub fn load_mesh(map: &str) -> Result<TriMesh, String> {
-    parse_mesh(&mesh_bytes(map)?).map_err(|e| format!("{map}.mesh : {e}"))
+    parse_mesh(&mesh_bytes(map)?).map_err(|e| format!("meshInvalid: {map}.mesh: {e}"))
 }
 
 fn parse_mesh(d: &[u8]) -> Result<TriMesh, String> {
     let u32_at = |o: usize| u32::from_le_bytes(d[o..o + 4].try_into().unwrap());
     if d.len() < 16 || &d[..4] != b"AWMH" || u32_at(4) != 1 {
-        return Err("format de maillage inconnu (attendu AWMH v1)".into());
+        return Err("unknown mesh format (expected AWMH v1)".into());
     }
     let (nv, nt) = (u32_at(8) as usize, u32_at(12) as usize);
     let tris_at = 16 + nv * 12;
     if d.len() < tris_at + nt * 12 {
-        return Err("maillage tronqué".into());
+        return Err("truncated mesh".into());
     }
     let f = |o: usize| f32::from_le_bytes(d[o..o + 4].try_into().unwrap());
     let verts = (0..nv).map(|i| Vector::new(f(16 + i * 12), f(20 + i * 12), f(24 + i * 12))).collect();
@@ -74,7 +74,7 @@ fn parse_mesh(d: &[u8]) -> Result<TriMesh, String> {
         })
         .filter(|t| t.iter().all(|&v| (v as usize) < nv))
         .collect();
-    TriMesh::new(verts, tris).map_err(|e| format!("maillage invalide : {e:?}"))
+    TriMesh::new(verts, tris).map_err(|e| format!("invalid mesh: {e:?}"))
 }
 
 /// Vision d'un round, en binaire (Float32Array côté interface) :

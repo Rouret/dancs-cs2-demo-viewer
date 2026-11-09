@@ -6,6 +6,7 @@ import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { Kill, MatchInfo } from "../lib/types";
 import { Glyph, Icon } from "./Icon";
 import { share } from "./table";
+import { m } from "../i18n/match";
 
 const TRADE = 5; // s : une mort vengée dans ce délai est « tradée »
 const MIN_FLASH = 1; // s : un ennemi aveuglé moins longtemps ne compte pas
@@ -144,28 +145,30 @@ function totals(slot: number, rs: PlayerRound[]): Totals {
 type Col = keyof Omit<Totals, "slot" | "rounds">;
 /** Groupes de colonnes, affichés au-dessus des en-têtes. */
 const GROUPS = [
-  { label: "Combat", from: "k" },
-  { label: "Duels", from: "fk" },
-  { label: "Utilitaires", from: "fa" },
+  { label: "groupCombat", from: "k" },
+  { label: "groupDuels", from: "fk" },
+  { label: "utility", from: "fa" },
 ] as const;
 /** Valeur qui rend une case « meilleure » : plus haut = mieux, sauf les morts. */
 const score = (t: Totals, key: Col) => (key === "d" ? -t.d : key === "fk" ? t.fk - t.fd : (t[key] as number));
 /** Colonnes affichées avec une barre proportionnelle. */
 const BARS = new Set<Col>(["adr", "kast"]);
-const COLS: { key: Col; label: string; title: string }[] = [
-  { key: "k", label: "K", title: "Kills (sur des ennemis)" },
-  { key: "d", label: "D", title: "Morts" },
-  { key: "a", label: "A", title: "Rounds avec au moins un assist" },
-  { key: "adr", label: "ADR", title: "Dégâts moyens par round" },
-  { key: "kast", label: "KAST", title: "Part des rounds avec un kill, un assist, survécu ou mort vengée" },
-  { key: "hs", label: "%HS", title: "Part de kills en headshot" },
-  { key: "fk", label: "FK–FD", title: "Opening duels : premier kill du round – premier mort du round" },
-  { key: "trades", label: "Trades", title: `Kills de vengeance (tueur d'un coéquipier abattu dans les ${TRADE} s)` },
-  { key: "multi", label: "2K+", title: "Rounds à 2 kills ou plus" },
-  { key: "clutchWon", label: "Clutch", title: "Situations 1 contre X : gagnées / jouées" },
-  { key: "fa", label: "FA", title: "Assists flash" },
-  { key: "ef", label: "EF", title: `Ennemis flashés (au moins ${MIN_FLASH} s)` },
+const COLS: { key: Col; label: string; title: () => string }[] = [
+  { key: "k", label: "K", title: () => m("killsTitle") },
+  { key: "d", label: "D", title: () => m("deaths") },
+  { key: "a", label: "A", title: () => m("assistsTitle") },
+  { key: "adr", label: "ADR", title: () => m("adrTitle") },
+  { key: "kast", label: "KAST", title: () => m("kastTitle") },
+  { key: "hs", label: "%HS", title: () => m("hsTitle") },
+  { key: "fk", label: "FK–FD", title: () => m("fkTitle") },
+  { key: "trades", label: "trades", title: () => m("tradesTitle", { s: TRADE }) },
+  { key: "multi", label: "2K+", title: () => m("multiTitle") },
+  { key: "clutchWon", label: "clutch", title: () => m("clutchTitle") },
+  { key: "fa", label: "FA", title: () => m("faTitle") },
+  { key: "ef", label: "EF", title: () => m("efTitle", { s: MIN_FLASH }) },
 ];
+/** Libellé d'en-tête : les abréviations restent telles quelles, les mots se traduisent. */
+const colLabel = (l: string) => (l === "trades" || l === "clutch" ? m(l) : l);
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -219,7 +222,7 @@ export function MatchPlayers({ info, teams, members, teamOf, cls, jump }: Props)
       <div className="seg">
         {(["all", "CT", "T"] as const).map((s) => (
           <button key={s} className={`${side === s ? "on" : ""} ${s === "CT" ? "ct" : s === "T" ? "t" : ""}`} onClick={() => setSide(s)}>
-            {s === "all" ? "Match" : `Side ${s}`}
+            {s === "all" ? m("match") : m("side", { side: s })}
           </button>
         ))}
       </div>
@@ -233,21 +236,21 @@ export function MatchPlayers({ info, teams, members, teamOf, cls, jump }: Props)
               const end = i + 1 < GROUPS.length ? COLS.findIndex((c) => c.key === GROUPS[i + 1].from) : COLS.length;
               return (
                 <th key={g.label} colSpan={end - at} className="gs">
-                  {g.label}
+                  {m(g.label)}
                 </th>
               );
             })}
           </tr>
           <tr>
-            <th className="name">Joueur</th>
+            <th className="name">{m("player")}</th>
             {COLS.map((c) => (
               <th
                 key={c.key}
-                title={c.title}
+                title={c.title()}
                 className={`sortable${sort === c.key ? " on" : ""}${starts.has(c.key) ? " gs" : ""}`}
                 onClick={() => setSort(c.key)}
               >
-                {c.label}
+                {colLabel(c.label)}
               </th>
             ))}
           </tr>
@@ -332,13 +335,13 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
   ];
 
   return (
-    <aside className="mv-drawer" role="dialog" aria-label={`Détail de ${info.players[slot].name}`}>
+    <aside className="mv-drawer" role="dialog" aria-label={m("playerDetail", { name: info.players[slot].name })}>
       <header className="mv-drawer-head">
         <div>
           <h2 className={cls(slot)}>{info.players[slot].name}</h2>
-          <p>{teamOf[slot]}{side !== "all" && ` – side ${side} seulement`} – ↑ ↓ joueur suivant, Échap pour fermer</p>
+          <p>{teamOf[slot]}{side !== "all" && ` – ${m("sideOnly", { side })}`} – {m("drawerKeys")}</p>
         </div>
-        <button className="btn btn-icon" onClick={onClose} title="Fermer (Échap)" aria-label="Fermer">
+        <button className="btn btn-icon" onClick={onClose} title={m("closeTitle")} aria-label={m("close")}>
           <Glyph name="close" />
         </button>
       </header>
@@ -346,16 +349,16 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
         <Chip label="K–D–A" value={`${t.k}–${t.d}–${t.a}`} />
         <Chip label="ADR" value={Math.round(t.adr)} />
         <Chip label="KAST" value={pct(t.kast)} />
-        <Chip label="Opening" value={`${t.fk}–${t.fd}`} />
-        <Chip label="Clutchs" value={t.clutchPlayed ? `${t.clutchWon}/${t.clutchPlayed}` : "–"} />
+        <Chip label={m("opening")} value={`${t.fk}–${t.fd}`} />
+        <Chip label={m("clutches")} value={t.clutchPlayed ? `${t.clutchWon}/${t.clutchPlayed}` : "–"} />
       </dl>
 
-      <h3>Forme – dégâts par round</h3>
+      <h3>{m("formTitle")}</h3>
       <FormChart rounds={rounds} />
-      <h3>Où il gagne et perd ses duels</h3>
+      <h3>{m("duelMapTitle")}</h3>
       <DuelMap info={info} rounds={rounds} cls={cls} jump={(r, tick) => jump(r, tick, slot)} />
 
-      <h3>Ses morts ({played.filter((r) => r.death).length})</h3>
+      <h3>{m("deathsTitle", { n: played.filter((r) => r.death).length })}</h3>
       <ul className="mv-incidents mv-deaths">
         {played
           .filter((r) => r.death)
@@ -363,22 +366,22 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
             const k = r.death!;
             return (
               <li key={r.round}>
-                <button onClick={() => jump(r.round, k.tick, slot)} title="Voir cette mort dans le viewer">
+                <button onClick={() => jump(r.round, k.tick, slot)} title={m("seeDeath")}>
                   <span className="mv-when">{when(info, r.round, k.tick)}</span>
                   <Icon name={killIcon(k.weapon)} size={15} title={killWeapon(k.weapon)} />
                   <span className={k.attacker !== null ? cls(k.attacker) : ""}>
-                    {k.attacker === null || k.attacker === slot ? "suicide / monde" : info.players[k.attacker].name}
+                    {k.attacker === null || k.attacker === slot ? m("suicideWorld") : info.players[k.attacker].name}
                   </span>
-                  {k.headshot && <Icon name="icon_headshot" folder="deathnotice" size={13} title="Headshot" />}
-                  {blindAt(k.tick) && <span className="tag">flashé</span>}
-                  <span className={`tag ${r.traded ? "ok" : "bad"}`}>{r.traded ? "vengé" : "non vengé"}</span>
+                  {k.headshot && <Icon name="icon_headshot" folder="deathnotice" size={13} title={m("headshot")} />}
+                  {blindAt(k.tick) && <span className="tag">{m("flashedTag")}</span>}
+                  <span className={`tag ${r.traded ? "ok" : "bad"}`}>{r.traded ? m("traded") : m("untraded")}</span>
                 </button>
               </li>
             );
           })}
       </ul>
 
-      <h3>Duels</h3>
+      <h3>{m("groupDuels")}</h3>
       <table className="table compact mv-duels">
         <tbody>
           {opponents.map((o) => {
@@ -386,7 +389,7 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
             return (
               <tr key={o} className={cls(o)}>
                 <td className={`name ${cls(o)}`}>{info.players[o].name}</td>
-                <td className={a > b ? "pos" : a < b ? "neg" : ""} title={`Il l'a tué ${a} fois, l'inverse ${b} fois`}>
+                <td className={a > b ? "pos" : a < b ? "neg" : ""} title={m("duelTitle", { a, b })}>
                   {a} – {b}
                 </td>
               </tr>
@@ -423,7 +426,7 @@ function FormChart({ rounds }: { rounds: PlayerRound[] }) {
       <line x1={0} x2={rounds.length * COL} y1={y(100)} y2={y(100)} className="mv-grid" />
       {rounds.map((r, i) => (
         <rect key={i} x={i * COL + 3} y={y(r.dmg)} width={COL - 6} height={H - y(r.dmg)} className={`mv-bar ${r.side.toLowerCase()}`}>
-          <title>{`R${r.round + 1} – ${r.dmg} dégâts`}</title>
+          <title>{`R${r.round + 1} – ${m("dmgN", { n: r.dmg })}`}</title>
         </rect>
       ))}
       <polyline points={avg.map((v, i) => `${i * COL + COL / 2},${y(v)}`).join(" ")} className="mv-avg" />
@@ -432,12 +435,12 @@ function FormChart({ rounds }: { rounds: PlayerRound[] }) {
 }
 
 type Mark = "kill" | "trade" | "traded" | "untraded" | "failed";
-const MARKS: { key: Mark; label: string; title: string }[] = [
-  { key: "kill", label: "Kills", title: "Ses kills hors trades" },
-  { key: "trade", label: "Trades gagnés", title: `Il venge un coéquipier dans les ${TRADE} s` },
-  { key: "failed", label: "Trades perdus", title: `Il meurt en allant venger un coéquipier (son tueur venait d'en tuer un dans les ${TRADE} s)` },
-  { key: "traded", label: "Morts vengées", title: "Un coéquipier l'a vengé" },
-  { key: "untraded", label: "Morts non vengées", title: "Personne ne l'a vengé" },
+const marks = (): { key: Mark; label: string; title: string }[] => [
+  { key: "kill", label: m("markKills"), title: m("markKillsTitle") },
+  { key: "trade", label: m("markTrade"), title: m("markTradeTitle", { s: TRADE }) },
+  { key: "failed", label: m("markFailed"), title: m("markFailedTitle", { s: TRADE }) },
+  { key: "traded", label: m("markTraded"), title: m("markTradedTitle") },
+  { key: "untraded", label: m("markUntraded"), title: m("markUntradedTitle") },
 ];
 
 /**
@@ -466,11 +469,12 @@ function DuelMap({
         k: d, me: d.victimPos, foe: d.attacker !== d.victim ? d.attackerPos : null, other: d.attacker,
       });
   }
-  if (!events.some((e) => e.me)) return <p className="muted small">Positions absentes : réouvre la démo pour les calculer.</p>;
-  const count = (m: Mark) => events.filter((e) => e.mark === m).length;
+  if (!events.some((e) => e.me)) return <p className="muted small">{m("noPositions")}</p>;
+  const MARKS = marks();
+  const count = (k: Mark) => events.filter((e) => e.mark === k).length;
   const shown = events.filter((e) => e.me && !hidden.has(e.mark));
   const xy = (p: [number, number, number]) => toRadar(cal, p[0], p[1]);
-  const toggle = (m: Mark) => setHidden((h) => { const n = new Set(h); if (n.has(m)) n.delete(m); else n.add(m); return n; });
+  const toggle = (k: Mark) => setHidden((h) => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   return (
     <>
@@ -489,7 +493,7 @@ function DuelMap({
           const foe = e.foe ? xy(e.foe) : null;
           return (
             <g key={i} className={`mv-mark ${e.mark}`} onClick={() => jump(e.k.round, e.k.tick)}>
-              <title>{`R${e.k.round + 1} – ${MARKS.find((m) => m.key === e.mark)!.label} – ${
+              <title>{`R${e.k.round + 1} – ${MARKS.find((x) => x.key === e.mark)!.label} – ${
                 e.other !== null && e.other >= 0 ? info.players[e.other].name : "?"
               } – ${killWeapon(e.k.weapon)}`}</title>
               {foe && <line x1={x} y1={y} x2={foe[0]} y2={foe[1]} className="mv-mark-line" />}
@@ -501,7 +505,7 @@ function DuelMap({
           );
         })}
       </svg>
-      <p className="muted small">Marque : sa position. Petit point : l'adversaire. Clique une marque pour revoir le duel.</p>
+      <p className="muted small">{m("duelMapNote")}</p>
     </>
   );
 }

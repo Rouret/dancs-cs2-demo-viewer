@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useViewer } from "../lib/store";
 import { FLAG, MatchInfo } from "../lib/types";
 import { share } from "./table";
+import { m } from "../i18n/match";
 
 export const UTILITY = new Set(["hegrenade", "inferno", "molotov", "incgrenade", "flashbang", "smokegrenade", "decoy"]);
 
@@ -57,24 +58,24 @@ export function RoundStats() {
     <div className="stats">
       <div className="seg fill">
         <button className={scope === "round" ? "on" : ""} onClick={() => setScope("round")}>
-          Round {info.rounds[round].num}
+          {m("roundN", { n: info.rounds[round].num })}
         </button>
         <button className={scope === "match" ? "on" : ""} onClick={() => setScope("match")}>
-          Match (rounds 1–{info.rounds[round].num})
+          {m("matchUpTo", { n: info.rounds[round].num })}
         </button>
       </div>
       <table className="table compact">
         <thead>
           <tr>
-            <th className="name">Joueur</th>
-            <th title="Kills">K</th>
-            <th title="Morts">D</th>
-            <th title="Assists">A</th>
-            <th title="Part de kills en headshot">%HS</th>
-            <th title={scope === "round" ? "Dégâts infligés" : "Dégâts moyens par round (ADR)"}>
-              {scope === "round" ? "Dégâts" : "ADR"}
+            <th className="name">{m("player")}</th>
+            <th title={m("kills")}>K</th>
+            <th title={m("deaths")}>D</th>
+            <th title={m("assists")}>A</th>
+            <th title={m("hsTitle")}>%HS</th>
+            <th title={scope === "round" ? m("dmgDealt") : m("adrLong")}>
+              {scope === "round" ? m("damage") : "ADR"}
             </th>
-            <th title="Dégâts infligés avec les grenades (HE, molotov)">Util.</th>
+            <th title={m("utilTitle")}>{m("util")}</th>
           </tr>
         </thead>
         <tbody>
@@ -103,7 +104,7 @@ export function RoundStats() {
         </tbody>
       </table>
       <p className="note">
-        Compté jusqu'à l'instant affiché. {scope === "match" && "ADR et Util. : moyenne par round."}
+        {m("countedUntilNow")} {scope === "match" && m("perRoundNote")}
       </p>
     </div>
   );

@@ -10,11 +10,11 @@ import { Glyph, TintIcon } from "./Icon";
 import { MatchPlayers } from "./MatchPlayers";
 import { dec, share } from "./table";
 import { COLORS } from "./render";
+import { m } from "../i18n/match";
 
 const KINDS: NadeKind[] = ["smoke", "flash", "he", "molotov"];
-const NADE_NAMES: Record<NadeKind, string> = {
-  smoke: "Smokes", flash: "Flashs", he: "HE", molotov: "Molotovs", decoy: "Decoys",
-};
+const nadeName = (k: NadeKind) =>
+  m(({ smoke: "nadeSmoke", flash: "nadeFlash", he: "nadeHe", molotov: "nadeMolotov", decoy: "nadeDecoy" } as const)[k]);
 const DMG_UTIL = new Set(["hegrenade", "inferno", "molotov", "incgrenade"]);
 
 /** Récap du match entier : joueurs (avec détail par joueur), heatmaps des utilitaires, erreurs d'utilitaires. */
@@ -42,8 +42,8 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
       <div className="mv-page">
         <section className="mv-section">
           <header className="mv-section-head">
-            <h2>Joueurs</h2>
-            <p>Clique un en-tête pour trier, une ligne pour ouvrir le détail du joueur.</p>
+            <h2>{m("players")}</h2>
+            <p>{m("playersHint")}</p>
           </header>
           <div className="card">
             <MatchPlayers info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
@@ -52,8 +52,8 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
         <div className="mv-pair">
           <section className="mv-section">
             <header className="mv-section-head">
-              <h2>Utilitaires</h2>
-              <p>Où chaque grenade a éclaté sur le match. Clique une case pour la liste des lancers.</p>
+              <h2>{m("utility")}</h2>
+              <p>{m("utilityHint")}</p>
             </header>
             <div className="card">
               <NadeHeatmap info={info} teams={teams} teamOf={teamOf} jump={jump} />
@@ -61,8 +61,8 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
           </section>
           <section className="mv-section">
             <header className="mv-section-head">
-              <h2>Erreurs d'utilitaires</h2>
-              <p>Flashs, HE et molotovs qui ont touché un coéquipier. Clique un joueur pour dérouler ses erreurs.</p>
+              <h2>{m("utilErrors")}</h2>
+              <p>{m("utilErrorsHint")}</p>
             </header>
             <div className="card">
               <UtilityErrors info={info} teams={teams} members={members} teamOf={teamOf} cls={cls} jump={jump} />
@@ -71,8 +71,8 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
         </div>
         <section className="mv-section">
           <header className="mv-section-head">
-            <h2>Erreurs</h2>
-            <p>Les erreurs relevées sur le match, par type. Clique une ligne pour la revoir dans le viewer.</p>
+            <h2>{m("errors")}</h2>
+            <p>{m("errorsHint")}</p>
           </header>
           <div className="card">
             <ErrorList info={info} teamOf={teamOf} cls={cls} jump={jump} />
@@ -80,8 +80,8 @@ export function MatchView({ onOpenRound }: { onOpenRound: () => void }) {
         </section>
         <section className="mv-section">
           <header className="mv-section-head">
-            <h2>Highlights</h2>
-            <p>Multi-kills et grenades qui ont fait mal à plusieurs ennemis. Clique une ligne pour la revoir dans le viewer.</p>
+            <h2>{m("highlights")}</h2>
+            <p>{m("highlightsHint")}</p>
           </header>
           <div className="card">
             <HighlightList info={info} teamOf={teamOf} cls={cls} jump={jump} />
@@ -165,17 +165,17 @@ function NadeHeatmap({ info, teams, teamOf, jump }: Pick<Props, "info" | "teams"
       <div className="mv-filters">
         <div className="seg">
           <button className={kind === "all" ? "on" : ""} onClick={() => setKind("all")}>
-            Toutes
+            {m("allNades")}
           </button>
           {KINDS.map((k) => (
-            <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)} title={NADE_NAMES[k]}>
-              <TintIcon name={NADE_ICONS[k]} color={COLORS.nade[k]} /> {NADE_NAMES[k]}
+            <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)} title={nadeName(k)}>
+              <TintIcon name={NADE_ICONS[k]} color={COLORS.nade[k]} /> {nadeName(k)}
             </button>
           ))}
         </div>
         <div className="seg">
           <button className={team === "all" ? "on" : ""} onClick={() => setTeam("all")}>
-            Les deux équipes
+            {m("bothTeams")}
           </button>
           {teams.map((t, i) => (
             <button key={t} className={`${team === t ? "on" : ""} ${i ? "t" : "ct"}`} onClick={() => setTeam(t)}>
@@ -190,7 +190,7 @@ function NadeHeatmap({ info, teams, teamOf, jump }: Pick<Props, "info" | "teams"
               className={`${side === s ? "on" : ""} ${s === "CT" ? "ct" : s === "T" ? "t" : ""}`}
               onClick={() => setSide(s)}
             >
-              {s === "all" ? "Les deux sides" : `Side ${s}`}
+              {s === "all" ? m("bothSides") : m("side", { side: s })}
             </button>
           ))}
         </div>
@@ -198,9 +198,9 @@ function NadeHeatmap({ info, teams, teamOf, jump }: Pick<Props, "info" | "teams"
           className={`btn btn-sm btn-line${prob ? " on" : ""}`}
           aria-pressed={prob}
           onClick={() => setProb((p) => !p)}
-          title="Part des rounds où au moins une de ces grenades a éclaté dans la case"
+          title={m("roundShareTitle")}
         >
-          % de rounds
+          {m("roundShare")}
         </button>
       </div>
       <div className="mv-heat-body">
@@ -223,7 +223,7 @@ function NadeHeatmap({ info, teams, teamOf, jump }: Pick<Props, "info" | "teams"
                 strokeWidth={3}
               >
                 <title>
-                  {`${c.nades.length} grenade(s) – ${c.rounds.size} round(s) sur ${rounds} (${Math.round((c.rounds.size / rounds) * 100)} %)`}
+                  {m("cellTitle", { nades: c.nades.length, rounds: c.rounds.size, total: rounds, pct: Math.round((c.rounds.size / rounds) * 100) })}
                 </title>
               </rect>
               {prob && v / top >= 0.25 && (
@@ -236,11 +236,11 @@ function NadeHeatmap({ info, teams, teamOf, jump }: Pick<Props, "info" | "teams"
         })}
       </svg>
       <div className="mv-legend">
-        <span>{prob ? "0 %" : "peu"}</span>
+        <span>{prob ? m("legendPctLow") : m("legendLow")}</span>
         <span className="mv-ramp" style={{ background: `linear-gradient(90deg, ${RAMP.join(",")})` }} />
-        <span>{prob ? `${Math.round(top * 100)} % des rounds` : "beaucoup"}</span>
+        <span>{prob ? m("legendPctHigh", { pct: Math.round(top * 100) }) : m("legendHigh")}</span>
         <span className="mv-legend-n mono">
-          {nades.length} grenades – {rounds} rounds
+          {m("legendCount", { nades: nades.length, rounds })}
         </span>
       </div>
       {list.length > 0 && (
@@ -249,7 +249,7 @@ function NadeHeatmap({ info, teams, teamOf, jump }: Pick<Props, "info" | "teams"
             .sort((a, b) => a.throwTick - b.throwTick)
             .map((n, i) => (
               <li key={i}>
-                <button onClick={() => jump(n.round, n.throwTick, n.thrower)} title="Voir ce lancer dans le viewer">
+                <button onClick={() => jump(n.round, n.throwTick, n.thrower)} title={m("seeThrow")}>
                   <span className="mv-when">{when(info, n.round, n.throwTick)}</span>
                   <TintIcon name={NADE_ICONS[n.kind]} color={COLORS.nade[n.kind]} />
                   <span className={sideOf(n) === "CT" ? "ct" : sideOf(n) === "T" ? "t" : ""}>
@@ -285,14 +285,17 @@ interface Incident {
 const utilName = (w: string) => (w === "hegrenade" ? "HE" : "Molotov");
 
 type ErrCol = "flashes" | "white" | "flashSec" | "dmg" | "kills";
-const ERR_COLS: { key: ErrCol; label: string; title: string }[] = [
-  { key: "flashes", label: "Flashs alliés", title: `Coéquipiers aveuglés par ses flashs (au moins ${MIN_FLASH} s)` },
-  { key: "white", label: "Blancs", title: "Dont coéquipiers complètement aveuglés (flash de 3 s et plus)" },
-  { key: "flashSec", label: "Durée", title: "Durée totale d'aveuglement des coéquipiers" },
-  { key: "dmg", label: "Dégâts alliés", title: "Dégâts infligés aux coéquipiers avec HE et molotov" },
-  { key: "kills", label: "Kills alliés", title: "Coéquipiers tués avec HE et molotov" },
+const ERR_KEYS: ErrCol[] = ["flashes", "white", "flashSec", "dmg", "kills"];
+const errCols = (): { key: ErrCol; label: string; title: string }[] => [
+  { key: "flashes", label: m("colTeamFlashes"), title: m("colTeamFlashesTitle", { s: MIN_FLASH }) },
+  { key: "white", label: m("colWhite"), title: m("colWhiteTitle") },
+  { key: "flashSec", label: m("colDuration"), title: m("colDurationTitle") },
+  { key: "dmg", label: m("colTeamDmg"), title: m("colTeamDmgTitle") },
+  { key: "kills", label: m("colTeamKills"), title: m("colTeamKillsTitle") },
 ];
-const errValue = (key: ErrCol, v: number) => (key === "flashSec" ? `${dec(v)} s` : String(v));
+const errValue = (key: ErrCol, v: number) => (key === "flashSec" ? m("secs", { s: dec(v) }) : String(v));
+/** Nom affiché d'un utilitaire (utilName). */
+const utilLabel = (w: string) => (w === "Molotov" ? m("molotov") : w);
 
 /** Gravité d'une victime dans un incident, de 1 (léger) à 3 (grave) : pilote la couleur. */
 function severity(i: Incident, k: number): 1 | 2 | 3 {
@@ -361,7 +364,7 @@ function UtilityErrors({ info, teams, members, teamOf, cls, jump }: Props) {
   };
   const sums = info.players.map((_, s) => sumOf(s));
   const max = Object.fromEntries(
-    ERR_COLS.map((c) => [c.key, Math.max(0, ...members.flat().map((s) => sums[s][c.key]))]),
+    ERR_KEYS.map((k) => [k, Math.max(0, ...members.flat().map((s) => sums[s][k]))]),
   ) as Record<ErrCol, number>;
 
   return (
@@ -369,8 +372,8 @@ function UtilityErrors({ info, teams, members, teamOf, cls, jump }: Props) {
       <table className="table mv-errors">
         <thead>
           <tr>
-            <th className="name">Joueur</th>
-            {ERR_COLS.map((c) => (
+            <th className="name">{m("player")}</th>
+            {errCols().map((c) => (
               <th key={c.key} title={c.title} className={`sortable${sort === c.key ? " on" : ""}`} onClick={() => setSort(c.key)}>
                 {c.label}
               </th>
@@ -392,8 +395,8 @@ function UtilityErrors({ info, teams, members, teamOf, cls, jump }: Props) {
             return [
               <tr key={`team-${ti}`} className={`group ${ti ? "t" : "ct"}`}>
                 <td className={`name ${ti ? "t" : "ct"}`}>{teams[ti]}</td>
-                {ERR_COLS.map((c) => (
-                  <td key={c.key}>{errValue(c.key, sum[c.key])}</td>
+                {ERR_KEYS.map((k) => (
+                  <td key={k}>{errValue(k, sum[k])}</td>
                 ))}
               </tr>,
               ...[...team].sort((a, b) => sums[b][sort] - sums[a][sort] || sums[b].flashSec - sums[a].flashSec).flatMap((s) => {
@@ -410,13 +413,13 @@ function UtilityErrors({ info, teams, members, teamOf, cls, jump }: Props) {
                       <span className="mv-caret">{has && <Glyph name={isOpen ? "down" : "right"} size={14} />}</span>
                       {info.players[s].name}
                     </td>
-                    {ERR_COLS.map((c) =>
-                      r[c.key] ? (
-                        <td key={c.key} className="heat" style={share(r[c.key], max[c.key])}>
-                          {errValue(c.key, r[c.key])}
+                    {ERR_KEYS.map((k) =>
+                      r[k] ? (
+                        <td key={k} className="heat" style={share(r[k], max[k])}>
+                          {errValue(k, r[k])}
                         </td>
                       ) : (
-                        <td key={c.key} className="zero">–</td>
+                        <td key={k} className="zero">–</td>
                       ),
                     )}
                   </tr>
@@ -429,19 +432,19 @@ function UtilityErrors({ info, teams, members, teamOf, cls, jump }: Props) {
                       <ul className="mv-incidents">
                         {incidents[s].map((i, k) => (
                           <li key={k}>
-                            <button onClick={() => jump(i.round, i.tick, s)} title="Voir ce moment dans le viewer">
+                            <button onClick={() => jump(i.round, i.tick, s)} title={m("seeMoment")}>
                               <span className="mv-when">{when(info, i.round, i.tick)}</span>
-                              <span className="tag mv-kind">{i.kind === "flash" ? "Flash" : i.weapon}</span>
-                              {i.kind === "kill" && <span className="sev-3">a tué</span>}
+                              <span className="tag mv-kind">{i.kind === "flash" ? m("flash") : utilLabel(i.weapon)}</span>
+                              {i.kind === "kill" && <span className="sev-3">{m("killed")}</span>}
                               {i.victims.map((v, k) => (
                                 <span key={v} className={`mv-victim sev-${severity(i, k)}`}>
                                   {info.players[v].name}
                                   {i.kind !== "kill" && (
-                                    <b>{i.kind === "flash" ? `${dec(i.parts[k])} s` : `${i.parts[k]} dégâts`}</b>
+                                    <b>{i.kind === "flash" ? m("secs", { s: dec(i.parts[k]) }) : m("dmgN", { n: i.parts[k] })}</b>
                                   )}
                                   {i.fatal[k] && (
-                                    <em className="mv-fatal" title={`Mort aveuglé ou dans les ${FLASH_DEATH_GRACE} s après`}>
-                                      mort
+                                    <em className="mv-fatal" title={m("deadTitle", { s: FLASH_DEATH_GRACE })}>
+                                      {m("dead")}
                                     </em>
                                   )}
                                 </span>
@@ -458,12 +461,8 @@ function UtilityErrors({ info, teams, members, teamOf, cls, jump }: Props) {
           })}
         </tbody>
       </table>
-      <p className="note mv-card-foot">
-        Plus la case est rouge, plus le joueur pèse sur son équipe. Une erreur dépliée se revoit dans le viewer d'un
-        clic. Couleur d'une flash d'après sa durée : jaune de 1 à 3 s, rouge à partir de 3 s (blanc complet). Badge
-        « mort » : le coéquipier est mort aveuglé ou dans les {FLASH_DEATH_GRACE} s après.
-      </p>
-      {!info.blinds && <p className="note mv-card-foot">Flashs : données d'aveuglement absentes de cette démo.</p>}
+      <p className="note mv-card-foot">{m("utilErrorsNote", { s: FLASH_DEATH_GRACE })}</p>
+      {!info.blinds && <p className="note mv-card-foot">{m("noBlinds")}</p>}
     </>
   );
 }
@@ -480,7 +479,7 @@ function ErrorList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf" | 
       <div className="mv-filters">
         <div className="seg">
           <button className={kind === "all" ? "on" : ""} onClick={() => setKind("all")}>
-            Toutes ({errors.length})
+            {m("allErrors", { n: errors.length })}
           </button>
           {ERROR_KINDS.map((c) => (
             <button key={c.key} className={kind === c.key ? "on" : ""} onClick={() => setKind(c.key)} title={c.title}>
@@ -493,26 +492,26 @@ function ErrorList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf" | 
         <ul key={kind} className="mv-incidents mv-error-list">
           {list.map((e, i) => (
             <li key={i}>
-              <button onClick={() => jump(e.round, e.tick, e.author)} title="Voir ce moment dans le viewer">
+              <button onClick={() => jump(e.round, e.tick, e.author)} title={m("seeMoment")}>
                 <span className="mv-when">{when(info, e.round, e.tick)}</span>
                 <span className={`tag mv-err-kind ${e.kind === "longFlash" ? "sev-2" : "sev-3"}`}>{label(e.kind)}</span>
                 <span className={cls(e.author)}>{info.players[e.author].name}</span>
                 <span className="mv-arrow">→</span>
                 <span className={cls(e.victim)}>{info.players[e.victim].name}</span>
-                <b className="mono">{typeof e.detail === "number" ? `${dec(e.detail)} s` : e.detail}</b>
+                <b className="mono">{typeof e.detail === "number" ? m("secs", { s: dec(e.detail) }) : e.detail}</b>
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="note mv-card-foot">Aucune erreur de ce type sur le match.</p>
+        <p className="note mv-card-foot">{m("noErrors")}</p>
       )}
-      {!info.blinds && <p className="note mv-card-foot">Flashs : données d'aveuglement absentes de cette démo.</p>}
+      {!info.blinds && <p className="note mv-card-foot">{m("noBlinds")}</p>}
     </>
   );
 }
 
-const NADE_LABEL: Record<string, string> = { he: "HE", molotov: "Molotov" };
+const nadeLabel = (d: string) => (d === "molotov" ? m("molotov") : "HE");
 
 /** Highlights du match (lib/highlights), filtrables par type. */
 function HighlightList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf" | "cls" | "jump">) {
@@ -525,7 +524,7 @@ function HighlightList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf
       <div className="mv-filters">
         <div className="seg">
           <button className={kind === "all" ? "on" : ""} onClick={() => setKind("all")}>
-            Tous ({highlights.length})
+            {m("allHighlights", { n: highlights.length })}
           </button>
           {HIGHLIGHT_KINDS.map((c) => (
             <button key={c.key} className={kind === c.key ? "on" : ""} onClick={() => setKind(c.key)} title={c.title}>
@@ -538,10 +537,10 @@ function HighlightList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf
         <ul key={kind} className="mv-incidents mv-error-list">
           {list.map((h, i) => (
             <li key={i}>
-              <button onClick={() => jump(h.round, h.tick, h.player)} title="Voir ce moment dans le viewer">
+              <button onClick={() => jump(h.round, h.tick, h.player)} title={m("seeMoment")}>
                 <span className="mv-when">{when(info, h.round, h.tick)}</span>
                 <span className="tag mv-err-kind mv-hl-kind">
-                  {h.kind === "multiKill" ? `${h.value}K` : `${NADE_LABEL[h.detail as string]} – ${h.value} dégâts`}
+                  {h.kind === "multiKill" ? `${h.value}K` : m("hlNade", { nade: nadeLabel(h.detail as string), n: h.value })}
                 </span>
                 <span className={cls(h.player)}>{info.players[h.player].name}</span>
                 <span className="mv-arrow">→</span>
@@ -553,13 +552,13 @@ function HighlightList({ info, teamOf, cls, jump }: Pick<Props, "info" | "teamOf
                     </span>
                   ))}
                 </span>
-                {h.kind === "multiKill" && <b className="mono">en {dec(h.detail as number)} s</b>}
+                {h.kind === "multiKill" && <b className="mono">{m("inSecs", { s: dec(h.detail as number) })}</b>}
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="note mv-card-foot">Aucun highlight de ce type sur le match.</p>
+        <p className="note mv-card-foot">{m("noHighlights")}</p>
       )}
     </>
   );

@@ -97,14 +97,14 @@ fn settings<'a>(
 }
 
 fn run(mmap: &Mmap, s: ParserInputs) -> Result<DemoOutput, String> {
-    Parser::new(s, ParsingMode::Normal).parse_demo(mmap).map_err(|e| format!("{e}"))
+    Parser::new(s, ParsingMode::Normal).parse_demo(mmap).map_err(|e| format!("demoParseFailed: {e}"))
 }
 
 /// Avancement du parsing, remonté à l'interface (barre de progression).
 #[derive(serde::Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
-    /// Étape en cours, lisible.
+    /// Clé d'étape (unzip, readDemo…), traduite par l'interface (stageText).
     pub stage: String,
     /// Part du travail terminée, de 0 à 1.
     pub done: f32,
@@ -120,8 +120,8 @@ pub fn parse(path: &Path) -> Result<ParsedMatch, String> {
 }
 
 pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<ParsedMatch, String> {
-    let file = File::open(path).map_err(|e| format!("Impossible d'ouvrir la démo : {e}"))?;
-    let mmap = unsafe { Mmap::map(&file) }.map_err(|e| format!("Lecture impossible : {e}"))?;
+    let file = File::open(path).map_err(|e| format!("demoOpenFailed: {e}"))?;
+    let mmap = unsafe { Mmap::map(&file) }.map_err(|e| format!("demoReadFailed: {e}"))?;
     let size_mb = mmap.len() as f32 / 1_000_000.0;
     let report = |stage: &str, done: f32, next: f32| {
         progress(Progress { stage: stage.into(), done, next, size_mb })
@@ -135,24 +135,24 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
         let n = passes_done.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
         let done = 0.05 + 0.8 * n as f32 / 3.0;
         let next = if n == 3 { 0.97 } else { 0.05 + 0.8 * (n + 1) as f32 / 3.0 };
-        report(if n == 3 { "Construction du replay" } else { name }, done, next);
+        report(if n == 3 { "buildReplay" } else { name }, done, next);
     };
-    report("Lecture de la démo", 0.02, 0.32);
+    report("readDemo", 0.02, 0.32);
     let (ev, (ticks, nades)) = rayon_join3(
         // Ces deux props « de partie » sont ajoutées à chaque événement (warmup, redémarrages).
         || {
             let r = run(&mmap, settings(&huf, &[], &["is_warmup_period", "total_rounds_played"], EVENTS, false));
-            pass_finished("Kills, rounds et bombe lus");
+            pass_finished("eventsRead");
             r
         },
         || {
             let r = run(&mmap, settings(&huf, PLAYER_PROPS, &[], &[], false));
-            pass_finished("Positions des joueurs lues");
+            pass_finished("positionsRead");
             r
         },
         || {
             let r = run(&mmap, settings(&huf, &[], &[], &[], true));
-            pass_finished("Grenades lues");
+            pass_finished("nadesRead");
             r
         },
     );
@@ -330,7 +330,7 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
         smoke_shots,
         blinds,
     };
-    report("Prêt", 1.0, 1.0);
+    report("ready", 1.0, 1.0);
     Ok(ParsedMatch { info, frames, frame_count })
 }
 

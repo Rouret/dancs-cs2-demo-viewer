@@ -2,6 +2,7 @@
 // une entrée de ERROR_KINDS + sa détection dans matchErrors ; les suivants (stuff mal placé, placement)
 // s'ajoutent de la même façon.
 import type { Kill, MatchInfo } from "./types";
+import { m } from "../i18n/lib";
 
 /** s : marge après la fin de l'aveuglement, le joueur n'a pas encore retrouvé la vue. */
 export const FLASH_DEATH_GRACE = 0.5;
@@ -15,14 +16,15 @@ export function deathUnderFlash(kills: Kill[], victim: number, tick: number, dur
 }
 
 export type ErrorKind = "flashDeath" | "longFlash" | "teamKill";
+// Getters : les textes sont lus dans la langue courante à chaque rendu.
 export const ERROR_KINDS: { key: ErrorKind; label: string; title: string }[] = [
   {
     key: "flashDeath",
-    label: "Mort sous flash alliée",
-    title: `Coéquipier tué pendant qu'il était aveuglé par la flash, ou dans les ${FLASH_DEATH_GRACE} s après`,
+    get label() { return m("flashDeath"); },
+    get title() { return m("flashDeathTitle", { grace: FLASH_DEATH_GRACE }); },
   },
-  { key: "longFlash", label: "Flash alliée longue", title: `Coéquipier aveuglé ${LONG_FLASH} s ou plus (blanc complet)` },
-  { key: "teamKill", label: "Coéquipier tué", title: "Coéquipier tué par le joueur, toutes armes confondues" },
+  { key: "longFlash", get label() { return m("longFlash"); }, get title() { return m("longFlashTitle", { s: LONG_FLASH }); } },
+  { key: "teamKill", get label() { return m("teamKill"); }, get title() { return m("teamKillTitle"); } },
 ];
 
 export interface MatchError {

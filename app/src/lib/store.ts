@@ -2,8 +2,10 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { RoundFrames } from "./frames";
 import { FLAG, MatchInfo } from "./types";
+import { BACKEND_ERRORS, backendErrors, STAGES, stages } from "../i18n/lib";
 
 export interface ParseProgress {
+  /** Clé d'étape envoyée par Rust (voir stageText). */
   stage: string;
   done: number;
   next: number;
@@ -16,6 +18,7 @@ export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 
 interface ViewerState {
   status: "idle" | "loading" | "ready" | "error";
+  /** Erreur brute (clé de Rust ou texte) : afficher errorText(error). */
   error: string | null;
   info: MatchInfo | null;
   round: number;
@@ -99,6 +102,21 @@ async function computeClans(info: MatchInfo): Promise<string[]> {
 
 export { IN_TAURI };
 
+/** Libellé d'une étape d'analyse envoyée par Rust ; repli sur le texte brut si la clé est inconnue. */
+export function stageText(stage: string): string {
+  return stage in STAGES.en ? stages(stage as keyof typeof STAGES.en) : stage;
+}
+
+/**
+ * Message d'une erreur renvoyée par Rust (« clé » ou « clé: détail »), dans la langue courante.
+ * Repli sur le texte brut si la clé est inconnue (erreurs système, JS).
+ */
+export function errorText(e: unknown): string {
+  const s = e instanceof Error ? e.message : String(e);
+  const [, key, detail = ""] = /^(\w+)(?::\s*([\s\S]*))?$/.exec(s) ?? [];
+  return key && key in BACKEND_ERRORS.en ? backendErrors(key as keyof typeof BACKEND_ERRORS.en, { detail }) : s;
+}
+
 export const useViewer = create<ViewerState>((set, get) => ({
   status: "idle",
   error: null,
@@ -121,7 +139,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
       const info = IN_TAURI
         ? await invoke<MatchInfo>("open_demo", { path })
         : ((await (await fetch("/dev-demo/info.json")).json()) as MatchInfo);
-      if (info.rounds.length === 0) throw new Error("Aucun round trouvé dans cette démo.");
+      if (info.rounds.length === 0) throw new Error("noRounds"); // clé traduite par errorText
       // round et images remis à zéro : ceux de la démo précédente peuvent ne pas exister dans celle-ci
       const recents = [path, ...get().recents.filter((p) => p !== path)].slice(0, RECENTS_MAX);
       saveRecents(recents);
@@ -129,7 +147,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
       set({ info, status: "ready", selected: null, round: 0, frames: null, recents, clans });
       await get().setRound(0, "freeze");
     } catch (e) {
-      set({ status: "error", error: String(e), info: null });
+      set({ status: "error", error: e instanceof Error ? e.message : String(e), info: null }); // traduit au rendu (errorText)
     }
   },
 
@@ -200,3 +218,11 @@ export function startPlaybackLoop(): () => void {
 
 // Accès au store depuis la console en développement (tests, débogage).
 if (import.meta.env.DEV) (window as unknown as { viewer: typeof useViewer }).viewer = useViewer;
+
+// Self-check de errorText (lancé en dev) : clé connue traduite, détail gardé, texte inconnu rendu tel quel.
+if (import.meta.env.DEV) {
+  console.assert(errorText("zipNoDem") !== "zipNoDem", "clé seule");
+  console.assert(errorText("zipUnreadable: bad header").includes("bad header"), "clé + détail");
+  console.assert(errorText("os error 2: x") === "os error 2: x", "texte brut");
+  console.assert(errorText(new Error("noRounds")) !== "noRounds", "Error JS");
+}

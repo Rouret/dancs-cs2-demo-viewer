@@ -4,7 +4,8 @@ import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
 import { Glyph, Icon } from "./Icon";
 import { useViewer } from "../lib/store";
-import { FLAG, flashLevel, Kill } from "../lib/types";
+import { FLAG, flashLevel, flashLevelLabel, Kill } from "../lib/types";
+import { m } from "../i18n/viewer";
 
 const UTIL_DMG = new Set(["hegrenade", "inferno", "molotov", "incgrenade"]);
 const MERGE_S = 8; // s : les dégâts d'une même molotov / HE sur une victime forment une seule ligne
@@ -100,16 +101,16 @@ export function KillFeed() {
   return (
     <div className="killfeed">
       <div className="kf-head">
-        <h3>Round {r.num}</h3>
+        <h3>{m("roundN", { n: r.num })}</h3>
         {hasUtil && (
           <button
             className={`btn btn-sm btn-line kf-toggle${detail ? " on" : ""}`}
             onClick={toggle}
             aria-pressed={detail}
-            title="Ajoute les dégâts de molotov et de HE et les flashs"
+            title={m("utilDetailTitle")}
           >
             <span className="kf-box" aria-hidden="true">{detail && <Glyph name="check" size={10} />}</span>
-            Détail utilitaires
+            {m("utilDetail")}
           </button>
         )}
       </div>
@@ -118,16 +119,16 @@ export function KillFeed() {
           if (it.type === "util") {
             const fire = it.weapon !== "hegrenade";
             return (
-              <button key={i} className={`kf-row kf-minor${it.team ? " kf-team" : ""}`} title="Revoir ce moment" onClick={() => replay(it.tick)}>
+              <button key={i} className={`kf-row kf-minor${it.team ? " kf-team" : ""}`} title={m("replayMoment")} onClick={() => replay(it.tick)}>
                 <span className="kf-time">{sinceFreeze(info, r, it.tick)}</span>
                 <span className="kf-main">
                   <span className={`kf-name ${sideOf(it.attacker, it.tick)}`}>{name(it.attacker)}</span>
                   <span className="kf-weapon">
-                    <Icon name={fire ? "inferno" : "hegrenade"} size={14} title={fire ? "Molotov" : "HE"} />
+                    <Icon name={fire ? "inferno" : "hegrenade"} size={14} title={fire ? m("molotov") : m("he")} />
                   </span>
                   <span className={`kf-name ${sideOf(it.victim, it.tick)}`}>{name(it.victim)}</span>
                   <span className="kf-dmg">
-                    −{it.dmg} HP{it.team ? " (allié)" : it.attacker === it.victim ? " (soi-même)" : ""}
+                    −{it.dmg} HP{it.team ? m("teammate") : it.attacker === it.victim ? m("self") : ""}
                   </span>
                 </span>
               </button>
@@ -137,16 +138,16 @@ export function KillFeed() {
             const lvl = flashLevel(it.dur);
             const mate = sideOf(it.attacker, it.tick) === sideOf(it.victim, it.tick) && it.attacker !== it.victim;
             return (
-              <button key={i} className={`kf-row kf-minor${mate ? " kf-team" : ""}`} title="Revoir ce moment" onClick={() => replay(it.tick)}>
+              <button key={i} className={`kf-row kf-minor${mate ? " kf-team" : ""}`} title={m("replayMoment")} onClick={() => replay(it.tick)}>
                 <span className="kf-time">{sinceFreeze(info, r, it.tick)}</span>
                 <span className="kf-main">
                   <span className={`kf-name ${sideOf(it.attacker, it.tick)}`}>{name(it.attacker)}</span>
                   <span className="kf-weapon">
-                    <Icon name="flashbang" size={14} title="Flash" />
+                    <Icon name="flashbang" size={14} title={m("flash")} />
                   </span>
                   <span className={`kf-name ${sideOf(it.victim, it.tick)}`}>{name(it.victim)}</span>
                   <span className={`kf-dmg kf-flash-${lvl}`}>
-                    {lvl} {it.dur.toFixed(1)} s{mate ? " (allié)" : ""}
+                    {flashLevelLabel(lvl)} {it.dur.toFixed(1)} s{mate ? m("teammate") : ""}
                   </span>
                 </span>
               </button>
@@ -155,33 +156,33 @@ export function KillFeed() {
           const k = it.k;
           const suicide = k.attacker === null || k.attacker === k.victim;
           return (
-            <button key={i} className="kf-row" title="Revoir ce kill" onClick={() => replay(k.tick)}>
+            <button key={i} className="kf-row" title={m("replayKill")} onClick={() => replay(k.tick)}>
               <span className="kf-time">{sinceFreeze(info, r, k.tick)}</span>
               <span className="kf-main">
                 {!suicide && <span className={`kf-name ${sideOf(k.attacker, k.tick)}`}>{name(k.attacker)}</span>}
                 {k.assister !== null && (
                   <span className={`kf-assist ${sideOf(k.assister, k.tick)}`}>
-                    +{k.flashAssist && <Icon name="flashbang_assist" size={11} title="Assist flash" />}
+                    +{k.flashAssist && <Icon name="flashbang_assist" size={11} title={m("flashAssist")} />}
                     {name(k.assister)}
                   </span>
                 )}
                 <span className="kf-weapon" title={killWeapon(k.weapon)}>
-                  {k.attackerBlind && <Icon name="blind_kill" folder="deathnotice" size={14} title="Tueur aveuglé" />}
+                  {k.attackerBlind && <Icon name="blind_kill" folder="deathnotice" size={14} title={m("blindKill")} />}
                   <Icon name={killIcon(k.weapon)} size={15} title={killWeapon(k.weapon)} />
-                  {k.noscope && <Icon name="noscope" folder="deathnotice" size={14} title="Sans lunette" />}
-                  {k.throughSmoke && <Icon name="smoke_kill" folder="deathnotice" size={14} title="À travers la smoke" />}
-                  {k.wallbang && <Icon name="penetrate" folder="deathnotice" size={14} title="Wallbang" />}
-                  {k.headshot && <Icon name="icon_headshot" folder="deathnotice" size={14} title="Headshot" />}
+                  {k.noscope && <Icon name="noscope" folder="deathnotice" size={14} title={m("noscope")} />}
+                  {k.throughSmoke && <Icon name="smoke_kill" folder="deathnotice" size={14} title={m("throughSmoke")} />}
+                  {k.wallbang && <Icon name="penetrate" folder="deathnotice" size={14} title={m("wallbang")} />}
+                  {k.headshot && <Icon name="icon_headshot" folder="deathnotice" size={14} title={m("headshot")} />}
                 </span>
                 <span className={`kf-name ${sideOf(k.victim, k.tick - 2)}`}>{name(k.victim)}</span>
               </span>
             </button>
           );
         })}
-        {shown === 0 && <div className="empty">{detail ? "Rien pour l'instant." : "Aucun kill pour l'instant."}</div>}
+        {shown === 0 && <div className="empty">{detail ? m("nothingYet") : m("noKillYet")}</div>}
         {endShown && (
           <div className={`kf-end ${r.winner === "CT" ? "ct" : "t"}`}>
-            {r.winner === "CT" ? r.ctTeam : r.tTeam} gagne le round
+            {m("winsRound", { team: r.winner === "CT" ? r.ctTeam : r.tTeam })}
             <span className="muted"> {REASONS[r.reason] ?? r.reason}</span>
           </div>
         )}

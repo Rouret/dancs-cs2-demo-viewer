@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
-import { useViewer } from "../lib/store";
+import { errorText, useViewer } from "../lib/store";
 import { loadVision, RoundVision } from "../lib/vision";
 import { Camera, Layers, prepareScene } from "./render";
 import { draw, Hit, hitTest } from "./elements";
 import { MapOverlay, mapOverlays, mapPanels, MapPointer } from "./extensions";
 import { MapView3D } from "./MapView3D";
 import { Glyph, TintIcon } from "./Icon";
+import { m } from "../i18n/viewer";
 
 const MIN_ZOOM = 0.6; // relatif à « carte entière »
 const LAYERS_KEY = "cs-viewer.layers";
@@ -93,7 +94,7 @@ export function MapCanvas() {
         setVisionError(null);
         if (round + 1 < info.rounds.length) void loadVision(info, round + 1).catch(() => {});
       })
-      .catch((e) => live && setVisionError(String(e)));
+      .catch((e) => live && setVisionError(errorText(e)));
     return () => {
       live = false;
     };
@@ -308,7 +309,7 @@ export function MapCanvas() {
 
   const view3d = layers.view3d;
   const dimButton = (
-    <div className="seg" title="Vue 3D (3) : maillage de collision de la map">
+    <div className="seg" title={m("view3dTitle")}>
       <button className={!view3d ? "on" : ""} onClick={() => view3d && toggle("view3d")}>2D</button>
       <button className={view3d ? "on" : ""} onClick={() => !view3d && toggle("view3d")}>3D</button>
     </div>
@@ -332,71 +333,67 @@ export function MapCanvas() {
         <Panel key={i} />
       ))}
       {!view3d && <div className="map-tools toolbar">
-        <button className="btn btn-icon" title="Zoomer (+)" aria-label="Zoomer" onClick={() => zoomAt(1.3, ...center())}><Glyph name="plus" /></button>
-        <button className="btn btn-icon" title="Dézoomer (-)" aria-label="Dézoomer" onClick={() => zoomAt(1 / 1.3, ...center())}><Glyph name="minus" /></button>
-        <button className="btn btn-icon zoom-pct" title="Carte entière (0 ou double-clic)" onClick={fitView}>
+        <button className="btn btn-icon" title={m("zoomInTitle")} aria-label={m("zoomIn")} onClick={() => zoomAt(1.3, ...center())}><Glyph name="plus" /></button>
+        <button className="btn btn-icon" title={m("zoomOutTitle")} aria-label={m("zoomOut")} onClick={() => zoomAt(1 / 1.3, ...center())}><Glyph name="minus" /></button>
+        <button className="btn btn-icon zoom-pct" title={m("fitMapTitle")} onClick={fitView}>
           {zoomPct}%
         </button>
       </div>}
       <div className="map-layers toolbar">
         {dimButton}
         <span className="toolbar-sep" />
-        <button className={`btn${layers.names ? " on" : ""}`} onClick={() => toggle("names")} title="Noms (N)" aria-label="Noms" aria-pressed={layers.names}>
+        <button className={`btn${layers.names ? " on" : ""}`} onClick={() => toggle("names")} title={m("namesTitle")} aria-label={m("names")} aria-pressed={layers.names}>
           <LayerIcon name="customplayer" />
         </button>
-        <button className={`btn${layers.weapons ? " on" : ""}`} onClick={() => toggle("weapons")} title="Arme en main (W)" aria-label="Armes" aria-pressed={layers.weapons}>
+        <button className={`btn${layers.weapons ? " on" : ""}`} onClick={() => toggle("weapons")} title={m("weaponsTitle")} aria-label={m("weapons")} aria-pressed={layers.weapons}>
           <LayerIcon name="ak47" width={40} />
         </button>
-        <button className={`btn${layers.inventory ? " on" : ""}`} onClick={() => toggle("inventory")} title="Stuff disponible (I)" aria-label="Stuff" aria-pressed={layers.inventory}>
+        <button className={`btn${layers.inventory ? " on" : ""}`} onClick={() => toggle("inventory")} title={m("inventoryTitle")} aria-label={m("inventory")} aria-pressed={layers.inventory}>
           <LayerIcon name="grenadepack" width={19} />
         </button>
         <span className="toolbar-sep" />
-        <button className={`btn${layers.trails ? " on" : ""}`} onClick={() => toggle("trails")} title="Trajectoires : traînée des 4 dernières secondes de chaque joueur et vol des grenades" aria-label="Trajectoires" aria-pressed={layers.trails}>
+        <button className={`btn${layers.trails ? " on" : ""}`} onClick={() => toggle("trails")} title={m("trailsTitle")} aria-label={m("trails")} aria-pressed={layers.trails}>
           <Glyph name="path" />
         </button>
-        <button className={`btn${layers.deaths ? " on" : ""}`} onClick={() => toggle("deaths")} title="Morts" aria-label="Morts" aria-pressed={layers.deaths}>
+        <button className={`btn${layers.deaths ? " on" : ""}`} onClick={() => toggle("deaths")} title={m("deaths")} aria-label={m("deaths")} aria-pressed={layers.deaths}>
           <LayerIcon name="icon_suicide" folder="deathnotice" width={17} />
         </button>
         <span className="toolbar-sep" />
         <button
           className={`btn${layers.sounds ? " on" : ""}`}
           onClick={() => toggle("sounds")}
-          aria-label="Sons"
+          aria-label={m("sounds")}
           aria-pressed={layers.sounds}
-          title={[
-            "Sons (S) : portée réelle d'écoute de chaque bruit émis.",
-            "Trait plein = pas en courant (1100 u). Pointillés = saut, atterrissage, arme.",
-            "Marcher ou s'accroupir ne fait aucun bruit : pas de cercle.",
-          ].join("\n")}
+          title={m("soundsTitle")}
         >
           <LayerIcon name="stomp_damage" width={24} />
         </button>
         <button
           className={`btn${layers.vision ? " on" : ""}`}
           onClick={() => toggle("vision")}
-          aria-label="Vision"
+          aria-label={m("vision")}
           aria-pressed={layers.vision}
           title={
             visionError && layers.vision
               ? visionError
-              : "Vision (V) : ce que voit chaque joueur, coupé par les murs et les smokes.\nPitch, portes et pénétration ignorés."
+              : m("visionTitle")
           }
         >
-          <Glyph name="eye" />{visionError && layers.vision && <span className="dot-warn" aria-label="erreur" />}
+          <Glyph name="eye" />{visionError && layers.vision && <span className="dot-warn" aria-label={m("error")} />}
         </button>
         {selected !== null && <span className="toolbar-sep" />}
         {selected !== null && (
-          <button className={`btn${follow ? " on" : ""}`} onClick={() => setFollow((f) => !f)} title="Suivre (F)">
-            Suivre {info.players[selected].name}
+          <button className={`btn${follow ? " on" : ""}`} onClick={() => setFollow((f) => !f)} title={m("followTitle")}>
+            {m("follow", { name: info.players[selected].name })}
           </button>
         )}
         {view3d && selected !== null && follow && (
           <>
-            <button className={`btn${!layers.tps ? " on" : ""}`} onClick={() => setLayers((l) => ({ ...l, tps: false }))} title="Suivi vu de dessus">
-              Dessus
+            <button className={`btn${!layers.tps ? " on" : ""}`} onClick={() => setLayers((l) => ({ ...l, tps: false }))} title={m("topDownTitle")}>
+              {m("topDown")}
             </button>
             <button className={`btn${layers.tps ? " on" : ""}`} onClick={() => setLayers((l) => ({ ...l, tps: true }))}
-              title="Suivi derrière l'épaule (T)">
+              title={m("tpsTitle")}>
               TPS
             </button>
           </>
