@@ -9,7 +9,7 @@ import { m } from "./i18n/app";
 import { m as ms } from "./i18n/scouting";
 
 /** Démo de la bibliothèque, telle que renvoyée par la commande Rust `library`. */
-interface LibraryDemo {
+export interface LibraryDemo {
   path: string;
   fileName: string;
   map: string;
@@ -32,6 +32,33 @@ export const mapName = (map: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+/** Démos de la bibliothèque ; hors Tauri, celles exportées par `cargo run --bin scout_export` (mode navigateur, dev). */
+export function loadLibrary(): Promise<LibraryDemo[]> {
+  if (IN_TAURI) return invoke<LibraryDemo[]>("library");
+  return fetch("/dev-demo/library.json").then((r) => (r.ok ? r.json() : []), () => []);
+}
+
+export interface TeamEntry {
+  team: string;
+  /** Nombre de démos et maps jouées par l'équipe. */
+  n: number;
+  maps: string[];
+}
+
+/** Équipes de la bibliothèque, la plus présente d'abord. */
+export function teamsOf(demos: LibraryDemo[]): TeamEntry[] {
+  const by = new Map<string, TeamEntry>();
+  for (const d of demos)
+    for (const t of new Set([d.teamA, d.teamB])) {
+      if (!t) continue;
+      const e = by.get(t) ?? { team: t, n: 0, maps: [] };
+      e.n++;
+      if (!e.maps.includes(d.map)) e.maps.push(d.map);
+      by.set(t, e);
+    }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.team.localeCompare(b.team));
+}
+
 export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; onScout: (team: string, paths: string[]) => void }) {
   const [demos, setDemos] = useState<LibraryDemo[]>([]);
   const [team, setTeam] = useState("");
@@ -39,9 +66,7 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
   const [batch, setBatch] = useState<LibraryProgress | null>(null);
 
   const refresh = () => {
-    if (IN_TAURI) void invoke<LibraryDemo[]>("library").then(setDemos);
-    // hors Tauri : bibliothèque exportée par `cargo run --bin scout_export` (mode navigateur, dev)
-    else void fetch("/dev-demo/library.json").then((r) => (r.ok ? r.json() : [])).then(setDemos, () => {});
+    void loadLibrary().then(setDemos);
   };
   useEffect(refresh, []);
 
@@ -63,10 +88,7 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
 
   const running = batch !== null && batch.done < batch.total;
   const maps = [...new Set(demos.map((d) => d.map))].sort();
-  // Équipes de la bibliothèque, la plus présente d'abord, avec leur nombre de démos.
-  const count = new Map<string, number>();
-  for (const d of demos) for (const t of new Set([d.teamA, d.teamB])) if (t) count.set(t, (count.get(t) ?? 0) + 1);
-  const teams = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const teams = teamsOf(demos);
   const shown = demos.filter((d) => (!map || d.map === map) && (!team || d.teamA === team || d.teamB === team));
 
   return (
@@ -82,7 +104,7 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
         <div className="library-filters">
           <select className="field" value={team} onChange={(e) => setTeam(e.target.value)} aria-label={m("teamFilter")}>
             <option value="">{m("allTeams")}</option>
-            {teams.map(([t, n]) => (
+            {teams.map(({ team: t, n }) => (
               <option key={t} value={t}>
                 {t}&nbsp;&nbsp;{n}
               </option>

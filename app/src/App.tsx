@@ -6,6 +6,7 @@ import { errorText, IN_TAURI, ParseProgress, stageText, useViewer } from "./lib/
 import { Viewer } from "./viewer/Viewer";
 import { Library } from "./Library";
 import { Scouting } from "./Scouting";
+import { m as ms } from "./i18n/scouting";
 import { Glyph } from "./viewer/Icon";
 import { CHANGELOG } from "./changelog";
 import { LANGS, Lang, locale, useLang } from "./lib/i18n";
@@ -119,6 +120,9 @@ function Home() {
               {m("openDemo")}
             </button>
             <p className="home-hint">{m("dropHint")}</p>
+            <button className="btn btn-line home-scout" onClick={() => setScout({ team: "", paths: [] })}>
+              {ms("pickTitle")}
+            </button>
           </>
         )}
         {lost ? (

@@ -7,7 +7,7 @@ import { calibration, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
 import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, veto, VetoRow } from "./lib/scouting";
 import type { Side } from "./lib/types";
 import { Glyph, Icon } from "./viewer/Icon";
-import { mapName } from "./Library";
+import { LibraryDemo, loadLibrary, mapName, TeamEntry, teamsOf } from "./Library";
 import { m } from "./i18n/scouting";
 
 type Layer = "smokes" | "molotovs" | "plants" | "openings";
@@ -20,7 +20,61 @@ const LAYERS: { key: Layer; icon: string; folder?: "equipment" | "deathnotice" }
 
 const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)} %` : "");
 
+/**
+ * Scouting : sans équipe, on choisit d'abord l'équipe parmi celles de la bibliothèque ;
+ * avec une équipe (bouton de la bibliothèque), on part de ses démos filtrées.
+ */
 export function Scouting({ team, paths, onClose }: { team: string; paths: string[]; onClose: () => void }) {
+  const [lib, setLib] = useState<LibraryDemo[] | null>(null);
+  const [sel, setSel] = useState({ team, paths });
+  useEffect(() => {
+    void loadLibrary().then(setLib);
+  }, []);
+  const teams = lib ? teamsOf(lib) : [];
+  const pick = (t: string) =>
+    setSel({ team: t, paths: (lib ?? []).filter((d) => d.teamA === t || d.teamB === t).map((d) => d.path) });
+
+  if (!sel.team) return <TeamPicker teams={lib && teams} onPick={pick} onClose={onClose} />;
+  return <Report key={sel.team + sel.paths.join()} team={sel.team} paths={sel.paths} teams={teams} onPick={pick} onClose={onClose} />;
+}
+
+function TeamPicker({ teams, onPick, onClose }: { teams: TeamEntry[] | null; onPick: (t: string) => void; onClose: () => void }) {
+  return (
+    <div className="scouting">
+      <header className="scouting-head">
+        <button className="btn btn-icon" onClick={onClose} title={m("back")} aria-label={m("back")}>
+          <Glyph name="left" />
+        </button>
+        <h1>{m("pickTitle")}</h1>
+        {teams && <span className="muted small">{m("pickMeta", { n: teams.length })}</span>}
+      </header>
+      {teams && teams.length === 0 && <p className="muted">{m("pickEmpty")}</p>}
+      <div className="scouting-teams">
+        {teams?.map((t) => (
+          <button key={t.team} className="scouting-team-card" onClick={() => onPick(t.team)}>
+            <span className="scouting-team-top">
+              <strong>{t.team}</strong>
+              <span className="muted small">{t.n === 1 ? m("oneDemo") : m("demos", { n: t.n })}</span>
+            </span>
+            <span className="scouting-team-maps">
+              {t.maps.map((k) => (
+                <span key={k}>{mapName(k)}</span>
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Report({ team, paths, teams, onPick, onClose }: {
+  team: string;
+  paths: string[];
+  teams: TeamEntry[];
+  onPick: (t: string) => void;
+  onClose: () => void;
+}) {
   const [demos, setDemos] = useState<ScoutDemo[] | null>(null);
 
   useEffect(() => {
@@ -45,7 +99,14 @@ export function Scouting({ team, paths, onClose }: { team: string; paths: string
           <Glyph name="left" />
         </button>
         <h1>{m("title")}</h1>
-        <span className="scouting-team">{team}</span>
+        <select className="field scouting-team" value={team} onChange={(e) => onPick(e.target.value)} aria-label={m("team")}>
+          {!teams.some((t) => t.team === team) && <option value={team}>{team}</option>}
+          {teams.map((t) => (
+            <option key={t.team} value={t.team}>
+              {t.team}
+            </option>
+          ))}
+        </select>
         <span className="muted small">{m("demos", { n: demos?.length ?? paths.length })}</span>
         <button className="btn btn-sm btn-line scouting-print" onClick={() => window.print()} disabled={!demos?.length}>
           {m("print")}

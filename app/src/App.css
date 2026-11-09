@@ -1702,3 +1702,71 @@ span.mv-err-kind.sev-3 {
   .scouting-body.print-only { display: grid; }
   .scouting-side-title { display: block; grid-column: 1 / -1; margin: 0; }
 }
+
+/* ---------- accès au scouting et choix de l'équipe ---------- */
+.home-scout {
+  margin-top: var(--sp-3);
+}
+select.scouting-team {
+  width: auto;
+  height: auto;
+  padding: 2px var(--sp-2);
+  background: transparent;
+  border-color: transparent;
+}
+select.scouting-team:hover {
+  border-color: var(--line);
+}
+.scouting-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sp-3);
+}
+.scouting-team-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.scouting-team-card:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+.scouting-team-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.scouting-team-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+.scouting-team-top strong {
+  flex: 1;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.scouting-team-maps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scouting-team-maps > span {
+  padding: 3px var(--sp-2);
+  border-radius: 4px;
+  background: var(--raised);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.scouting-head .muted {
+  white-space: nowrap;
+}
