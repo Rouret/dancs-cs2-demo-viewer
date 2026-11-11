@@ -70,6 +70,6 @@ python scripts/smokes.py  --match pro-league-season-24-vitality-vs-mouz --label 
 - `smokes.py` : heatmap des smokes (point d'éclatement), par côté (+ `smokes.csv`)
 - `player_card.py` : fiche d'identité d'un joueur (8 axes en percentiles + stats + où il joue) ; `--player ZywOo --vs woxic` pour comparer
 - `awards.py` : les awards fun d'une game (marathonien, kangourou, hit & run, artificier, recharge compulsive, wallbangs, clutchs...), une image par map
-- `tweet_ruche.py` : le kit tweet d'awards en DA « la ruche », par map, dans `tweet_<map>/` : `1_ruche.png` (le tweet, 6 awards), `2_ruche_complete.png` (la réponse, les 12 awards avec les 2es) et `tweet.txt` (texte en anglais, accroche sur la stat la plus folle). Comptes X des équipes : `HANDLES` dans le script
+- `tweet_ruche.py` : le kit tweet d'awards en DA « la ruche », en anglais, un par match (stats cumulées sur tout le BO), dans `tweet_<match>/` : `1_ruche.png` (le tweet, 6 awards), `2_ruche_complete.png` (la réponse, les 12 mêmes awards avec les 2es) et `tweet.txt` (texte sobre). Comptes X des équipes : `HANDLES` dans le script
 - `awards_styles.py` : autres styles des awards à tester (`--styles poster affiche trio une etiquette riso ruche ruche_complete`)
 - `render.py` + `templates/` : rendu des visuels en HTML/CSS capturé en PNG 3200x1800 (Playwright)

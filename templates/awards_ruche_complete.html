@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
@@ -62,13 +62,13 @@
     {% set style = "left: calc(var(--w) * %s); top: calc(var(--h) * %s)"|format(x, y) %}
     {% if i == 0 %}
     <div class="hex title" style="{{ style }}"><div class="in"></div><div class="c">
-      <div class="tag">ESL Pro League – {{ map }}</div>
-      <h1>Les awards <span>de la ruche</span></h1>
+      <div class="tag">{{ event | replace(" Season ", " S") }} – {{ map }}</div>
+      <h1>The hive <span>awards</span></h1>
       <div class="tag">{{ date }}</div>
     </div></div>
     {% elif i == slots|length - 1 %}
     <div class="hex score" style="{{ style }}"><div class="in"></div><div class="c">
-      <div class="t">Score final</div>
+      <div class="t">Final score</div>
       <div class="n">{{ us.score }}–{{ them.score }}</div>
       <div class="vs">{{ us.name }} vs {{ them.name }}</div>
     </div></div>
@@ -79,7 +79,7 @@
       <div class="n">{{ c.num }}<small>{{ c.unit }}</small></div>
       <div class="p">{{ c.player }}</div>
       {% if c.note %}<div class="note">{{ c.note }}</div>
-      {% elif c.second %}<div class="r">{% if c.second.tie %}Ex æquo avec <b>{{ c.second.name }}</b>{% else %}2e <b>{{ c.second.name }}</b> {{ c.second.value }}{% endif %}</div>{% endif %}
+      {% elif c.second %}<div class="r">{% if c.second.tie %}Tied with <b>{{ c.second.name }}</b>{% else %}2nd <b>{{ c.second.name }}</b> {{ c.second.value }}{% endif %}</div>{% endif %}
     </div></div>
     {% else %}
     <div class="hex empty" style="{{ style }}"><div class="in"></div></div>

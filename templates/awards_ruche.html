@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
@@ -45,14 +45,14 @@
 <body>
   <div class="left">
     <div class="head">
-      <div class="tag">ESL Pro League – {{ map }}</div>
-      <h1>Les<br>awards<br><span>de la<br>ruche</span></h1>
+      <div class="tag">{{ event }} – {{ map }}</div>
+      <h1>The<br>hive<br><span>awards</span></h1>
     </div>
     <div class="meta"><span><b>{{ us.name }}</b> vs {{ them.name }}</span><span>{{ date }}</span></div>
   </div>
   {% set pos = [(0.5, 0), (1.5, 0), (2, 0.75), (1.5, 1.5), (0.5, 1.5), (0, 0.75)] %}
   <div class="comb" style="--opp: {{ them.color }}">
-    <div class="hex mid" style="left: var(--w); top: calc(var(--h) * .75)"><div class="c"><div class="t">Score final</div><div class="n">{{ us.score }}–{{ them.score }}</div><div class="t">{{ 'Victoire' if won else 'Défaite' }}</div></div></div>
+    <div class="hex mid" style="left: var(--w); top: calc(var(--h) * .75)"><div class="c"><div class="t">Final score</div><div class="n">{{ us.score }}–{{ them.score }}</div><div class="t">{{ 'Win' if won else 'Loss' }}</div></div></div>
     {% for c in cards %}{% set x, y = pos[loop.index0] %}
     <div class="hex {{ 'ours' if c.ours else 'opp' }}" style="left: calc(var(--w) * {{ x }}); top: calc(var(--h) * {{ y }})">
       <div class="in"></div>

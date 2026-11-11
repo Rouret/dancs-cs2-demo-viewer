@@ -118,6 +118,26 @@ def compute(d) -> tuple[dict[str, pd.Series], dict[str, str]]:
     return a, team
 
 
+def compute_bo(dirs) -> tuple[dict[str, pd.Series], dict[str, str]]:
+    """Les awards cumulés sur plusieurs maps (un BO) : sommes, sauf le kill le plus rapide (min),
+    le meilleur clutch (max) et la vitesse moyenne (distance totale / temps en vie total)."""
+    parts = [compute(d) for d in dirs]
+    team = {k: v for _, t in parts for k, v in t.items()}
+    a = {}
+    for key in parts[0][0]:
+        ss = [p[key] for p, _ in parts]
+        if key == "fastest":
+            a[key] = pd.concat(ss).groupby(level=0).min()
+        elif key == "clutch_best":
+            a[key] = pd.concat(ss).groupby(level=0).max()
+        elif key == "slow":
+            alive = pd.concat([p["distance"] / p["slow"] for p, _ in parts]).groupby(level=0).sum()
+            a[key] = (pd.concat([p["distance"] for p, _ in parts]).groupby(level=0).sum() / alive).dropna()
+        else:
+            a[key] = pd.concat(ss).groupby(level=0).sum()
+    return a, team
+
+
 # (clé, titre, phrase, format du nombre, unité au singulier, unité au pluriel, le plus petit gagne ?)
 AWARDS = [
     ("distance", "Le marathonien", "A parcouru le plus de chemin", "{:,.0f}", "m", "m", False),
