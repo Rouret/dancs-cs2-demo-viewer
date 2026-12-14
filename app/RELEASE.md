@@ -21,6 +21,8 @@ DanCS is distributed as a portable executable for Windows 10 and 11 (x64). It ne
 
 The build is written to `release/<version>/` at the repository root, which Git ignores. The script stops if `package.json` and `Cargo.toml` disagree or if that version has already been built. It also stops if the [browser development demo](README.md#develop-in-a-browser) or [CS2 files](../THIRD_PARTY_NOTICES.md#counter-strike-2-content) end up in the executable.
 
+Compilation paths contain your Windows user name. The script replaces your home folder with `~` in them and stops if it is still in the executable. A direct `npx tauri build` does not do this.
+
 ## Third-party licenses
 
 `npm run release` writes two files next to the executable:

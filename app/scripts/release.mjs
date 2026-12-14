@@ -3,6 +3,7 @@
 import { execSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
@@ -14,7 +15,9 @@ if (existsSync(dir)) throw new Error(`${dir} existe déjà : passer à une nouve
 
 execSync("cargo about --version"); // avant le build : outil des licences, voir RELEASE.md
 
-execSync("npx tauri build --no-bundle", { stdio: "inherit" });
+// Les chemins de compilation contiennent le nom d'utilisateur Windows : on les remplace.
+const CARGO_ENCODED_RUSTFLAGS = `--remap-path-prefix=${homedir()}=~`;
+execSync("npx tauri build --no-bundle", { stdio: "inherit", env: { ...process.env, CARGO_ENCODED_RUSTFLAGS } });
 
 const name = `DanCS-${version}-portable.exe`;
 const target = process.env.CARGO_TARGET_DIR ?? "src-tauri/target";
@@ -23,6 +26,7 @@ const exe = readFileSync(built);
 // Tauri garde en clair le chemin de chaque fichier embarqué.
 for (const path of ["/dev-demo/", "/radars/de_mirage.png", "/icons/equipment/ak47.svg"])
   if (exe.includes(path)) throw new Error(`${path} est dans le .exe : voir vite.config.ts`);
+if (exe.includes(homedir())) throw new Error(`${homedir()} est dans le .exe : chemin de compilation à retirer`);
 // Un maillage compilé dans le .exe (include_bytes) n'a pas de chemin : on cherche son contenu.
 const mesh = join("geometry", "de_mirage.mesh");
 if (existsSync(mesh) && exe.includes(readFileSync(mesh).subarray(0, 4096))) throw new Error("Un maillage de CS2 est dans le .exe");
