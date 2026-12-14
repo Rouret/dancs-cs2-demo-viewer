@@ -2,13 +2,25 @@
 
 DanCS is a Counter-Strike 2 demo viewer and analysis app for Windows. Open a `.dem` file (or a `.zip` containing one) and replay the match in 2D or 3D, with what each player could see and hear. Everything runs on your machine: no account, no upload.
 
-[Website](https://dancs.app)
+**[Download for Windows](https://github.com/Rouret/dancs-cs2-demo-viewer/releases/latest)** or [try it in your browser](https://rouret.github.io/dancs-cs2-demo-viewer/), in a reduced version that is about 10 times slower.
 
-[Try it in your browser](https://rouret.github.io/dancs-cs2-demo-viewer/): a reduced version with the 2D replay and the match view. It is about 10 times slower than the app.
+![Round 8 of Vitality vs MAGIC on Mirage, replayed in 2D: apEX gets four kills](docs/media/replay-2d.webp)
 
-![DanCS replaying a Counter-Strike 2 round on the 2D map](landing-page/assets/viewer-2d.png)
+*Vitality vs MAGIC, StarSeries Fall 2026, round 8: four kills in seven seconds for apEX, the Dan in DanCS.*
+
+## Why DanCS
+
+DanCS is named after Dan "apEX" Madesclaire, the in-game leader of Team Vitality.
+
+I discovered Counter-Strike esports through Vitality in early 2026, and have spent a lot of time since then watching matches and trying to understand them. I started DanCS to help teams read their matches, not just Vitality. A bit like *Moneyball*, where a baseball team starts basing everything on data.
+
+Next up: recognizing the strategy played in each round, then the mistakes that repeat from match to match. If your team wants to try DanCS, write to me on X: [@RouretLucas](https://x.com/RouretLucas).
 
 ## Features
+
+| Player vision | 3D replay |
+| --- | --- |
+| ![The same round with what each player can see](docs/media/vision.webp) | ![The same round in 3D, following apEX](docs/media/replay-3d.webp) |
 
 - **Round replay** in 2D and 3D, with zoom, player follow and playback from slow motion to fast forward.
 - **Player vision**, clipped by walls and smokes, including smokes opened by an HE grenade.
@@ -77,4 +89,4 @@ DanCS is available under the [MIT license](LICENSE). It does not cover game cont
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for every third-party component, its license, and how to get the Valve files.
 
-DanCS is an independent project. It is not affiliated with or endorsed by Valve Corporation. Counter-Strike is a trademark of Valve Corporation.
+DanCS is an independent project. It is not affiliated with or endorsed by Valve Corporation, Team Vitality or apEX. Counter-Strike is a trademark of Valve Corporation.

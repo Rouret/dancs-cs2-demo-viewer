@@ -64,8 +64,8 @@
         "mainEntity": [
           { "@type": "Question", "name": "Do the team's demos leave the PC?", "acceptedAnswer": { "@type": "Answer", "text": "No. In the desktop app, .dem files are analysed entirely on the machine, nothing is sent to a server." } },
           { "@type": "Question", "name": "Which maps are supported?", "acceptedAnswer": { "@type": "Answer", "text": "The replay works on the competitive map pool. Automatic strategy reading starts with Mirage, then will extend to the other maps." } },
-          { "@type": "Question", "name": "Where does DanCS run?", "acceptedAnswer": { "@type": "Answer", "text": "As a Windows app, and also in the browser." } },
-          { "@type": "Question", "name": "When can I try it?", "acceptedAnswer": { "@type": "Answer", "text": "DanCS is in development. To test the first versions, write to Lucas Rouret on X." } }
+          { "@type": "Question", "name": "Where does DanCS run?", "acceptedAnswer": { "@type": "Answer", "text": "As a Windows app. A reduced version, with the 2D replay and the match view, also runs in the browser." } },
+          { "@type": "Question", "name": "How can I try it?", "acceptedAnswer": { "@type": "Answer", "text": "Download the Windows app from GitHub, it is free, or open a demo in your browser. Strategy and mistake reading are still in development." } }
         ]
       }
     ]
@@ -111,7 +111,7 @@
             </a>
             <a class="btn btn-line" href="#pieces">See the viewer</a>
           </div>
-          <p class="status-line"><span class="status">In development</span> For pro teams, analysts and players serious about getting better.</p>
+          <p class="status-line"><span class="status">Available for Windows</span> For pro teams, analysts and players serious about getting better.</p>
         </section>
 
       <div class="replay">
@@ -128,7 +128,7 @@
           <button class="play" type="button" aria-pressed="false" aria-label="Pause the replay" data-play="Play" data-pause="Pause">Pause</button>
         </div>
       </figure>
-      <p class="radar-note">Round 8 of Vitality vs MAGIC, StarSeries Fall 2026. At 1:01, apEX gets four kills from Connector. He is the Dan in DanCS.</p>
+      <p class="radar-note">Round 8 of Vitality vs MAGIC, StarSeries Fall 2026. At 1:01, apEX gets four kills from Connector. Dan Madesclaire, his real name: he is the Dan in DanCS.</p>
       </div>
     </div>
 
@@ -209,13 +209,13 @@
         <hr class="rule" />
         <div class="two">
           <h2 id="s-road">Where DanCS stands.</h2>
-          <p>Not available for download yet. Here is where things are.</p>
+          <p>The viewer is free to <a href="https://github.com/Rouret/dancs-cs2-demo-viewer/releases/latest" target="_blank" rel="noopener">download for Windows</a>. Here is what comes next.</p>
         </div>
         <ol class="road">
           <li class="done"><h3>The viewer <span class="state">– done</span></h3><p>2D and 3D replay, vision, sounds, match stats.</p></li>
+          <li class="done"><h3>First public version <span class="state">– done</span></h3><p>Free and open source, for Windows 10 and 11.</p></li>
           <li class="now"><h3>Strategy reading <span class="state">– in progress</span></h3><p>With an AI model trained on labelled rounds. Mirage first.</p></li>
           <li><h3>Mistake recognition <span class="state">– next</span></h3><p>With AI, to know where to exploit them. The biggest piece of work.</p></li>
-          <li><h3>First public version <span class="state">– then</span></h3><p>A Windows installer, open to everyone.</p></li>
         </ol>
       </div>
     </section>
@@ -245,8 +245,8 @@
           <div class="faq-list">
             <details><summary>Do the team's demos leave the PC?</summary><p>No. In the desktop app, <code>.dem</code> files are analysed entirely on the machine, nothing is sent to a server.</p></details>
             <details><summary>Which maps are supported?</summary><p>The replay works on the competitive map pool. Automatic strategy reading starts with Mirage, then will extend to the other maps.</p></details>
-            <details><summary>Where does DanCS run?</summary><p>As a Windows app, and also in the browser.</p></details>
-            <details><summary>When can I try it?</summary><p>The product is in development. To test the first versions, write to me on <a href="https://x.com/RouretLucas" target="_blank" rel="noopener">X</a>.</p></details>
+            <details><summary>Where does DanCS run?</summary><p>As a Windows app. A reduced version, with the 2D replay and the match view, also runs <a href="https://rouret.github.io/dancs-cs2-demo-viewer/" target="_blank" rel="noopener">in the browser</a>.</p></details>
+            <details><summary>How can I try it?</summary><p><a href="https://github.com/Rouret/dancs-cs2-demo-viewer/releases/latest" target="_blank" rel="noopener">Download the Windows app</a>, it is free, or <a href="https://rouret.github.io/dancs-cs2-demo-viewer/" target="_blank" rel="noopener">open a demo in your browser</a>. Strategy and mistake reading are still in development.</p></details>
           </div>
         </div>
       </div>
@@ -258,7 +258,7 @@
       <a class="brand" href="#top"><img src="/assets/logo.svg" width="22" height="22" alt="" /><span>DanCS</span></a>
       <div class="footer-text">
         <p class="footer-match">Round replayed at the top of the page: <span id="match-credit">Vitality vs MAGIC, StarSeries Fall 2026</span>.</p>
-        <p>Built by Lucas Rouret. Independent project, not affiliated with Valve. Counter-Strike is a trademark of Valve Corporation.</p>
+        <p>Built by Lucas Rouret. Independent project, not affiliated with Valve, Team Vitality or apEX. Counter-Strike is a trademark of Valve Corporation.</p>
       </div>
     </div>
   </footer>

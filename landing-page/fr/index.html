@@ -64,8 +64,8 @@
         "mainEntity": [
           { "@type": "Question", "name": "Les démos de l'équipe quittent-elles le PC ?", "acceptedAnswer": { "@type": "Answer", "text": "Non. Dans l'application desktop, l'analyse des fichiers .dem se fait entièrement sur la machine, rien n'est envoyé sur un serveur." } },
           { "@type": "Question", "name": "Quelles maps sont prises en charge ?", "acceptedAnswer": { "@type": "Answer", "text": "Le replay fonctionne sur les maps du pool compétitif. La lecture automatique des stratégies commence par Mirage, puis s'étendra aux autres maps." } },
-          { "@type": "Question", "name": "Où fonctionne DanCS ?", "acceptedAnswer": { "@type": "Answer", "text": "En application Windows, et aussi dans le navigateur." } },
-          { "@type": "Question", "name": "Quand pourra-t-on l'essayer ?", "acceptedAnswer": { "@type": "Answer", "text": "DanCS est en construction. Pour tester les premières versions, écris à Lucas Rouret sur X." } }
+          { "@type": "Question", "name": "Où fonctionne DanCS ?", "acceptedAnswer": { "@type": "Answer", "text": "En application Windows. Une version réduite, avec le replay 2D et la vue match, marche aussi dans le navigateur." } },
+          { "@type": "Question", "name": "Comment l'essayer ?", "acceptedAnswer": { "@type": "Answer", "text": "Télécharge l'app Windows depuis GitHub, elle est gratuite, ou ouvre une démo dans ton navigateur. La lecture des stratégies et des erreurs est encore en construction." } }
         ]
       }
     ]
@@ -111,7 +111,7 @@
             </a>
             <a class="btn btn-line" href="#pieces">Voir le viewer</a>
           </div>
-          <p class="status-line"><span class="status">En construction</span> Pour les équipes pro, les analystes et les joueurs qui veulent vraiment progresser.</p>
+          <p class="status-line"><span class="status">Disponible sur Windows</span> Pour les équipes pro, les analystes et les joueurs qui veulent vraiment progresser.</p>
         </section>
 
       <div class="replay">
@@ -128,7 +128,7 @@
           <button class="play" type="button" aria-pressed="false" aria-label="Mettre en pause le replay" data-play="Lecture" data-pause="Pause">Pause</button>
         </div>
       </figure>
-      <p class="radar-note">Round 8 de Vitality contre MAGIC, StarSeries Fall 2026. À 1:01, apEX prend quatre kills depuis Connector. Le Dan de DanCS, c'est lui.</p>
+      <p class="radar-note">Round 8 de Vitality contre MAGIC, StarSeries Fall 2026. À 1:01, apEX prend quatre kills depuis Connector. De son vrai nom Dan Madesclaire : le Dan de DanCS, c'est lui.</p>
       </div>
     </div>
 
@@ -209,13 +209,13 @@
         <hr class="rule" />
         <div class="two">
           <h2 id="s-road">Où en est DanCS.</h2>
-          <p>Pas encore disponible au téléchargement. Voilà où ça en est.</p>
+          <p>Le viewer est gratuit, <a href="https://github.com/Rouret/dancs-cs2-demo-viewer/releases/latest" target="_blank" rel="noopener">à télécharger pour Windows</a>. Voilà la suite.</p>
         </div>
         <ol class="road">
           <li class="done"><h3>Le viewer <span class="state">– fait</span></h3><p>Replay 2D et 3D, vision, sons, stats du match.</p></li>
+          <li class="done"><h3>Première version publique <span class="state">– fait</span></h3><p>Gratuite et open source, pour Windows 10 et 11.</p></li>
           <li class="now"><h3>Lecture des stratégies <span class="state">– en cours</span></h3><p>Par un algorithme d'IA entraîné sur des rounds étiquetés. Mirage en premier.</p></li>
           <li><h3>Reconnaissance des erreurs <span class="state">– ensuite</span></h3><p>Par IA, pour savoir où les exploiter. Le plus gros chantier.</p></li>
-          <li><h3>Première version publique <span class="state">– puis</span></h3><p>Un installeur Windows, ouvert à tous.</p></li>
         </ol>
       </div>
     </section>
@@ -245,8 +245,8 @@
           <div class="faq-list">
             <details><summary>Les démos de l'équipe quittent-elles le PC&nbsp;?</summary><p>Non. Dans l'application desktop, l'analyse des fichiers <code>.dem</code> se fait entièrement sur la machine, rien n'est envoyé sur un serveur.</p></details>
             <details><summary>Quelles maps sont prises en charge&nbsp;?</summary><p>Le replay fonctionne sur les maps du pool compétitif. La lecture automatique des stratégies commence par Mirage, puis s'étendra aux autres maps.</p></details>
-            <details><summary>Où fonctionne DanCS&nbsp;?</summary><p>En application Windows, et aussi dans le navigateur.</p></details>
-            <details><summary>Quand pourra-t-on l'essayer&nbsp;?</summary><p>Le produit est en construction. Pour tester les premières versions, écris-moi sur <a href="https://x.com/RouretLucas" target="_blank" rel="noopener">X</a>.</p></details>
+            <details><summary>Où fonctionne DanCS&nbsp;?</summary><p>En application Windows. Une version réduite, avec le replay 2D et la vue match, marche aussi <a href="https://rouret.github.io/dancs-cs2-demo-viewer/" target="_blank" rel="noopener">dans le navigateur</a>.</p></details>
+            <details><summary>Comment l'essayer&nbsp;?</summary><p><a href="https://github.com/Rouret/dancs-cs2-demo-viewer/releases/latest" target="_blank" rel="noopener">Télécharge l'app Windows</a>, elle est gratuite, ou <a href="https://rouret.github.io/dancs-cs2-demo-viewer/" target="_blank" rel="noopener">ouvre une démo dans ton navigateur</a>. La lecture des stratégies et des erreurs est encore en construction.</p></details>
           </div>
         </div>
       </div>
@@ -258,7 +258,7 @@
       <a class="brand" href="#top"><img src="/assets/logo.svg" width="22" height="22" alt="" /><span>DanCS</span></a>
       <div class="footer-text">
         <p class="footer-match">Round rejoué en haut de page&nbsp;: <span id="match-credit">Vitality contre MAGIC, StarSeries Fall 2026</span>.</p>
-        <p>Construit par Lucas Rouret. Projet indépendant, non affilié à Valve. Counter-Strike est une marque de Valve Corporation.</p>
+        <p>Construit par Lucas Rouret. Projet indépendant, non affilié à Valve, à Team Vitality ni à apEX. Counter-Strike est une marque de Valve Corporation.</p>
       </div>
     </div>
   </footer>
