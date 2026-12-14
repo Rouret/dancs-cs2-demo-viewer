@@ -26,7 +26,10 @@ From `app/src-tauri/`:
 
 ```powershell
 cargo test
+cargo check --no-default-features
 ```
+
+The second command checks that the engine still builds without Tauri.
 
 ## Conventions
 

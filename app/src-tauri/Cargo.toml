@@ -17,11 +17,11 @@ name = "cs_viewer_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2", features = [], optional = true }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-dialog = "2"
+tauri = { version = "2", features = [], optional = true }
+tauri-plugin-dialog = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Parseur de démos CS2 (le cœur Rust de demoparser2), figé sur un commit précis.
@@ -35,7 +35,15 @@ zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
 sha2 = { version = "0.10", optional = true }
 
 [features]
+default = ["app"]
+# L'application Tauri. Sans elle, il reste le moteur : parsing, cache et vision.
+app = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog"]
 dev-tools = ["dep:sha2"]
+
+[[bin]]
+name = "cs-viewer"
+path = "src/main.rs"
+required-features = ["app"]
 
 [[bin]]
 name = "round_keys"

@@ -21,10 +21,10 @@ const SMOKE_RADIUS: f32 = 144.0;
 const EYE_STANDING: f32 = 64.0;
 const EYE_DUCKING: f32 = 46.0;
 
-/// Octets bruts de `<map>.mesh`. En release ils sont embarqués dans le .exe (build portable d'un seul
-/// fichier) ; en dev ils sont lus dans `app/geometry` pour ne pas tout recompiler.
+/// Octets bruts de `<map>.mesh`. En release, l'app les embarque dans le .exe (build portable d'un seul
+/// fichier) ; en dev et sans la feature `app`, ils sont lus dans `app/geometry` du dépôt.
 pub fn mesh_bytes(map: &str) -> Result<std::borrow::Cow<'static, [u8]>, String> {
-    #[cfg(not(debug_assertions))]
+    #[cfg(all(feature = "app", not(debug_assertions)))]
     {
         macro_rules! meshes {
             ($($m:literal),*) => {
@@ -40,22 +40,23 @@ pub fn mesh_bytes(map: &str) -> Result<std::borrow::Cow<'static, [u8]>, String> 
         );
         embedded.map(std::borrow::Cow::Borrowed).ok_or_else(|| format!("noGeometry: {map}"))
     }
-    #[cfg(debug_assertions)]
+    #[cfg(not(all(feature = "app", not(debug_assertions))))]
     {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../geometry").join(format!("{map}.mesh"));
         std::fs::read(&path).map(std::borrow::Cow::Owned).map_err(|_| {
-            format!("noGeometry: {map} (dev: run scripts/download_geometry.py, {})", path.display())
+            format!("noGeometry: {map} (run scripts/download_geometry.py, {})", path.display())
         })
     }
 }
 
-/// Charge `<map>.mesh` (en-tête : "AWMH", version 1, nb sommets, nb triangles ; puis sommets
-/// f32 x3 et triangles u32 x3, little endian) et construit son BVH.
+/// Charge `<map>.mesh` et construit son BVH.
 pub fn load_mesh(map: &str) -> Result<TriMesh, String> {
     parse_mesh(&mesh_bytes(map)?).map_err(|e| format!("meshInvalid: {map}.mesh: {e}"))
 }
 
-fn parse_mesh(d: &[u8]) -> Result<TriMesh, String> {
+/// Lit un fichier `.mesh` (en-tête : "AWMH", version 1, nb sommets, nb triangles ; puis sommets
+/// f32 x3 et triangles u32 x3, little endian) et construit son BVH.
+pub fn parse_mesh(d: &[u8]) -> Result<TriMesh, String> {
     let u32_at = |o: usize| u32::from_le_bytes(d[o..o + 4].try_into().unwrap());
     if d.len() < 16 || &d[..4] != b"AWMH" || u32_at(4) != 1 {
         return Err("unknown mesh format (expected AWMH v1)".into());

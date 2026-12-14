@@ -29,18 +29,48 @@ The zone editor writes to `data/zones/` in the source checkout, so it only works
 
 ## Architecture
 
-- `src-tauri/src/`: the Rust backend.
+- `src-tauri/src/`: the Rust backend. Everything except `app.rs`, `zones.rs` and `main.rs` works without Tauri.
   - `demo.rs` runs the parsing passes and builds the match.
   - `model.rs` defines the data sent to the interface. Match metadata is JSON; player positions are sent one round at a time as binary `Float32` values, at 32 frames per second.
   - `vision.rs` computes the area each player can see.
   - `cache.rs` stores parsed demos and serves the library and scouting data.
-  - `lib.rs` exposes the Tauri commands.
+  - `app.rs` exposes the Tauri commands.
 - `src/`: the React and TypeScript interface.
   - `lib/` holds the state, types and match analysis.
   - `viewer/` holds the replay. `render.ts` draws the map outside React's render cycle.
   - `i18n/` holds the translations.
   - `dev-tools/` holds the zone editor and strategy routes.
 - `vendor/demoparser/`: the [vendored demo parser](vendor/demoparser/README.md).
+
+## Use the engine in another Rust project
+
+Demo parsing and player vision are available as a Rust library, without Tauri or the interface. Turn off the default features:
+
+```toml
+[dependencies]
+cs-viewer = { git = "https://github.com/Rouret/dancs", default-features = false }
+```
+
+```rust
+use cs_viewer_lib::{demo, vision};
+use std::path::Path;
+
+fn main() -> Result<(), String> {
+    let parsed = demo::parse(Path::new("match.dem"))?;
+    println!("{}: {} rounds", parsed.info.map, parsed.info.rounds.len());
+
+    // Optional: player vision needs the collision mesh of the map.
+    let bytes = std::fs::read("de_mirage.mesh").map_err(|e| e.to_string())?;
+    let mesh = vision::parse_mesh(&bytes)?;
+    let first_round = vision::round_vision(&parsed, &mesh, 0);
+    println!("vision: {} bytes", first_round.map_or(0, |v| v.len()));
+    Ok(())
+}
+```
+
+`demo::parse` takes a `.dem` file; `archive::extract_dem` extracts one from a `.zip`. `model.rs` describes the match data, and the comments on `ParsedMatch::round_frames` and `vision::round_vision` describe the binary layouts. To get a mesh, see [Counter-Strike 2 content](../THIRD_PARTY_NOTICES.md#counter-strike-2-content).
+
+The library is not published on crates.io and its API may change between commits, so pin a `rev`. Parsing is slow without optimizations: use a release build.
 
 ## Develop in a browser
 
