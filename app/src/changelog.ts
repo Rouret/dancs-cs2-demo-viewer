@@ -9,6 +9,45 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-14",
+    items: {
+      en: [
+        "Demo library on the home screen: every analysed demo, by team and map, and whole folders added at once",
+        "Scouting: a report on a team across all its demos (veto, smokes, molotovs, bomb plants, opening duels)",
+        "Analyse the map: utility, plants and opening duels of several demos on one map, with the rounds behind each spot",
+        "Buy type filter (pistol, eco, force, full buy) in the Match view, Scouting and the map analysis",
+        "Settings: choose the panels to show, clear the cache",
+        "Demos already analysed reopen much faster",
+        "Radars and icons now come from your own CS2: import them on first launch",
+        "3D and vision: the geometry of the maps is downloaded the first time you need it",
+        "Much lighter app: about 9 MB instead of 107",
+      ],
+      fr: [
+        "Bibliothèque de démos sur l'accueil : toutes les démos analysées, par équipe et par map, avec ajout d'un dossier entier",
+        "Scouting : un rapport sur une équipe à partir de toutes ses démos (veto, smokes, molotovs, plants, premiers duels)",
+        "Analyser la map : utilitaires, plants et premiers duels de plusieurs démos sur une seule carte, avec les rounds de chaque spot",
+        "Filtre par type d'achat (pistol, éco, force, full buy) dans la vue Match, le Scouting et l'analyse de map",
+        "Paramètres : choisir les panneaux affichés, vider le cache",
+        "Les démos déjà analysées se rouvrent beaucoup plus vite",
+        "Les radars et les icônes viennent maintenant de ton CS2 : importe-les au premier lancement",
+        "3D et vision : la géométrie des maps se télécharge la première fois que tu en as besoin",
+        "App beaucoup plus légère : environ 9 Mo au lieu de 107",
+      ],
+      ru: [
+        "Библиотека демок на главном экране: все разобранные демки по командам и картам, можно добавить целую папку",
+        "Скаутинг: отчёт о команде по всем её демкам (вето, смоки, молотовы, установки бомбы, первые дуэли)",
+        "Анализ карты: гранаты, установки бомбы и первые дуэли из нескольких демок на одной карте, с раундами для каждой точки",
+        "Фильтр по типу закупки (пистолетный, эко, форс, полная закупка) в виде матча, скаутинге и анализе карты",
+        "Настройки: выбор отображаемых панелей и очистка кэша",
+        "Уже разобранные демки открываются намного быстрее",
+        "Радары и иконки теперь берутся из твоей CS2: импортируй их при первом запуске",
+        "3D и обзор: геометрия карт скачивается, когда она понадобится впервые",
+        "Приложение стало намного легче: около 9 МБ вместо 107",
+      ],
+    },
+  },
+  {
     version: "1.2.0",
     date: "2026-11-09",
     items: {
