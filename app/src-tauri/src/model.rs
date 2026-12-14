@@ -1,4 +1,4 @@
-//! Modèle de données envoyé à l'interface.
+//! Modèle de données envoyé à l'interface et écrit par `probe --export` (docs/demo-export.md).
 //!
 //! - `MatchInfo` (JSON) : tout ce qui est léger — joueurs, rounds, kills, grenades, bombe.
 //! - Les positions image par image sont envoyées round par round en binaire (voir `demo.rs`).

@@ -1,8 +1,21 @@
 //! Sonde de développement : parse une démo comme l'application et affiche un résumé.
-//! Usage : cargo run --release --bin probe -- <demo.dem>
+//! Usage : cargo run --release --bin probe -- <demo.dem> [--export <dossier>]
 use cs_viewer_lib::demo;
 use cs_viewer_lib::model::*;
 use std::time::Instant;
+
+/// Version du format d'export, décrit dans docs/demo-export.md. À augmenter quand un champ ou un
+/// fichier change de sens, de place ou disparaît ; pas quand un champ s'ajoute au JSON.
+const EXPORT_VERSION: u32 = 1;
+
+/// info.json : les infos du match, précédées de la version du format.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Export {
+    format_version: u32,
+    #[serde(flatten)]
+    info: MatchInfo,
+}
 
 fn main() {
     let path = std::env::args().nth(1).expect("chemin de la démo");
@@ -55,12 +68,15 @@ fn main() {
     );
     println!("items : {:?}", i.items);
 
-    // --export <dossier> : écrit info.json + round_<n>.bin pour le mode navigateur (dev).
+    // --export <dossier> : écrit info.json + round_<n>.bin + vision_<n>.bin (format : docs/demo-export.md).
     let args: Vec<String> = std::env::args().collect();
     if let Some(k) = args.iter().position(|a| a == "--export") {
         let dir = std::path::PathBuf::from(&args[k + 1]);
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("info.json"), serde_json::to_vec(&m.info).unwrap()).unwrap();
+        // id = nom du fichier : le chemin local de la démo ne part pas dans l'export
+        let info = MatchInfo { id: i.file_name.clone(), ..i.clone() };
+        let json = serde_json::to_vec(&Export { format_version: EXPORT_VERSION, info }).unwrap();
+        std::fs::write(dir.join("info.json"), json).unwrap();
         for r in 0..i.rounds.len() {
             std::fs::write(dir.join(format!("round_{r}.bin")), m.round_frames(r).unwrap()).unwrap();
         }

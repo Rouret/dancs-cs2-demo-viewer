@@ -34,7 +34,7 @@ npm run tauri dev
 
 The three scripts get the radar images, icons and map geometry, which belong to Valve and are not stored in this repository. The first two read your CS2 installation. If it is not in the default Steam folder, see [Counter-Strike 2 content](THIRD_PARTY_NOTICES.md#counter-strike-2-content). Release builds fail without the geometry.
 
-To use the demo parser and vision engine in your own Rust project, see [Use the engine in another Rust project](app/README.md#use-the-engine-in-another-rust-project).
+To reuse the demo data in your own project, either [use the engine from Rust](app/README.md#use-the-engine-in-another-rust-project) or [export demos to JSON and binary files](docs/demo-export.md) that any language can read.
 
 See [app/README.md](app/README.md) for shortcuts, architecture and browser-only development, and [app/RELEASE.md](app/RELEASE.md) to build the portable executable.
 

@@ -68,7 +68,7 @@ fn main() -> Result<(), String> {
 }
 ```
 
-`demo::parse` takes a `.dem` file; `archive::extract_dem` extracts one from a `.zip`. `model.rs` describes the match data, and the comments on `ParsedMatch::round_frames` and `vision::round_vision` describe the binary layouts. To get a mesh, see [Counter-Strike 2 content](../THIRD_PARTY_NOTICES.md#counter-strike-2-content).
+`demo::parse` takes a `.dem` file; `archive::extract_dem` extracts one from a `.zip`. The [demo export format](../docs/demo-export.md) describes the match data and the binary layouts returned by `ParsedMatch::round_frames` and `vision::round_vision`. To get a mesh, see [Counter-Strike 2 content](../THIRD_PARTY_NOTICES.md#counter-strike-2-content).
 
 The library is not published on crates.io and its API may change between commits, so pin a `rev`. Parsing is slow without optimizations: use a release build.
 
@@ -83,7 +83,7 @@ cd ..
 npm run dev
 ```
 
-Then open http://localhost:1420. To use the library and scouting screens as well, export their data from `app/src-tauri/`:
+Then open http://localhost:1420. The files are described in [Demo export format](../docs/demo-export.md). To use the library and scouting screens as well, export their data from `app/src-tauri/`:
 
 ```powershell
 cargo run --release --bin scout_export -- ../public/dev-demo <a.dem> <b.dem>
