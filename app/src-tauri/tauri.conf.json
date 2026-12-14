@@ -41,7 +41,7 @@
     "homepage": "https://dancs.app",
     "copyright": "© 2026 ROURET Lucas",
     "category": "Utility",
-    "shortDescription": "Viewer et analyse de démos CS2",
-    "longDescription": "Rejoue et analyse les démos CS2 en 2D. DanCS est un projet indépendant, non affilié à Valve Corporation ni approuvé par elle. Counter-Strike est une marque de Valve Corporation."
+    "shortDescription": "CS2 demo viewer and analysis",
+    "longDescription": "Replay and analyze CS2 demos in 2D and 3D. DanCS is an independent project, not affiliated with or endorsed by Valve Corporation. Counter-Strike is a trademark of Valve Corporation."
   }
 }

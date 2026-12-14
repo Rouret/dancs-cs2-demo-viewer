@@ -1,18 +1,16 @@
-"""Extrait les images radar officielles depuis l'installation CS2 locale vers assets/radars/<map>.png.
+"""Extrait les images radar officielles depuis l'installation CS2 locale vers app/public/radars/<map>.png.
 
 Usage :  python scripts/extract_radars.py
 """
 import struct
-from pathlib import Path
 
 import lz4.block
 import numpy as np
 import vpk
 from PIL import Image
 
-from common import RADARS, RADARS_DIR
+from common import CS2_VPK, RADARS, RADARS_DIR
 
-CS2_VPK = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\pak01_dir.vpk")
 BGRA8888 = 28
 
 

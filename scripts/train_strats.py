@@ -1,4 +1,4 @@
-"""Premier test d'apprentissage des strats T (E5, docs/strat-labelling.md §5) : le modèle bat-il les règles ?
+"""Évaluation de l'apprentissage des strats T (voir docs/strat-labelling.md §5) : le modèle bat-il les règles ?
 
 Pour chaque dimension jugée : un HistGradientBoostingClassifier sur des features par round (présence T par zone et
 par fenêtre de 15 s, utilitaires, kills précoces, sorties des règles rules-v3), évalué en GroupKFold par match_id,

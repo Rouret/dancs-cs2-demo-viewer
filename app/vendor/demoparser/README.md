@@ -1,9 +1,12 @@
-Copie du parseur CS2 de LaihoE/demoparser (licence MIT, voir LICENSE),
-commit 314a253ed51488093b5f28f648694e42b561079f.
+# Vendored demoparser
 
-Modification : le build.rs de csgoproto est retiré. Il re-téléchargeait les .proto
-de CS2 à chaque compilation (non reproductible, et il cassait avec les protos récents).
-Le code protobuf déjà généré (csgoproto/src/protobuf.rs) est utilisé tel quel.
+This is a copy of the CS2 parser from [LaihoE/demoparser](https://github.com/LaihoE/demoparser) at commit `314a253ed51488093b5f28f648694e42b561079f`, under the MIT license (see [LICENSE](LICENSE)).
 
-Pour mettre à jour : recopier src/parser et src/csgoproto depuis le dépôt d'origine.
-Ajout : #![allow(warnings)] en tête de parser/src/lib.rs et csgoproto/src/lib.rs (code tiers).
+## Local changes
+
+- The `csgoproto` build script is removed. It downloaded the CS2 `.proto` files on every build, which was not reproducible and broke with recent files. The generated code in `csgoproto/src/protobuf.rs` is used instead.
+- `#![allow(warnings)]` is added to `parser/src/lib.rs` and `csgoproto/src/lib.rs`.
+
+## Updating
+
+Copy `src/parser` and `src/csgoproto` from the upstream repository, then apply the changes above again.

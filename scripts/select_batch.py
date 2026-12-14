@@ -1,6 +1,6 @@
-"""Crée un lot de rounds à labelliser dans data/labels.db (outil interne de dev, docs/strat-labelling.md §5).
+"""Crée un lot de rounds à labelliser dans data/labels.db (voir docs/strat-labelling.md §5).
 
-Lot 1 : tirage aléatoire stratifié par équipe T et type d'achat T (allocation proportionnelle),
+Tirage aléatoire stratifié par équipe T et type d'achat T (allocation proportionnelle),
 au plus --per-match rounds par match, dont --blind rounds aveugles (proposition masquée dans le viewer).
 Les rounds déjà présents dans un lot sont exclus.
 

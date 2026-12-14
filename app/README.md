@@ -1,66 +1,60 @@
-# DanCS
+# DanCS desktop app
 
-Application desktop Windows : on importe une démo CS2 (.dem) et on la rejoue en 2D.
+The app uses Tauri: a Rust backend parses demos and computes vision, and a React interface displays them. For prerequisites and first launch, see [Run from source](../README.md#run-from-source). After that, `dev.cmd` starts the app with hot reload.
 
-## Lancer
+## Viewer shortcuts
 
-```
-dev.cmd
-```
-
-Ce script ouvre la fenêtre de l'app ; le front se recharge à chaud quand on le modifie.
-Il faut Rust, Node.js et les MSVC Build Tools.
-
-Pour produire l'installeur Windows : `npm run tauri build`.
-
-## Raccourcis du viewer
-
-| Touche | Action |
+| Key | Action |
 | --- | --- |
-| Espace | lecture / pause |
-| ← / → | -5 s / +5 s (Maj : 1 s) |
-| , / . | image par image |
-| ↑ / ↓ | vitesse |
-| [ / ] | round précédent / suivant |
-| molette, + / - | zoom (centré sur le curseur) |
-| glisser | déplacer la carte |
-| 0, double-clic | carte entière |
-| clic sur un joueur | sélection ; F pour le suivre |
-| N | afficher / masquer les noms |
-| W | afficher / masquer l'arme en main |
-| S | afficher / masquer la portée des sons |
+| Space | Play or pause |
+| ← / → | Back or forward 5 s (1 s with Shift) |
+| , / . | Previous or next frame |
+| ↑ / ↓ | Playback speed |
+| [ / ] or Page Up / Page Down | Previous or next round |
+| Mouse wheel, + / - | Zoom |
+| Drag | Pan |
+| 0 or double-click | Fit the map |
+| Click a player | Select the player; F follows them |
+| 3 | 3D view |
+| N | Player names |
+| W | Weapon in hand |
+| I | Inventory |
+| S | Sound ranges |
+| V | Player vision |
+| F2 | Show map zones |
+| F3 | Edit map zones |
+| F4 | Strategy routes |
 
-Les icônes viennent du jeu : `python scripts/extract_icons.py` (depuis la racine du dépôt) les régénère dans `public/icons`.
+The zone editor writes to `data/zones/` in the source checkout, so it only works on the machine that built the app.
 
 ## Architecture
 
-- `src-tauri/` : le moteur, en Rust.
-  - `demo.rs` lance trois passes du parseur en parallèle : événements, état des joueurs à chaque tick, grenades en vol.
-  - `model.rs` décrit ce qui est envoyé à l'interface. Les infos légères (rounds, kills, grenades, bombe) partent en JSON.
-  - Les positions partent round par round, en binaire (Float32Array), à 32 images/s, interpolées côté interface.
-- `vendor/demoparser/` : le parseur CS2 de demoparser2, embarqué (voir son README).
-- `src/` : l'interface, en React + TypeScript.
-  - `viewer/render.ts` dessine la carte en Canvas 2D, dans sa propre boucle et sans re-rendu React.
-  - `viewer/MapCanvas.tsx` gère le zoom, le déplacement et la sélection.
-  - `lib/store.ts` contient l'état (round, tick, lecture) et la boucle de lecture.
+- `src-tauri/src/`: the Rust backend.
+  - `demo.rs` runs the parsing passes and builds the match.
+  - `model.rs` defines the data sent to the interface. Match metadata is JSON; player positions are sent one round at a time as binary `Float32` values, at 32 frames per second.
+  - `vision.rs` computes the area each player can see.
+  - `cache.rs` stores parsed demos and serves the library and scouting data.
+  - `lib.rs` exposes the Tauri commands.
+- `src/`: the React and TypeScript interface.
+  - `lib/` holds the state, types and match analysis.
+  - `viewer/` holds the replay. `render.ts` draws the map outside React's render cycle.
+  - `i18n/` holds the translations.
+  - `dev-tools/` holds the zone editor and strategy routes.
+- `vendor/demoparser/`: the [vendored demo parser](vendor/demoparser/README.md).
 
-## Développement sans la fenêtre Tauri
+## Develop in a browser
 
-Ce mode sert à tester l'interface dans un navigateur.
+The interface can run without the Tauri window, using an exported demo. From `app/`:
 
-```
+```powershell
 cd src-tauri
 cargo run --release --bin probe -- <demo.dem> --export ../public/dev-demo
 cd ..
 npm run dev
 ```
 
-Ouvre ensuite http://localhost:1420. L'app y charge la démo exportée.
+Then open http://localhost:1420. To use the library and scouting screens as well, export their data from `app/src-tauri/`:
 
-Pour la bibliothèque et le rapport de scouting dans le navigateur :
-
+```powershell
+cargo run --release --bin scout_export -- ../public/dev-demo <a.dem> <b.dem>
 ```
-cargo run --release --bin scout_export -- ../public/dev-demo <a.dem> <b.dem> ...
-```
-
-Tests du calcul du scouting : `node --test app/tests/` depuis la racine du dépôt.

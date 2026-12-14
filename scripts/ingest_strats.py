@@ -1,4 +1,4 @@
-"""Ingestion des démos HF pour la classification des strats T (outil interne de dev, voir docs/strat-labelling.md).
+"""Ingestion des démos pour la classification des strats T (voir docs/strat-labelling.md).
 
 Pour chaque .dem de demos/hf/<event>/<match_id>-<slug>/ :
   1. rounds lus par le binaire Rust round_keys, avec le même parse que le viewer.

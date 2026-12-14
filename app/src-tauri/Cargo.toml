@@ -1,8 +1,9 @@
 [package]
 name = "cs-viewer"
 version = "1.2.0"
-description = "Viewer et analyse de démos CS2"
+description = "CS2 demo viewer and analysis"
 authors = ["ROURET Lucas"]
+license = "MIT"
 default-run = "cs-viewer"
 edition = "2024"
 

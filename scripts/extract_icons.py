@@ -5,12 +5,11 @@ Les .vsvg_c du jeu contiennent le SVG d'origine en clair : on le découpe entre 
 
 Usage :  python scripts/extract_icons.py
 """
-from pathlib import Path
-
 import vpk
 
-CS2_VPK = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\pak01_dir.vpk")
-OUT = Path(__file__).resolve().parent.parent / "app" / "public" / "icons"
+from common import CS2_VPK, ROOT
+
+OUT = ROOT / "app" / "public" / "icons"
 
 SOURCES = {
     "equipment": "panorama/images/icons/equipment/",

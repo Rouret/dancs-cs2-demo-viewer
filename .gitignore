@@ -3,7 +3,7 @@
 __pycache__/
 .ipynb_checkpoints/
 
-# données lourdes (démos HLTV, parsing, cache, modèle) : régénérables
+# données lourdes (démos, parsing, cache, modèle) : régénérables
 demos/
 data/*
 # zones dessinées à la main dans le viewer (outil de dev) : versionnées
@@ -16,3 +16,9 @@ output/
 
 # builds de release (npm run release) : un dossier par version, binaires hors git
 release/
+
+# fichiers de Counter-Strike 2 (Valve) : extraits en local, jamais versionnés (voir THIRD_PARTY_NOTICES.md)
+app/public/icons/
+app/public/radars/
+landing-page/assets/icons/
+landing-page/assets/radar-*.webp

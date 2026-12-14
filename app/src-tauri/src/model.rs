@@ -1,7 +1,7 @@
 //! Modèle de données envoyé à l'interface.
 //!
 //! - `MatchInfo` (JSON) : tout ce qui est léger — joueurs, rounds, kills, grenades, bombe.
-//! - Les positions image par image sont envoyées round par round en binaire (voir `frames.rs`).
+//! - Les positions image par image sont envoyées round par round en binaire (voir `demo.rs`).
 use serde::{Deserialize, Serialize};
 
 /// Nombre de ticks entre deux images de positions. CS2 = 64 ticks/s, donc 2 => 32 images/s,

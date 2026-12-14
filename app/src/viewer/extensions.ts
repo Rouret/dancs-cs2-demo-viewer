@@ -3,7 +3,7 @@ import type { RoundFrames } from "../lib/frames";
 import type { MatchInfo } from "../lib/types";
 
 /**
- * Points d'accroche du viewer pour des modules optionnels (outils internes de dev).
+ * Points d'accroche du viewer pour des modules optionnels (dev-tools).
  * Le viewer ne connaît que ces listes : il ne dépend d'aucun module qui s'y enregistre.
  */
 

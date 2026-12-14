@@ -1,4 +1,4 @@
-"""Propositions automatiques de strat T pour chaque round (E2, outil interne de dev, voir docs/strat-labelling.md §2).
+"""Propositions automatiques de strat T pour chaque round (voir docs/strat-labelling.md §2).
 
 Lit data/parsed/rounds.parquet (maps valides), les tracks et les événements parsés, applique les règles de
 data/taxonomy/v<n>.json et écrit data/labels.db : demos, rounds, taxonomies, et une ligne source='auto'

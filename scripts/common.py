@@ -1,4 +1,5 @@
 """Outils partagés : chemins, chargement des démos parsées, découpage en rounds, radars."""
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -6,14 +7,16 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 PARSED = ROOT / "data" / "parsed"
 OUTPUT = ROOT / "output"
-RADARS_DIR = ROOT / "assets" / "radars"
+RADARS_DIR = ROOT / "app" / "public" / "radars"
+# Archive du jeu ; la variable d'environnement CS2_VPK sert si CS2 n'est pas dans le dossier Steam par défaut.
+CS2_VPK = Path(os.environ.get("CS2_VPK", r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\pak01_dir.vpk"))
 
-TEAM = "Vitality"  # à changer plus tard pour analyser une autre équipe
+TEAM = "Vitality"  # équipe analysée
 TICKRATE = 64
 SIDES = {2: "T", 3: "CT"}
 
 # Calage radar du jeu (fichiers <map>.txt de CS2) : pos_x, pos_y = coin haut-gauche, scale = unités/pixel.
-# Images radar 1024x1024 à déposer dans assets/radars/<map>.png (facultatif).
+# Images radar 1024x1024 dans app/public/radars/<map>.png (scripts/extract_radars.py).
 RADARS = {
     "de_dust2": (-2476, 3239, 4.4),
     "de_mirage": (-3230, 1713, 5.0),
