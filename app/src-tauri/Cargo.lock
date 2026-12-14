@@ -516,15 +516,18 @@ name = "cs-viewer"
 version = "1.2.0"
 dependencies = [
  "ahash",
+ "lz4_flex",
  "memmap2",
  "parry3d",
  "parser",
+ "png",
  "serde",
  "serde_json",
  "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "winreg",
  "zip",
 ]
 
@@ -1963,6 +1966,12 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "lz4_flex"
+version = "0.11.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13591d77a9b6d941f7e6fcade7f9dfd9e801308752bde50c0a9bb5852778c22c"
 
 [[package]]
 name = "markup5ever"

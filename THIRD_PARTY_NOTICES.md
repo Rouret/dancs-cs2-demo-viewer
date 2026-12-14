@@ -51,7 +51,8 @@ These are the direct dependencies. They are downloaded at build time.
 | Barlow font, from Fontsource | OFL-1.1 |
 | parry3d | Apache-2.0 |
 | serde, serde_json, ahash, memmap2, sha2 | MIT or Apache-2.0 |
-| zip | MIT |
+| zip, lz4_flex, winreg | MIT |
+| png | MIT or Apache-2.0 |
 | Vite, its React plugin, and the TypeScript type packages | MIT |
 | TypeScript | Apache-2.0 |
 

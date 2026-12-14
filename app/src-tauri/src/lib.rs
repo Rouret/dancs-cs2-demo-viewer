@@ -3,6 +3,8 @@
 #[cfg(feature = "app")]
 mod app;
 pub mod archive;
+#[cfg(feature = "app")]
+pub mod assets;
 pub mod cache;
 pub mod demo;
 #[cfg(feature = "dev-tools")]

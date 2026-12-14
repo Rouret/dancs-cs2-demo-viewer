@@ -31,13 +31,19 @@ memmap2 = "0.9"
 parry3d = "0.31.1"
 # Démos livrées en .zip.
 zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
-# Outil de dev (binaire round_keys), absent du build normal.
+# Fichiers de CS2 (assets.rs) : textures du jeu (LZ4 vers PNG) et contrôle du téléchargement des maillages.
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-decode"], optional = true }
+png = { version = "0.18", optional = true }
 sha2 = { version = "0.10", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+# Dossier d'installation de Steam.
+winreg = { version = "0.56", optional = true }
 
 [features]
 default = ["app"]
 # L'application Tauri. Sans elle, il reste le moteur : parsing, cache et vision.
-app = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog"]
+app = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:lz4_flex", "dep:png", "dep:sha2", "dep:winreg"]
 dev-tools = ["dep:sha2"]
 
 [[bin]]
