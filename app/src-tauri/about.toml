@@ -1,0 +1,66 @@
+# cargo-about: license texts of the Rust crates linked into the Windows executable.
+# Order matters: for a crate offering several licenses, the first accepted one is used.
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "Zlib",
+    "Unicode-3.0",
+    "MPL-2.0",
+]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# These crates are published without their license file. cargo-about reads it from their
+# repository, at the published commit, and checks its SHA-256.
+
+[parry3d.clarify]
+license = "Apache-2.0"
+[[parry3d.clarify.git]]
+path = "LICENSE"
+checksum = "ceacfa4d7fa67df64ab09a56fe248c50a3bfc9bc00374d69bd74ad763b14b89c"
+
+[alloc-stdlib.clarify]
+license = "BSD-3-Clause"
+[[alloc-stdlib.clarify.git]]
+path = "LICENSE"
+checksum = "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+
+[rstar.clarify]
+license = "MIT"
+[[rstar.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "9b3a76c27bac8f3e0ff2d1f64f65941c50310ae3ff69318cea230bd4a36822c5"
+
+[webview2-com.clarify]
+license = "MIT"
+[[webview2-com.clarify.git]]
+path = "LICENSE"
+checksum = "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73"
+
+[webview2-com-macros.clarify]
+license = "MIT"
+[[webview2-com-macros.clarify.git]]
+path = "LICENSE"
+checksum = "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73"
+
+[webview2-com-sys.clarify]
+license = "MIT"
+[[webview2-com-sys.clarify.git]]
+path = "LICENSE"
+checksum = "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73"
+
+# Vendored demoparser: one license file for both crates.
+
+[parser.clarify]
+license = "MIT"
+[[parser.clarify.files]]
+path = "../LICENSE"
+checksum = "a406579cd136771c705c521db86ca7d60a6f3de7c9b5460e6193a2df27861bde"
+
+[csgoproto.clarify]
+license = "MIT"
+[[csgoproto.clarify.files]]
+path = "../LICENSE"
+checksum = "a406579cd136771c705c521db86ca7d60a6f3de7c9b5460e6193a2df27861bde"

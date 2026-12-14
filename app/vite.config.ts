@@ -17,6 +17,8 @@ export default defineConfig(() => ({
       closeBundle: () => rmSync(new URL("./dist/dev-demo", import.meta.url), { recursive: true, force: true }),
     },
   ],
+  // Paquets npm réellement inclus, lus par scripts/licenses.mjs.
+  build: { license: { fileName: "licenses.json" } },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

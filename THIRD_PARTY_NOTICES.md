@@ -57,6 +57,16 @@ These are the direct dependencies. They are downloaded at build time.
 
 The full dependency trees are in `app/package-lock.json` and `app/src-tauri/Cargo.lock`. They also include components under the MPL-2.0, BSD, ISC, Zlib and Unicode-3.0 licenses, among others.
 
+The executable also contains the Rust standard library (MIT or Apache-2.0) and the loader of the Microsoft WebView2 SDK (BSD-3-Clause, [license](app/src-tauri/licenses/WebView2-SDK.txt)).
+
+Each release comes with `THIRD_PARTY_LICENSES.txt`, which contains the full license texts of everything in the executable, and `RUST_STANDARD_LIBRARY_LICENSES.html`. See [Releasing](app/RELEASE.md#third-party-licenses).
+
+## Release tools
+
+| Component | Purpose | License |
+| --- | --- | --- |
+| [cargo-about](https://github.com/EmbarkStudios/cargo-about) | Collects the license texts of the Rust crates. It is not part of the app. | MIT or Apache-2.0 |
+
 ## Script dependencies
 
 | Component | License |

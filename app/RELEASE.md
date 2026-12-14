@@ -15,11 +15,23 @@ DanCS is distributed as a portable executable for Windows 10 and 11 (x64). It ne
 1. Add the user-visible changes to `src/changelog.ts` in all three languages.
 2. Run `npm version <x.y.z>`.
 3. Make sure the [CS2 files](../THIRD_PARTY_NOTICES.md#counter-strike-2-content) are present. They are embedded in the executable.
-4. Run `npm run release`.
-5. Start the executable on a clean Windows machine, open a demo and play a round.
-6. Publish the executable with its `.sha256` file, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+4. Install the license tool once: `cargo install cargo-about --version 0.9.3 --locked --features cli`.
+5. Run `npm run release`.
+6. Start the executable on a clean Windows machine, open a demo and play a round.
+7. Publish the content of `release/<version>/` with `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
 The build is written to `release/<version>/` at the repository root, which Git ignores. The script stops if `package.json` and `Cargo.toml` disagree or if that version has already been built. It also stops if the [browser development demo](README.md#develop-in-a-browser) ends up in the executable.
+
+## Third-party licenses
+
+`npm run release` writes two files next to the executable:
+
+- `THIRD_PARTY_LICENSES.txt`: the license texts of the Rust crates, npm packages, Barlow font, vendored demoparser and WebView2 loader. It also gives the source code address of the MPL-2.0 crates and lists the components published without a license text.
+- `RUST_STANDARD_LIBRARY_LICENSES.html`: the notices shipped with the Rust toolchain.
+
+Read the list of components without a text, which the script also prints. If a new crate appears there and its repository contains a license file, add a `clarify` entry to `src-tauri/about.toml`. cargo-about needs network access to read those files.
+
+To generate the text file alone, run `npm run build`, then `node scripts/licenses.mjs <file>`.
 
 ## Code signing
 
