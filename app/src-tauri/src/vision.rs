@@ -2,7 +2,7 @@
 //! en tenant compte des trous ouverts par une HE dans les smokes.
 //!
 //! Le maillage de collision vient d'awpy-data (`<map>.mesh`, format « AWMH »), téléchargé par
-//! `scripts/download_geometry.py` dans `app/geometry/`. Pour chaque joueur vivant, on lance des
+//! l'app (assets.rs) ou par `scripts/download_geometry.py`. Pour chaque joueur vivant, on lance des
 //! rayons horizontaux à hauteur des yeux sur le champ de vision ; la distance du premier impact
 //! de chaque rayon donne un polygone de visibilité 2D, que l'interface dessine.
 use crate::demo::ParsedMatch;
@@ -10,6 +10,7 @@ use crate::model::*;
 use parry3d::math::Vector;
 use parry3d::query::{Ray, RayCast};
 use parry3d::shape::TriMesh;
+use std::path::Path;
 
 /// Ticks entre deux images de vision : 4 => 16 images/s, interpolées côté interface.
 pub const VISION_STEP: i32 = 4;
@@ -21,37 +22,14 @@ const SMOKE_RADIUS: f32 = 144.0;
 const EYE_STANDING: f32 = 64.0;
 const EYE_DUCKING: f32 = 46.0;
 
-/// Octets bruts de `<map>.mesh`. En release, l'app les embarque dans le .exe (build portable d'un seul
-/// fichier) ; en dev et sans la feature `app`, ils sont lus dans `app/geometry` du dépôt.
-pub fn mesh_bytes(map: &str) -> Result<std::borrow::Cow<'static, [u8]>, String> {
-    #[cfg(all(feature = "app", not(debug_assertions)))]
-    {
-        macro_rules! meshes {
-            ($($m:literal),*) => {
-                match map {
-                    $($m => Some(&include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../geometry/", $m, ".mesh"))[..]),)*
-                    _ => None,
-                }
-            };
-        }
-        let embedded = meshes!(
-            "de_ancient", "de_anubis", "de_cache", "de_dust2", "de_inferno", "de_mirage", "de_nuke",
-            "de_overpass", "de_train", "de_vertigo"
-        );
-        embedded.map(std::borrow::Cow::Borrowed).ok_or_else(|| format!("noGeometry: {map}"))
-    }
-    #[cfg(not(all(feature = "app", not(debug_assertions))))]
-    {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../geometry").join(format!("{map}.mesh"));
-        std::fs::read(&path).map(std::borrow::Cow::Owned).map_err(|_| {
-            format!("noGeometry: {map} (run scripts/download_geometry.py, {})", path.display())
-        })
-    }
+/// Octets bruts de `<map>.mesh`, lus dans `dir`.
+pub fn mesh_bytes(dir: &Path, map: &str) -> Result<Vec<u8>, String> {
+    std::fs::read(dir.join(format!("{map}.mesh"))).map_err(|_| format!("noGeometry: {map}"))
 }
 
-/// Charge `<map>.mesh` et construit son BVH.
-pub fn load_mesh(map: &str) -> Result<TriMesh, String> {
-    parse_mesh(&mesh_bytes(map)?).map_err(|e| format!("meshInvalid: {map}.mesh: {e}"))
+/// Charge `<map>.mesh` depuis `dir` et construit son BVH.
+pub fn load_mesh(dir: &Path, map: &str) -> Result<TriMesh, String> {
+    parse_mesh(&mesh_bytes(dir, map)?).map_err(|e| format!("meshInvalid: {map}.mesh: {e}"))
 }
 
 /// Lit un fichier `.mesh` (en-tête : "AWMH", version 1, nb sommets, nb triangles ; puis sommets

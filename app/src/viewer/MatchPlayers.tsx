@@ -4,7 +4,8 @@ import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
 import { BuyType, buyType } from "../lib/buy";
 import { BuyFilter } from "./BuyFilter";
-import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
+import { radarUrl } from "../lib/backend";
+import { calibration, RADAR_SIZE, toRadar } from "../lib/maps";
 import {
   blindAt, duel, duelEvents, DuelMark, MIN_FLASH, PlayerRound, playerRounds, rollingDamage, Totals, totals, TRADE,
 } from "../lib/stats";

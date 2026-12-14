@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
+import { radarUrl } from "../lib/backend";
+import { calibration, RADAR_SIZE, toRadar } from "../lib/maps";
+import { useAssets } from "../lib/assets";
 import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
 import { errorText, loadVision, useViewer } from "../lib/store";
 import { RoundVision } from "../lib/vision";
@@ -30,6 +32,27 @@ const LayerIcon = ({ name, width = 16, folder }: { name: string; width?: number;
   <TintIcon name={name} size={16} width={width} color="currentColor" folder={folder} />
 );
 
+/** Maillages absents : la 3D et la vision proposent de les télécharger. */
+function GeometryPrompt({ onLater }: { onLater: () => void }) {
+  const { progress, error, download } = useAssets();
+  return (
+    <div className="map-geometry toolbar" role="status">
+      <p>{m("geometryWhy")}</p>
+      {error && <p className="error">{errorText(error)}</p>}
+      {progress !== null ? (
+        <div className="progress">
+          <div className="progress-fill" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </div>
+      ) : (
+        <div className="confirm-actions">
+          <button className="btn btn-line" onClick={onLater}>{m("geometryLater")}</button>
+          <button className="btn btn-solid" onClick={() => void download()}>{m("geometryGet")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Carte 2D : rendu Canvas dans sa propre boucle (aucun re-rendu React par image),
  * zoom molette centré sur le curseur, déplacement à la souris, clic = sélection d'un joueur.
@@ -53,7 +76,10 @@ export function MapCanvas() {
     useViewer.setState((s) => ({ follow: typeof f === "function" ? f(s.follow) : f }));
   const [zoomPct, setZoomPct] = useState(100);
   const layersRef = useRef(layers);
-  layersRef.current = layers;
+  // sans les maillages, la 2D reste affichée sous l'invite de téléchargement
+  const geometry = useAssets((s) => s.geometry);
+  const view3d = layers.view3d && geometry;
+  layersRef.current = { ...layers, view3d };
   useEffect(() => {
     try {
       localStorage.setItem(LAYERS_KEY, JSON.stringify(layers));
@@ -85,7 +111,7 @@ export function MapCanvas() {
   const [visionError, setVisionError] = useState<string | null>(null);
   useEffect(() => {
     visionRef.current = null;
-    if (!layers.vision) return;
+    if (!layers.vision || !geometry) return;
     let live = true;
     loadVision(info, round)
       .then((v) => {
@@ -98,7 +124,7 @@ export function MapCanvas() {
     return () => {
       live = false;
     };
-  }, [info, round, layers.vision]);
+  }, [info, round, layers.vision, geometry]);
 
   const fitView = () => {
     const { w, h } = size.current;
@@ -307,11 +333,10 @@ export function MapCanvas() {
   const toggle = (k: keyof Layers) => setLayers((l) => ({ ...l, [k]: !l[k] }));
   const center = () => [size.current.w / 2, size.current.h / 2] as const;
 
-  const view3d = layers.view3d;
   const dimButton = (
     <div className="seg" title={m("view3dTitle")}>
-      <button className={!view3d ? "on" : ""} onClick={() => view3d && toggle("view3d")}>2D</button>
-      <button className={view3d ? "on" : ""} onClick={() => !view3d && toggle("view3d")}>3D</button>
+      <button className={!layers.view3d ? "on" : ""} onClick={() => layers.view3d && toggle("view3d")}>2D</button>
+      <button className={layers.view3d ? "on" : ""} onClick={() => !layers.view3d && toggle("view3d")}>3D</button>
     </div>
   );
 
@@ -339,6 +364,9 @@ export function MapCanvas() {
           {zoomPct}%
         </button>
       </div>}
+      {!geometry && (layers.view3d || layers.vision) && (
+        <GeometryPrompt onLater={() => setLayers((l) => ({ ...l, view3d: false, vision: false }))} />
+      )}
       <div className="map-layers toolbar">
         {dimButton}
         <span className="toolbar-sep" />

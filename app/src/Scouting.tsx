@@ -1,8 +1,8 @@
 // Rapport de scouting d'un adversaire : veto, puis par map et par côté, ses smokes, molotovs,
 // sites de bombe et premiers duels, sur les démos choisies dans la bibliothèque.
 import { useEffect, useState } from "react";
-import { loadLibrary, loadScouting } from "./lib/backend";
-import { calibration, mapName, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
+import { loadLibrary, loadScouting, radarUrl } from "./lib/backend";
+import { calibration, mapName, RADAR_SIZE, toRadar } from "./lib/maps";
 import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, TeamEntry, teamsOf, veto, VetoRow } from "./lib/scouting";
 import type { LibraryDemo, Side } from "./lib/types";
 import type { BuyType } from "./lib/buy";

@@ -24,6 +24,29 @@ pub const GEOMETRY_BYTES: u64 = 56_674_290;
 /// Au-delà, une entrée de l'archive VPK ou du zip est refusée (le plus gros maillage fait 10 Mo).
 const MAX_FILE_BYTES: u64 = 64 << 20;
 
+#[derive(serde::Serialize)]
+pub struct Status {
+    pub images: bool,
+    pub geometry: bool,
+}
+
+pub fn status(dir: &Path) -> Status {
+    Status { images: dir.join("radars").is_dir() && dir.join("icons").is_dir(), geometry: dir.join("geometry").is_dir() }
+}
+
+/// Image demandée par l'interface (`/radars/de_mirage.png`, `/icons/equipment/ak47.svg`) et son type.
+/// Aucun autre chemin n'est servi.
+pub fn image(dir: &Path, path: &str) -> Option<(Vec<u8>, &'static str)> {
+    let (file, mime) = match *path.trim_start_matches('/').split('/').collect::<Vec<_>>() {
+        ["radars", f] if f.strip_suffix(".png").is_some_and(is_name) => (dir.join("radars").join(f), "image/png"),
+        ["icons", folder, f] if is_name(folder) && f.strip_suffix(".svg").is_some_and(is_name) => {
+            (dir.join("icons").join(folder).join(f), "image/svg+xml")
+        }
+        _ => return None,
+    };
+    Some((fs::read(file).ok()?, mime))
+}
+
 // ---------- archive du jeu ----------
 
 /// Archive de CS2 dans ce dossier : celui du jeu, une bibliothèque Steam, ou directement `game/csgo`.
@@ -388,6 +411,20 @@ mod tests {
         unpack_geometry(&z, &sha, &d).unwrap();
         let files: Vec<_> = fs::read_dir(d.join("geometry")).unwrap().map(|f| f.unwrap().file_name()).collect();
         assert_eq!(files, ["de_mirage.mesh"]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn serves_only_images() {
+        let d = tmp("img");
+        fs::create_dir_all(d.join("icons/equipment")).unwrap();
+        fs::create_dir_all(d.join("radars")).unwrap();
+        fs::write(d.join("icons/equipment/ak47.svg"), "<svg>").unwrap();
+        fs::write(d.join("secret.png"), "x").unwrap();
+        assert_eq!(image(&d, "/icons/equipment/ak47.svg"), Some((b"<svg>".to_vec(), "image/svg+xml")));
+        for p in ["/radars/../secret.png", "/secret.png", "/radars/..\\secret.png", "/icons/../radars/x.svg", "/radars/%2e%2e.png", ""] {
+            assert_eq!(image(&d, p), None, "{p}");
+        }
         let _ = fs::remove_dir_all(&d);
     }
 

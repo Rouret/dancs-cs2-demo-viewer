@@ -14,13 +14,12 @@ DanCS is distributed as a portable executable for Windows 10 and 11 (x64). It ne
 
 1. Add the user-visible changes to `src/changelog.ts` in all three languages.
 2. Run `npm version <x.y.z>`.
-3. Make sure the [CS2 files](../THIRD_PARTY_NOTICES.md#counter-strike-2-content) are present. They are embedded in the executable.
-4. Install the license tool once: `cargo install cargo-about --version 0.9.3 --locked --features cli`.
-5. Run `npm run release`.
-6. Start the executable on a clean Windows machine, open a demo and play a round.
-7. Publish the content of `release/<version>/` with `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+3. Install the license tool once: `cargo install cargo-about --version 0.9.3 --locked --features cli`.
+4. Run `npm run release`.
+5. Start the executable on a clean Windows machine with CS2. Import the images, open a demo, download the map geometry and play a round in 2D and 3D.
+6. Publish the content of `release/<version>/` with `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
-The build is written to `release/<version>/` at the repository root, which Git ignores. The script stops if `package.json` and `Cargo.toml` disagree or if that version has already been built. It also stops if the [browser development demo](README.md#develop-in-a-browser) ends up in the executable.
+The build is written to `release/<version>/` at the repository root, which Git ignores. The script stops if `package.json` and `Cargo.toml` disagree or if that version has already been built. It also stops if the [browser development demo](README.md#develop-in-a-browser) or [CS2 files](../THIRD_PARTY_NOTICES.md#counter-strike-2-content) end up in the executable.
 
 ## Third-party licenses
 
@@ -39,6 +38,6 @@ Builds are not signed. Windows SmartScreen therefore warns users that the publis
 
 ## Security settings to preserve
 
-- The content security policy in `tauri.conf.json` allows only the app's own files.
+- The content security policy in `tauri.conf.json` allows only the app's own files and the images that Rust serves from the user's data folder (`cs2:`).
 - `capabilities/default.json` limits the Tauri plugin permissions available to the interface.
 - Release builds leave out the `dev-tools` Cargo feature.

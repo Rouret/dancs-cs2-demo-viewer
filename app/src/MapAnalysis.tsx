@@ -1,7 +1,8 @@
 // Viewer de map : une map en grand, sur toutes les démos choisies d'une équipe,
 // avec ses utilitaires, ses plants et ses premiers duels en calques.
 import { useEffect, useRef, useState } from "react";
-import { calibration, mapName, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
+import { radarUrl } from "./lib/backend";
+import { calibration, mapName, RADAR_SIZE, toRadar } from "./lib/maps";
 import { Ev, eventRounds, Mark, Point, result, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, UTILITY, UtilityKind } from "./lib/scouting";
 import { errorText, useViewer } from "./lib/store";
 import { NADE_ICONS } from "./lib/icons";

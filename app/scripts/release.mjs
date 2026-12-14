@@ -1,4 +1,4 @@
-// Build release Windows portable : un seul .exe (maillages des maps embarqués) rangé dans
+// Build release Windows portable : un seul .exe, sans aucun fichier de CS2, rangé dans
 // release/<version>/ à la racine du dépôt, avec son SHA-256 et les licences tierces. Une version publiée n'est jamais écrasée.
 import { execSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +11,6 @@ if (cargo !== version) throw new Error(`Versions désalignées : package.json ${
 
 const dir = join("..", "release", version);
 if (existsSync(dir)) throw new Error(`${dir} existe déjà : passer à une nouvelle version (npm version patch|minor|major)`);
-if (!existsSync("geometry")) throw new Error("geometry/ manquant (embarqué dans le .exe) : lancer scripts/download_geometry.py");
 
 execSync("cargo about --version"); // avant le build : outil des licences, voir RELEASE.md
 
@@ -22,7 +21,11 @@ const target = process.env.CARGO_TARGET_DIR ?? "src-tauri/target";
 const built = join(target, "release", "cs-viewer.exe");
 const exe = readFileSync(built);
 // Tauri garde en clair le chemin de chaque fichier embarqué.
-if (exe.includes("/dev-demo/")) throw new Error("La démo de développement (public/dev-demo) est dans le .exe : voir vite.config.ts");
+for (const path of ["/dev-demo/", "/radars/de_mirage.png", "/icons/equipment/ak47.svg"])
+  if (exe.includes(path)) throw new Error(`${path} est dans le .exe : voir vite.config.ts`);
+// Un maillage compilé dans le .exe (include_bytes) n'a pas de chemin : on cherche son contenu.
+const mesh = join("geometry", "de_mirage.mesh");
+if (existsSync(mesh) && exe.includes(readFileSync(mesh).subarray(0, 4096))) throw new Error("Un maillage de CS2 est dans le .exe");
 const licenses = join(target, "release", "THIRD_PARTY_LICENSES.txt");
 execSync(`node scripts/licenses.mjs "${licenses}"`, { stdio: "inherit" });
 const sysroot = execSync("rustc --print sysroot", { encoding: "utf8" }).trim();

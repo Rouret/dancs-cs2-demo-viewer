@@ -11,10 +11,12 @@ export default defineConfig(() => ({
   plugins: [
     react(),
     {
-      // Vite copie tout public/ : la démo du mode navigateur ne doit jamais partir dans un build.
-      name: "exclude-dev-demo",
+      // Vite copie tout public/ : la démo et les images de CS2 du mode navigateur ne partent jamais dans un build.
+      name: "exclude-dev-files",
       apply: "build",
-      closeBundle: () => rmSync(new URL("./dist/dev-demo", import.meta.url), { recursive: true, force: true }),
+      closeBundle: () => {
+        for (const dir of ["dev-demo", "icons", "radars"]) rmSync(new URL(`./dist/${dir}`, import.meta.url), { recursive: true, force: true });
+      },
     },
   ],
   // Paquets npm réellement inclus, lus par scripts/licenses.mjs.

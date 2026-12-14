@@ -62,6 +62,9 @@
 .home-card .btn {
   margin-top: var(--sp-8);
 }
+.home-scout + .home-scout {
+  margin-left: var(--sp-2);
+}
 .home-hint {
   margin-top: var(--sp-3);
   color: var(--muted);
@@ -329,6 +332,20 @@
 .map3d-error {
   top: 60px;
   color: var(--red);
+}
+/* invite de téléchargement des maillages (3D et vision) */
+.map-geometry {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 3;
+  width: min(400px, calc(100% - 2 * var(--sp-3)));
+  padding: var(--sp-5);
+  display: block;
+}
+.map-geometry :is(.confirm-actions, .progress) {
+  margin-top: var(--sp-5);
 }
 .map3d-overlay {
   position: absolute;

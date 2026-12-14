@@ -68,6 +68,9 @@ fn main() {
     );
     println!("items : {:?}", i.items);
 
+    // maillages téléchargés par scripts/download_geometry.py
+    let geometry = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../geometry");
+
     // --export <dossier> : écrit info.json + round_<n>.bin + vision_<n>.bin (format : docs/demo-export.md).
     let args: Vec<String> = std::env::args().collect();
     if let Some(k) = args.iter().position(|a| a == "--export") {
@@ -81,7 +84,7 @@ fn main() {
             std::fs::write(dir.join(format!("round_{r}.bin")), m.round_frames(r).unwrap()).unwrap();
         }
         // cônes de vision, si la géométrie de la map est téléchargée
-        match cs_viewer_lib::vision::load_mesh(&i.map) {
+        match cs_viewer_lib::vision::load_mesh(&geometry, &i.map) {
             Ok(mesh) => {
                 let t = Instant::now();
                 for r in 0..i.rounds.len() {
@@ -99,7 +102,7 @@ fn main() {
     if let Some(k) = args.iter().position(|a| a == "--ray") {
         use parry3d::math::Vector;
         use parry3d::query::{Ray, RayCast};
-        let mesh = cs_viewer_lib::vision::load_mesh(&i.map).unwrap();
+        let mesh = cs_viewer_lib::vision::load_mesh(&geometry, &i.map).unwrap();
         let slot: usize = args[k + 1].parse().unwrap();
         let tick: i32 = args[k + 2].parse().unwrap();
         let f = &m.frames[(tick / FRAME_STEP) as usize * i.players.len() * PLAYER_FIELDS + slot * PLAYER_FIELDS..];
@@ -119,7 +122,7 @@ fn main() {
     // --check-smokes : sur les kills « à travers la smoke », le cône du tueur atteint-il la victime,
     // avec smokes toujours pleines puis avec le modèle de smokes cassées ?
     if args.iter().any(|a| a == "--check-smokes") {
-        let mesh = cs_viewer_lib::vision::load_mesh(&i.map).expect("géométrie");
+        let mesh = cs_viewer_lib::vision::load_mesh(&geometry, &i.map).expect("géométrie");
         println!("smokes cassées : {} balles à travers une smoke", i.smoke_shots.len() / 4);
         let n = i.players.len();
         let pos = |slot: usize, tick: i32| {

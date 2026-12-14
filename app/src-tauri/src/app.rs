@@ -1,7 +1,7 @@
 //! Application Tauri : état, commandes appelées par l'interface et lancement. Absent sans la feature `app`.
 use crate::demo::{self, ParsedMatch};
 use crate::model::MatchInfo;
-use crate::{archive, cache, vision, zones};
+use crate::{archive, assets, cache, vision, zones};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::ipc::Response;
@@ -17,6 +17,41 @@ struct AppState {
 
 fn demos_cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app.path().app_cache_dir().map_err(|e| format!("cacheDirFailed: {e}"))?.join("demos"))
+}
+
+/// Radars, icônes et maillages de CS2, importés ou téléchargés par l'utilisateur (voir assets.rs).
+fn cs2_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_local_data_dir().map_err(|e| format!("cacheDirFailed: {e}"))?.join("cs2"))
+}
+
+#[tauri::command]
+fn assets_status(app: AppHandle) -> Result<assets::Status, String> {
+    Ok(assets::status(&cs2_dir(&app)?))
+}
+
+/// Extrait radars et icônes du CS2 installé, ou de celui du dossier choisi par l'utilisateur.
+#[tauri::command]
+async fn import_cs2(folder: Option<String>, app: AppHandle) -> Result<(), String> {
+    let dir = cs2_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let vpk = folder.map_or_else(assets::find_vpk, |f| assets::vpk_in(Path::new(&f))).ok_or("cs2NotFound")?;
+        assets::import_images(&vpk, &dir)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Télécharge les maillages des maps. Avancement (0 à 1) : `geometry-progress`.
+#[tauri::command]
+async fn download_geometry(app: AppHandle) -> Result<(), String> {
+    let dir = cs2_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        assets::download_geometry(&dir, &|n| {
+            let _ = app.emit("geometry-progress", n as f64 / assets::GEOMETRY_BYTES as f64);
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn is_demo(p: &Path) -> bool {
@@ -139,16 +174,16 @@ fn round_frames(round: usize, state: State<'_, AppState>) -> Result<Response, St
 /// Cônes de vision d'un round, en binaire (voir `vision::round_vision`). Calculés en tâche de
 /// fond : l'interface ne les attend pas pour changer de round.
 #[tauri::command]
-async fn round_vision(round: usize, state: State<'_, AppState>) -> Result<Response, String> {
+async fn round_vision(round: usize, app: AppHandle, state: State<'_, AppState>) -> Result<Response, String> {
     let cur = state.current.lock().unwrap().clone().ok_or("noDemoOpen")?;
     let map = cur.info.map.clone();
     let cached = state.mesh.lock().unwrap().clone().filter(|(m, _)| *m == map);
     let mesh = match cached {
         Some((_, mesh)) => mesh,
         None => {
-            let m = map.clone();
+            let (m, dir) = (map.clone(), cs2_dir(&app)?.join("geometry"));
             let mesh = Arc::new(
-                tauri::async_runtime::spawn_blocking(move || vision::load_mesh(&m)).await.map_err(|e| e.to_string())??,
+                tauri::async_runtime::spawn_blocking(move || vision::load_mesh(&dir, &m)).await.map_err(|e| e.to_string())??,
             );
             *state.mesh.lock().unwrap() = Some((map, mesh.clone()));
             mesh
@@ -163,9 +198,10 @@ async fn round_vision(round: usize, state: State<'_, AppState>) -> Result<Respon
 
 /// Fichier `.mesh` brut de la map ouverte (format AWMH, voir `vision::load_mesh`), pour la vue 3D.
 #[tauri::command]
-async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
+async fn map_mesh(app: AppHandle, state: State<'_, AppState>) -> Result<Response, String> {
     let map = state.current.lock().unwrap().as_ref().ok_or("noDemoOpen")?.info.map.clone();
-    let bytes = tauri::async_runtime::spawn_blocking(move || vision::mesh_bytes(&map).map(|b| b.into_owned()))
+    let dir = cs2_dir(&app)?.join("geometry");
+    let bytes = tauri::async_runtime::spawn_blocking(move || vision::mesh_bytes(&dir, &map))
         .await
         .map_err(|e| e.to_string())??;
     Ok(Response::new(bytes))
@@ -174,8 +210,18 @@ async fn map_mesh(state: State<'_, AppState>) -> Result<Response, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default().plugin(tauri_plugin_dialog::init()).manage(AppState::default());
+    // images de CS2 ; l'en-tête CORS est exigé par les masques CSS
+    let app = app.register_uri_scheme_protocol("cs2", |ctx, req| {
+        let found = cs2_dir(ctx.app_handle()).ok().and_then(|d| assets::image(&d, req.uri().path()));
+        let res = tauri::http::Response::builder().header("Access-Control-Allow-Origin", "*");
+        match found {
+            Some((bytes, mime)) => res.header("Content-Type", mime).body(bytes),
+            None => res.status(404).body(vec![]),
+        }
+        .unwrap()
+    });
     let app = app.invoke_handler(tauri::generate_handler![
-        open_demo, library, library_add_folder, scouting, clear_cache, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
+        assets_status, import_cs2, download_geometry, open_demo, library, library_add_folder, scouting, clear_cache, round_frames, round_vision, map_mesh, zones::zones_load, zones::zones_save
     ]);
     app.run(tauri::generate_context!())
         .expect("erreur au lancement de l'application");

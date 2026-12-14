@@ -33,7 +33,7 @@ The zone editor writes to `data/zones/` in the source checkout, so it only works
   - `demo.rs` runs the parsing passes and builds the match.
   - `model.rs` defines the data sent to the interface. Match metadata is JSON; player positions are sent one round at a time as binary `Float32` values, at 32 frames per second.
   - `vision.rs` computes the area each player can see.
-  - `assets.rs` extracts the radars and icons from the user's CS2 installation and downloads the map geometry. It is not connected to the interface yet.
+  - `assets.rs` extracts the radars and icons from the user's CS2 installation and downloads the map geometry.
   - `cache.rs` stores parsed demos and serves the library and scouting data.
   - `app.rs` exposes the Tauri commands.
 - `src/`: the React and TypeScript interface.

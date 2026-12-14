@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { create } from "zustand";
-import { onFileDrop, onParseProgress, pickDemo } from "./lib/backend";
+import { useAssets } from "./lib/assets";
+import { importCs2, onFileDrop, onParseProgress, pickDemo, pickFolder } from "./lib/backend";
 import { errorText, stageText, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
 import { Library } from "./Library";
@@ -59,6 +60,7 @@ function Home() {
   const error = useViewer((s) => s.error);
   const openDemo = useViewer((s) => s.openDemo);
   const lang = useLang((s) => s.lang);
+  const images = useAssets((s) => s.images);
   const [lost, setLost] = useState<string | null>(null);
   const scout = useNav((s) => s.scout);
   const analyse = useNav((s) => s.analyse);
@@ -123,6 +125,8 @@ function Home() {
         <p className="home-lead">{m("lead")}</p>
         {status === "loading" ? (
           <LoadingBar />
+        ) : !images ? (
+          <ImportCs2 />
         ) : (
           <>
             <button className="btn btn-solid btn-lg" onClick={pick}>
@@ -144,6 +148,46 @@ function Home() {
       </>
       )}
     </div>
+  );
+}
+
+/** Premier lancement : radars et icônes viennent du CS2 de l'utilisateur, l'app ne les contient pas. */
+function ImportCs2() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (folder?: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await importCs2(folder);
+      useAssets.setState({ images: true });
+    } catch (e) {
+      setError(String(e));
+      setBusy(false);
+    }
+  };
+  const choose = async () => {
+    const folder = await pickFolder(m("cs2Folder"));
+    if (folder) void run(folder);
+  };
+  return (
+    <>
+      <button className="btn btn-solid btn-lg" disabled={busy} onClick={() => void run()}>
+        {m(busy ? "cs2Importing" : "cs2Import")}
+      </button>
+      <p className="home-hint">{m("cs2Why")}</p>
+      {error && (
+        <>
+          <p className="error" role="alert">{errorText(error)}</p>
+          <button className="btn btn-line home-scout" disabled={busy} onClick={() => void choose()}>
+            {m("cs2Folder")}
+          </button>
+          <button className="btn btn-line home-scout" disabled={busy} onClick={() => useAssets.setState({ images: true })}>
+            {m("cs2Skip")}
+          </button>
+        </>
+      )}
+    </>
   );
 }
 

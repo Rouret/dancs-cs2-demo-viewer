@@ -1,7 +1,8 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { when } from "../lib/clock";
 import { NADE_ICONS } from "../lib/icons";
-import { RADAR_SIZE, radarUrl } from "../lib/maps";
+import { radarUrl } from "../lib/backend";
+import { RADAR_SIZE } from "../lib/maps";
 import { ERROR_KINDS, ErrorKind, FLASH_DEATH_GRACE, matchErrors } from "../lib/errors";
 import { HIGHLIGHT_KINDS, HighlightKind, matchHighlights } from "../lib/highlights";
 import { useViewer } from "../lib/store";

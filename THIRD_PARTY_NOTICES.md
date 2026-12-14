@@ -6,7 +6,9 @@ The [MIT license](LICENSE) covers DanCS's own code. The items below belong to th
 
 Radar images, equipment and kill feed icons, and map geometry come from Counter-Strike 2 and belong to Valve Corporation. They are not covered by the MIT license and are not stored as separate files in this repository. Screenshots and video of the app on the website show some of them.
 
-You need your own installation of CS2 to extract the radars and icons. From the repository root, with the [Python environment](README.md#run-from-source) active:
+The executable does not contain them either. On first launch, the app copies the radars and icons from the user's own installation of CS2. When the user asks for 3D or vision, it downloads the geometry from a fixed awpy-data release. These files stay in `%LOCALAPPDATA%`, in the `cs2` folder of the app.
+
+For [browser development](app/README.md#develop-in-a-browser) and the command-line tools, get them with the scripts instead. You need your own installation of CS2 to extract the radars and icons. From the repository root, with the [Python environment](README.md#run-from-source) active:
 
 | Content | Command | Destination |
 | --- | --- | --- |

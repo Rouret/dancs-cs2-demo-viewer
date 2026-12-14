@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { roundClock } from "../lib/clock";
-import { clearCache, IN_TAURI } from "../lib/backend";
-import { MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
+import { clearCache, importCs2, IN_TAURI, pickFolder } from "../lib/backend";
+import { errorText, MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
 import { scoreBefore } from "../lib/stats";
 import { KillFeed } from "./KillFeed";
 import { RoundStats } from "./RoundStats";
@@ -11,6 +11,7 @@ import { MatchView } from "./MatchView";
 import { TeamPanels } from "./TeamPanel";
 import { Timeline } from "./Timeline";
 import { m } from "../i18n/viewer";
+import { m as ma } from "../i18n/app";
 import { m as mm } from "../i18n/match";
 
 export function Viewer() {
@@ -238,6 +239,20 @@ function Settings() {
   const [cleared, setCleared] = useState<string | null>(null);
   const clear = () =>
     clearCache().then(() => setCleared(m("cacheCleared")), (e) => setCleared(String(e)));
+  const [imported, setImported] = useState<string | null>(null);
+  const reimport = async () => {
+    try {
+      await importCs2().catch(async (e) => {
+        // CS2 hors des bibliothèques Steam : le dossier est redemandé
+        const folder = String(e) === "cs2NotFound" && (await pickFolder(ma("cs2Folder")));
+        if (!folder) throw e;
+        await importCs2(folder);
+      });
+      setImported(m("imagesDone"));
+    } catch (e) {
+      setImported(errorText(e));
+    }
+  };
   const label = {
     teams: m("teams"), kills: m("tabKills"), stats: m("tabPlayerStats"), timeline: m("timeline"),
     players: mm("players"), utility: mm("utility"), utilErrors: mm("utilErrors"), errors: mm("errors"), highlights: mm("highlights"),
@@ -269,6 +284,10 @@ function Settings() {
             <p className="settings-hint">{m("cacheHint")}</p>
             <button className="btn btn-line btn-sm" disabled={cleared !== null} onClick={clear}>
               {cleared ?? m("clearCache")}
+            </button>
+            <p className="settings-hint">{m("imagesHint")}</p>
+            <button className="btn btn-line btn-sm" disabled={imported !== null} onClick={reimport}>
+              {imported ?? m("imagesImport")}
             </button>
           </fieldset>
         )}

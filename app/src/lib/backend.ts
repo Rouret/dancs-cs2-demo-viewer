@@ -1,7 +1,7 @@
 // Seul point de contact avec Tauri. Pour brancher l'interface sur une autre source de démos,
 // c'est le seul fichier à remplacer. Dans un navigateur (développement), les données viennent
 // de l'export placé dans /dev-demo (format : docs/demo-export.md).
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -24,6 +24,21 @@ export interface LibraryProgress {
   total: number;
   failed: number;
 }
+
+/** Racine des images de CS2 : servies par Rust dans l'app, public/ dans un navigateur. */
+export const CS2_IMAGES = IN_TAURI ? convertFileSrc("", "cs2") : "/";
+export const radarUrl = (map: string) => `${CS2_IMAGES}radars/${map}.png`;
+
+/** Fichiers de CS2 déjà présents sur ce PC (voir assets.rs). */
+export interface AssetsStatus {
+  images: boolean;
+  geometry: boolean;
+}
+
+export const assetsStatus = (): Promise<AssetsStatus> => invoke("assets_status");
+/** Extrait radars et icônes du CS2 installé, ou de celui du dossier donné. */
+export const importCs2 = (folder?: string): Promise<void> => invoke("import_cs2", { folder });
+export const downloadGeometry = (): Promise<void> => invoke("download_geometry");
 
 async function devFile(name: string): Promise<Response> {
   const r = await fetch(`/dev-demo/${name}`);
@@ -83,6 +98,9 @@ export const onParseProgress = (cb: (p: ParseStage) => void) =>
 
 export const onLibraryProgress = (cb: (p: LibraryProgress) => void) =>
   subscribe(() => listen<LibraryProgress>("library-progress", (e) => cb(e.payload)));
+
+export const onGeometryProgress = (cb: (done: number) => void) =>
+  subscribe(() => listen<number>("geometry-progress", (e) => cb(e.payload)));
 
 /** Fichiers glissés sur la fenêtre : `hover` au survol (puis false à la sortie ou au dépôt), `drop` au dépôt. */
 export const onFileDrop = (hover: (over: boolean) => void, drop: (paths: string[]) => void) =>

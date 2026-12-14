@@ -20,7 +20,17 @@ The repository also contains [Python scripts](scripts/README.md) for offline ana
 
 ## Run from source
 
-You need Windows 10 or 11 (x64), [Rust](https://rustup.rs), Node.js 22.18 or later, the Microsoft C++ Build Tools, Python 3.13, and an installation of Counter-Strike 2.
+You need Windows 10 or 11 (x64), [Rust](https://rustup.rs), Node.js 22.18 or later, the Microsoft C++ Build Tools, and an installation of Counter-Strike 2.
+
+```powershell
+cd app
+npm install
+npm run tauri dev
+```
+
+The radar images, icons and map geometry belong to Valve and are not stored in this repository. The app imports the images from your CS2 installation and downloads the geometry itself.
+
+[Browser development](app/README.md#develop-in-a-browser) and the command-line tools need their own copies. Get them with Python 3.13, from the repository root:
 
 ```powershell
 py -V:3.13 -m venv .venv
@@ -29,12 +39,9 @@ pip install -r requirements.txt
 python scripts/extract_radars.py
 python scripts/extract_icons.py
 python scripts/download_geometry.py
-cd app
-npm install
-npm run tauri dev
 ```
 
-The three scripts get the radar images, icons and map geometry, which belong to Valve and are not stored in this repository. The first two read your CS2 installation. If it is not in the default Steam folder, see [Counter-Strike 2 content](THIRD_PARTY_NOTICES.md#counter-strike-2-content). Release builds fail without the geometry.
+If CS2 is not in the default Steam folder, see [Counter-Strike 2 content](THIRD_PARTY_NOTICES.md#counter-strike-2-content).
 
 To reuse the demo data in your own project, either [use the engine from Rust](app/README.md#use-the-engine-in-another-rust-project) or [export demos to JSON and binary files](docs/demo-export.md) that any language can read.
 

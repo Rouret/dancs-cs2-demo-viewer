@@ -1,4 +1,5 @@
-// Icônes officielles CS2 (extraites du jeu par scripts/extract_icons.py dans public/icons).
+// Icônes officielles CS2, extraites du jeu de l'utilisateur (voir assets.rs).
+import { CS2_IMAGES } from "./backend";
 
 /** Nom d'objet de l'inventaire (« AK-47 », « Smoke Grenade »...) -> fichier d'icône. */
 const ITEM_ICONS: Record<string, string> = {
@@ -64,7 +65,7 @@ export const NADE_ICONS = {
 } as const;
 
 export function iconUrl(icon: string, folder: "equipment" | "deathnotice" = "equipment"): string {
-  return `/icons/${folder}/${icon}.svg`;
+  return `${CS2_IMAGES}icons/${folder}/${icon}.svg`;
 }
 
 // ---------- pour le Canvas : icônes teintées, mises en cache ----------
