@@ -85,7 +85,7 @@ cd ..
 npm run dev
 ```
 
-Then open http://localhost:1420. The files are described in [Demo export format](../docs/demo-export.md). To use the library and scouting screens as well, export their data from `app/src-tauri/`:
+Then open http://localhost:1420. The files are described in [Demo export format](../docs/demo-export.md). Production builds leave `public/dev-demo` out. To use the library and scouting screens as well, export their data from `app/src-tauri/`:
 
 ```powershell
 cargo run --release --bin scout_export -- ../public/dev-demo <a.dem> <b.dem>

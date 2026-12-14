@@ -19,7 +19,7 @@ DanCS is distributed as a portable executable for Windows 10 and 11 (x64). It ne
 5. Start the executable on a clean Windows machine, open a demo and play a round.
 6. Publish the executable with its `.sha256` file, `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
-The build is written to `release/<version>/` at the repository root, which Git ignores. The script stops if `package.json` and `Cargo.toml` disagree or if that version has already been built.
+The build is written to `release/<version>/` at the repository root, which Git ignores. The script stops if `package.json` and `Cargo.toml` disagree or if that version has already been built. It also stops if the [browser development demo](README.md#develop-in-a-browser) ends up in the executable.
 
 ## Code signing
 

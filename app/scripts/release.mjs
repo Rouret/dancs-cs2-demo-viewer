@@ -17,8 +17,13 @@ execSync("npx tauri build --no-bundle", { stdio: "inherit" });
 
 const name = `DanCS-${version}-portable.exe`;
 const target = process.env.CARGO_TARGET_DIR ?? "src-tauri/target";
+const built = join(target, "release", "cs-viewer.exe");
+const exe = readFileSync(built);
+// Tauri garde en clair le chemin de chaque fichier embarqué.
+if (exe.includes("/dev-demo/")) throw new Error("La démo de développement (public/dev-demo) est dans le .exe : voir vite.config.ts");
+
 mkdirSync(dir, { recursive: true });
-copyFileSync(join(target, "release", "cs-viewer.exe"), join(dir, name));
-const sha = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+copyFileSync(built, join(dir, name));
+const sha = createHash("sha256").update(exe).digest("hex");
 writeFileSync(join(dir, `${name}.sha256`), `${sha}  ${name}\n`);
 console.log(`\n${join(dir, name)}\nSHA-256 ${sha}`);
