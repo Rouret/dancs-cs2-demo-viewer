@@ -34,7 +34,8 @@ export const useLang = create<{ lang: Lang; setLang: (l: Lang) => void }>((set) 
     set({ lang });
   },
 }));
-document.documentElement.lang = useLang.getState().lang;
+// absent hors navigateur (tests)
+if (typeof document !== "undefined") document.documentElement.lang = useLang.getState().lang;
 
 /** Langue courante, hors React (les composants sont remontés au changement de langue, voir App). */
 export const lang = () => useLang.getState().lang;

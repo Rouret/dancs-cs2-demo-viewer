@@ -1,9 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { create } from "zustand";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { open } from "@tauri-apps/plugin-dialog";
-import { errorText, IN_TAURI, ParseProgress, stageText, useViewer } from "./lib/store";
+import { onFileDrop, onParseProgress, pickDemo } from "./lib/backend";
+import { errorText, stageText, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
 import { Library } from "./Library";
 import { Scouting } from "./Scouting";
@@ -22,32 +20,17 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
 
   // Avancement du parsing envoyé par Rust
-  useEffect(() => {
-    if (!IN_TAURI) return;
-    const un = listen<Omit<ParseProgress, "at">>("parse-progress", (e) =>
-      useViewer.setState({ progress: { ...e.payload, at: performance.now() } }),
-    );
-    return () => {
-      void un.then((f) => f());
-    };
-  }, []);
+  useEffect(() => onParseProgress((p) => useViewer.setState({ progress: { ...p, at: performance.now() } })), []);
 
   // Glisser-déposer d'un .dem (ou .zip) n'importe où dans la fenêtre
-  useEffect(() => {
-    if (!IN_TAURI) return;
-    const un = getCurrentWebview().onDragDropEvent((e) => {
-      if (e.payload.type === "over" || e.payload.type === "enter") setDragging(true);
-      else if (e.payload.type === "leave") setDragging(false);
-      else if (e.payload.type === "drop") {
-        setDragging(false);
-        const dem = e.payload.paths.find((p) => /\.(dem|zip)$/i.test(p));
+  useEffect(
+    () =>
+      onFileDrop(setDragging, (paths) => {
+        const dem = paths.find((p) => /\.(dem|zip)$/i.test(p));
         if (dem) void openDemo(dem);
-      }
-    });
-    return () => {
-      void un.then((f) => f());
-    };
-  }, [openDemo]);
+      }),
+    [openDemo],
+  );
 
   // Les textes sont lus au rendu : changer de langue remonte l'interface (le choix se fait sur l'accueil).
   const lang = useLang((s) => s.lang);
@@ -84,9 +67,8 @@ function Home() {
   if (analyse) return <MapAnalysis map={analyse.map} team={analyse.team} demos={analyse.demos} onBack={() => setAnalyse(null)} />;
 
   const pick = async () => {
-    if (!IN_TAURI) return void openDemo("dev-demo");
-    const path = await open({ multiple: false, filters: [{ name: m("dialogFilter"), extensions: ["dem", "zip"] }] });
-    if (typeof path === "string") void openDemo(path);
+    const path = await pickDemo(m("dialogFilter"));
+    if (path) void openDemo(path);
   };
 
   const reopen = async (path: string) => {

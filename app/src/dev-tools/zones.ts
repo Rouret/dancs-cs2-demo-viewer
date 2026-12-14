@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
+import { loadZones, saveZones } from "../lib/backend";
 
 /**
  * Zones de contrôle T d'une map (data/zones/<map>.json), en coordonnées du jeu.
@@ -88,7 +88,7 @@ export const useZones = create<ZoneState>((set, get) => ({
   load: async (map) => {
     set({ map, zones: [], macros: {}, routes: [], route: null, selected: null, drawing: null, dirty: false, status: null });
     try {
-      const raw = await invoke<string | null>("zones_load", { map });
+      const raw = await loadZones(map);
       const f: ZoneFile | null = raw ? JSON.parse(raw) : null;
       if (f && f.coords !== "world") throw new Error(`coords inconnues : ${f.coords}`);
       if (get().map === map) set({ zones: f?.zones ?? [], macros: f?.macros ?? {}, routes: f?.routes ?? [], status: f ? null : "Aucune zone pour cette map" });
@@ -102,7 +102,7 @@ export const useZones = create<ZoneState>((set, get) => ({
     if (!map) return;
     const file: ZoneFile = { map, coords: "world", zones, macros, routes };
     try {
-      await invoke("zones_save", { map, json: JSON.stringify(file, null, 2) + "\n" });
+      await saveZones(map, JSON.stringify(file, null, 2) + "\n");
       set({ dirty: false, status: `Enregistré : data/zones/${map}.json` });
     } catch (e) {
       set({ status: `Échec de l'enregistrement : ${e}` });

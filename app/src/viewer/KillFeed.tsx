@@ -1,21 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { REASONS, sinceFreeze } from "../lib/clock";
+import { hasUtility, roundFeed } from "../lib/feed";
 import { killIcon } from "../lib/icons";
 import { killWeapon } from "../lib/items";
 import { Glyph, Icon } from "./Icon";
 import { useViewer } from "../lib/store";
-import { FLAG, flashLevel, flashLevelLabel, Kill } from "../lib/types";
+import { FLAG, flashLevel, flashLevelLabel } from "../lib/types";
 import { m } from "../i18n/viewer";
 
-const UTIL_DMG = new Set(["hegrenade", "inferno", "molotov", "incgrenade"]);
-const MERGE_S = 8; // s : les dégâts d'une même molotov / HE sur une victime forment une seule ligne
 const DETAIL_KEY = "cs-viewer.killfeed-detail";
-
-/** Ligne du kill feed : un kill, ou en mode détail des dégâts d'utilitaire / un flash. */
-type FeedItem =
-  | { type: "kill"; tick: number; k: Kill }
-  | { type: "util"; tick: number; attacker: number | null; victim: number; weapon: string; dmg: number; team: boolean }
-  | { type: "flash"; tick: number; attacker: number; victim: number; dur: number };
 
 /** Kill feed du round : les kills apparaissent au fil de la lecture, un clic y saute. */
 export function KillFeed() {
@@ -34,39 +27,10 @@ export function KillFeed() {
   const r = info.rounds[round];
 
   // pas de dégâts d'utilitaire ni de flash dans le round : le bouton ne sert à rien
-  const hasUtil = useMemo(() => {
-    const inRound = (t: number) => t >= r.startTick && t <= r.officialEndTick;
-    if (info.damages.some((d) => UTIL_DMG.has(d.weapon) && d.victim !== null && inRound(d.tick))) return true;
-    const b = info.blinds ?? [];
-    for (let i = 0; i < b.length; i += 4) if (inRound(b[i]) && b[i + 2] >= 0) return true;
-    return false;
-  }, [info, r]);
+  const hasUtil = useMemo(() => hasUtility(info, round), [info, round]);
   const on = detail && hasUtil;
 
-  const items = useMemo(() => {
-    const out: FeedItem[] = info.kills.filter((k) => k.round === round).map((k) => ({ type: "kill", tick: k.tick, k }));
-    if (!on) return out;
-    const inRound = (t: number) => t >= r.startTick && t <= r.officialEndTick;
-    const open = new Map<string, Extract<FeedItem, { type: "util" }>>();
-    for (const d of info.damages) {
-      if (!UTIL_DMG.has(d.weapon) || d.victim === null || !inRound(d.tick)) continue;
-      const key = `${d.attacker}:${d.victim}:${d.weapon === "hegrenade" ? "he" : "fire"}`;
-      const cur = open.get(key);
-      if (cur && d.tick - cur.tick <= MERGE_S * info.tickrate) {
-        cur.dmg += d.dmg;
-        continue;
-      }
-      const it = { type: "util" as const, tick: d.tick, attacker: d.attacker, victim: d.victim, weapon: d.weapon, dmg: d.dmg, team: d.team };
-      open.set(key, it);
-      out.push(it);
-    }
-    const b = info.blinds ?? [];
-    for (let i = 0; i < b.length; i += 4) {
-      if (!inRound(b[i]) || b[i + 2] < 0) continue;
-      out.push({ type: "flash", tick: b[i], attacker: b[i + 2], victim: b[i + 1], dur: b[i + 3] });
-    }
-    return out.sort((x, y) => x.tick - y.tick);
-  }, [info, round, r, on]);
+  const items = useMemo(() => roundFeed(info, round, on), [info, round, on]);
 
   // ne re-rend que quand une nouvelle ligne passe
   const shown = useViewer((s) => items.filter((it) => it.tick <= s.tick).length);

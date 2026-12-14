@@ -5,144 +5,13 @@ import { killWeapon } from "../lib/items";
 import { BuyType, buyType } from "../lib/buy";
 import { BuyFilter } from "./BuyFilter";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
-import { Kill, MatchInfo } from "../lib/types";
+import {
+  blindAt, duel, duelEvents, DuelMark, MIN_FLASH, PlayerRound, playerRounds, rollingDamage, Totals, totals, TRADE,
+} from "../lib/stats";
+import { MatchInfo, Side } from "../lib/types";
 import { Glyph, Icon } from "./Icon";
 import { share } from "./table";
 import { m } from "../i18n/match";
-
-const TRADE = 5; // s : une mort vengée dans ce délai est « tradée »
-const MIN_FLASH = 1; // s : un ennemi aveuglé moins longtemps ne compte pas
-
-type Side = "CT" | "T";
-
-/** Ce qu'un joueur a fait dans un round. */
-export interface PlayerRound {
-  round: number;
-  side: Side | "";
-  kills: Kill[];
-  death: Kill | null;
-  assist: boolean;
-  dmg: number;
-  /** Sa mort a été vengée dans les TRADE secondes. */
-  traded: boolean;
-  /** Il est mort en allant venger un coéquipier : son tueur venait d'en tuer un autre. */
-  tradeFailed: boolean;
-  /** Ses kills de vengeance. */
-  trades: Kill[];
-  fk: boolean;
-  fd: boolean;
-  clutch: { vs: number; won: boolean } | null;
-  flashAssists: number;
-  enemiesFlashed: number;
-  won: boolean;
-}
-
-/**
- * Round par round, pour chaque joueur, à partir des seuls événements (kills, dégâts, flashs).
- * shortcut: un joueur est supposé présent à tous les rounds, une déconnexion fausse KAST et clutchs ; lire la présence dans les frames si besoin.
- */
-export function playerRounds(info: MatchInfo, teamOf: string[]): PlayerRound[][] {
-  const tr = info.tickrate;
-  const out: PlayerRound[][] = info.players.map(() => []);
-  const enemy = (a: number | null, b: number | null) =>
-    a !== null && b !== null && a >= 0 && !!teamOf[a] && !!teamOf[b] && teamOf[a] !== teamOf[b];
-  const roundAt = (t: number) => info.rounds.findIndex((r) => t >= r.startTick && t <= r.officialEndTick);
-  const dmg = info.rounds.map(() => info.players.map(() => 0));
-  for (const d of info.damages) {
-    if (d.team || d.attacker === null || d.attacker === d.victim) continue;
-    const r = roundAt(d.tick);
-    if (r >= 0) dmg[r][d.attacker] += d.dmg;
-  }
-  const flashed = info.rounds.map(() => info.players.map(() => 0));
-  const b = info.blinds ?? [];
-  for (let i = 0; i < b.length; i += 4) {
-    const r = roundAt(b[i]);
-    if (r >= 0 && b[i + 3] >= MIN_FLASH && enemy(b[i + 2], b[i + 1])) flashed[r][b[i + 2]]++;
-  }
-
-  info.rounds.forEach((r, ri) => {
-    const side = (s: number): Side | "" => (teamOf[s] === r.ctTeam ? "CT" : teamOf[s] === r.tTeam ? "T" : "");
-    const lines = info.players.map(
-      (_, s): PlayerRound => ({
-        round: ri, side: side(s), kills: [], death: null, assist: false, dmg: dmg[ri][s], traded: false,
-        tradeFailed: false, trades: [], fk: false, fd: false, clutch: null, flashAssists: 0, enemiesFlashed: flashed[ri][s],
-        won: side(s) !== "" && side(s) === r.winner,
-      }),
-    );
-    const ks = info.kills.filter((k) => k.round === ri).sort((x, y) => x.tick - y.tick);
-    const alive = [r.ctTeam, r.tTeam].map((t) => new Set(info.players.map((_, s) => s).filter((s) => teamOf[s] === t)));
-    let opened = false;
-    ks.forEach((k, i) => {
-      if (k.victim !== null) lines[k.victim].death = k;
-      if (k.assister !== null && k.assister >= 0) {
-        lines[k.assister].assist = true;
-        if (k.flashAssist) lines[k.assister].flashAssists++;
-      }
-      if (enemy(k.attacker, k.victim)) {
-        const a = k.attacker!, v = k.victim!;
-        lines[a].kills.push(k);
-        if (!opened) [opened, lines[a].fk, lines[v].fd] = [true, true, true];
-        lines[v].tradeFailed = ks
-          .slice(0, i)
-          .some((k0) => k.tick - k0.tick <= TRADE * tr && k0.attacker === a && k0.victim !== null && k0.victim !== v && teamOf[k0.victim] === teamOf[v]);
-        // Vengé si un coéquipier de la victime tue le tueur dans les TRADE secondes.
-        const avenger = ks
-          .slice(i + 1)
-          .find((k2) => k2.tick - k.tick <= TRADE * tr && k2.victim === a && k2.attacker !== null && teamOf[k2.attacker] === teamOf[v]);
-        if (avenger) {
-          lines[v].traded = true;
-          const t = lines[avenger.attacker!].trades;
-          if (!t.includes(avenger)) t.push(avenger);
-        }
-      }
-      if (k.victim !== null) for (const a of alive) a.delete(k.victim);
-      // Dernier vivant de son équipe face à au moins un ennemi : début de clutch.
-      alive.forEach((team, t) => {
-        const foes = alive[1 - t].size;
-        if (team.size !== 1 || foes === 0) return;
-        const s = [...team][0];
-        lines[s].clutch ??= { vs: foes, won: lines[s].won };
-      });
-    });
-    lines.forEach((l, s) => out[s].push(l));
-  });
-  return out;
-}
-
-interface Totals {
-  slot: number;
-  rounds: number;
-  k: number;
-  d: number;
-  a: number;
-  hs: number;
-  adr: number;
-  kast: number;
-  fk: number;
-  fd: number;
-  trades: number;
-  multi: number;
-  clutchWon: number;
-  clutchPlayed: number;
-  fa: number;
-  ef: number;
-}
-
-function totals(slot: number, rs: PlayerRound[]): Totals {
-  const n = rs.length;
-  const sum = (f: (r: PlayerRound) => number) => rs.reduce((x, r) => x + f(r), 0);
-  const k = sum((r) => r.kills.length);
-  return {
-    slot, rounds: n, k, d: sum((r) => +!!r.death), a: sum((r) => +r.assist),
-    hs: k ? sum((r) => r.kills.filter((x) => x.headshot).length) / k : 0,
-    adr: n ? sum((r) => r.dmg) / n : 0,
-    kast: n ? sum((r) => +(r.kills.length > 0 || r.assist || !r.death || r.traded)) / n : 0,
-    fk: sum((r) => +r.fk), fd: sum((r) => +r.fd), trades: sum((r) => r.trades.length),
-    multi: sum((r) => +(r.kills.length >= 2)),
-    clutchWon: sum((r) => +!!r.clutch?.won), clutchPlayed: sum((r) => +!!r.clutch),
-    fa: sum((r) => r.flashAssists), ef: sum((r) => r.enemiesFlashed),
-  };
-}
 
 type Col = keyof Omit<Totals, "slot" | "rounds">;
 /** Groupes de colonnes, affichés au-dessus des en-têtes. */
@@ -329,17 +198,7 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
 
   const played = rounds;
   const t = totals(slot, played);
-  const tr = info.tickrate;
-  const blindAt = (tick: number) => {
-    const b = info.blinds ?? [];
-    for (let i = 0; i < b.length; i += 4) if (b[i + 1] === slot && b[i] <= tick && tick <= b[i] + b[i + 3] * tr) return true;
-    return false;
-  };
   const opponents = info.players.map((_, s) => s).filter((s) => teamOf[s] && teamOf[s] !== teamOf[slot]);
-  const duel = (o: number) => [
-    played.reduce((n, r) => n + r.kills.filter((k) => k.victim === o).length, 0),
-    played.filter((r) => r.death?.attacker === o).length,
-  ];
 
   return (
     <aside className="mv-drawer" role="dialog" aria-label={m("playerDetail", { name: info.players[slot].name })}>
@@ -384,7 +243,7 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
                     {k.attacker === null || k.attacker === slot ? m("suicideWorld") : info.players[k.attacker].name}
                   </span>
                   {k.headshot && <Icon name="icon_headshot" folder="deathnotice" size={13} title={m("headshot")} />}
-                  {blindAt(k.tick) && <span className="tag">{m("flashedTag")}</span>}
+                  {blindAt(info, slot, k.tick) && <span className="tag">{m("flashedTag")}</span>}
                   <span className={`tag ${r.traded ? "ok" : "bad"}`}>{r.traded ? m("traded") : m("untraded")}</span>
                 </button>
               </li>
@@ -396,7 +255,7 @@ function PlayerDrawer({ info, slot, rounds, side, teamOf, cls, jump, onClose, on
       <table className="table compact mv-duels">
         <tbody>
           {opponents.map((o) => {
-            const [a, b] = duel(o);
+            const [a, b] = duel(played, o);
             return (
               <tr key={o} className={cls(o)}>
                 <td className={`name ${cls(o)}`}>{info.players[o].name}</td>
@@ -428,10 +287,7 @@ function FormChart({ rounds }: { rounds: PlayerRound[] }) {
   const H = 70;
   const max = Math.max(100, ...rounds.map((r) => r.dmg));
   const y = (v: number) => H - (v / max) * (H - 4);
-  const avg = rounds.map((_, i) => {
-    const w = rounds.slice(Math.max(0, i - 4), i + 1).filter((r) => r.side !== "");
-    return w.length ? w.reduce((n, r) => n + r.dmg, 0) / w.length : 0;
-  });
+  const avg = rollingDamage(rounds);
   return (
     <svg className="mv-chart" viewBox={`0 0 ${rounds.length * COL} ${H}`}>
       <line x1={0} x2={rounds.length * COL} y1={y(100)} y2={y(100)} className="mv-grid" />
@@ -445,8 +301,7 @@ function FormChart({ rounds }: { rounds: PlayerRound[] }) {
   );
 }
 
-type Mark = "kill" | "trade" | "traded" | "untraded" | "failed";
-const marks = (): { key: Mark; label: string; title: string }[] => [
+const marks = (): { key: DuelMark; label: string; title: string }[] => [
   { key: "kill", label: m("markKills"), title: m("markKillsTitle") },
   { key: "trade", label: m("markTrade"), title: m("markTradeTitle", { s: TRADE }) },
   { key: "failed", label: m("markFailed"), title: m("markFailedTitle", { s: TRADE }) },
@@ -467,25 +322,15 @@ function DuelMap({
   cls: (slot: number) => string;
   jump: (round: number, tick: number) => void;
 }) {
-  const [hidden, setHidden] = useState<Set<Mark>>(new Set());
+  const [hidden, setHidden] = useState<Set<DuelMark>>(new Set());
   const cal = calibration(info.map);
-  const events: { mark: Mark; k: Kill; me: Kill["victimPos"]; foe: Kill["victimPos"]; other: number | null }[] = [];
-  for (const r of rounds) {
-    for (const k of r.kills)
-      events.push({ mark: r.trades.includes(k) ? "trade" : "kill", k, me: k.attackerPos, foe: k.victimPos, other: k.victim });
-    const d = r.death;
-    if (d)
-      events.push({
-        mark: r.tradeFailed ? "failed" : r.traded ? "traded" : "untraded",
-        k: d, me: d.victimPos, foe: d.attacker !== d.victim ? d.attackerPos : null, other: d.attacker,
-      });
-  }
+  const events = duelEvents(rounds);
   if (!events.some((e) => e.me)) return <p className="muted small">{m("noPositions")}</p>;
   const MARKS = marks();
-  const count = (k: Mark) => events.filter((e) => e.mark === k).length;
+  const count = (k: DuelMark) => events.filter((e) => e.mark === k).length;
   const shown = events.filter((e) => e.me && !hidden.has(e.mark));
   const xy = (p: [number, number, number]) => toRadar(cal, p[0], p[1]);
-  const toggle = (k: Mark) => setHidden((h) => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const toggle = (k: DuelMark) => setHidden((h) => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   return (
     <>
@@ -522,6 +367,6 @@ function DuelMap({
 }
 
 /** Rond pour un kill, croix pour une mort ; la couleur dit le type (voir CSS). */
-function MarkShape({ mark }: { mark: Mark }) {
+function MarkShape({ mark }: { mark: DuelMark }) {
   return mark === "kill" || mark === "trade" ? <circle r={4} className="mv-shape" /> : <path d="M-4,-4L4,4M4,-4L-4,4" className="mv-shape" />;
 }

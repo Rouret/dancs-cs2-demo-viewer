@@ -1,7 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
-import { IN_TAURI } from "./store";
-import { MatchInfo } from "./types";
-
 /**
  * Cônes de vision d'un round, tels qu'envoyés par Rust (vision.rs) :
  * [1er tick, nb d'images, ticks par image, rayons, champ de vision, puis images * joueurs * rayons].
@@ -38,30 +34,4 @@ export class RoundVision {
     for (let k = 0; k < n; k++) out[k] = d[b0 + k] + (d[b1 + k] - d[b0 + k]) * a;
     return true;
   }
-}
-
-const cache = new Map<string, Promise<RoundVision>>();
-
-/** Vision d'un round, calculée par Rust en tâche de fond (mise en cache, échecs non gardés). */
-export function loadVision(info: MatchInfo, round: number): Promise<RoundVision> {
-  const key = `${info.id}:${round}`;
-  let p = cache.get(key);
-  if (!p) {
-    p = (async () => {
-      const buf = IN_TAURI
-        ? await invoke<ArrayBuffer>("round_vision", { round })
-        : await fetch(`/dev-demo/vision_${round}.bin`).then((r) => {
-            // Vite renvoie index.html (200) pour un fichier absent
-            if (!r.ok || r.headers.get("content-type")?.includes("html"))
-              throw new Error("Vision non exportée pour ce round (probe --export)");
-            return r.arrayBuffer();
-          });
-      return new RoundVision(buf, info.players.length);
-    })();
-    p.catch(() => cache.delete(key));
-    cache.set(key, p);
-    // ~7 Mo par round : on ne garde que les derniers
-    if (cache.size > 4) cache.delete(cache.keys().next().value!);
-  }
-  return p;
 }

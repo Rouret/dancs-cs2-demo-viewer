@@ -1,9 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
 import { RefObject, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MeshBVH } from "three-mesh-bvh";
-import { errorText, IN_TAURI, useViewer } from "../lib/store";
+import { mapMesh } from "../lib/backend";
+import { errorText, useViewer } from "../lib/store";
 import { FLAG } from "../lib/types";
 import { RoundVision } from "../lib/vision";
 import { drawElements, Hit, hitTest } from "./elements";
@@ -16,16 +16,11 @@ const TPS_BACK = 140;
 const TPS_WALL_MARGIN = 14;
 
 const meshCache = new Map<string, Promise<ArrayBuffer>>();
-/** `.mesh` brut de la map (AWMH, voir vision.rs), mis en cache ; hors Tauri : /dev-demo/<map>.mesh. */
+/** `.mesh` brut de la map (AWMH, voir vision.rs), mis en cache. */
 function loadMesh(map: string): Promise<ArrayBuffer> {
   let p = meshCache.get(map);
   if (!p) {
-    p = IN_TAURI
-      ? invoke<ArrayBuffer>("map_mesh")
-      : fetch(`/dev-demo/${map}.mesh`).then((r) => {
-          if (!r.ok || r.headers.get("content-type")?.includes("html")) throw new Error(m("meshMissing", { map }));
-          return r.arrayBuffer();
-        });
+    p = mapMesh(map);
     p.catch(() => meshCache.delete(map));
     meshCache.set(map, p);
   }

@@ -2,7 +2,8 @@ import { itemIcon } from "../lib/icons";
 import { loadout } from "../lib/items";
 import { Icon } from "./Icon";
 import { useViewer } from "../lib/store";
-import { FLAG, PlayerState, Round, Side } from "../lib/types";
+import { scoreBefore } from "../lib/stats";
+import { FLAG, PlayerState, Side } from "../lib/types";
 import { locale } from "../lib/i18n";
 import { m } from "../i18n/viewer";
 
@@ -43,7 +44,7 @@ export function TeamPanels() {
                   <span className={moneyClass(money / list.length)}>${money.toLocaleString(locale())}</span>
                 </span>
               </div>
-              <span className="team-score">{side === "CT" ? scoreBefore(info.rounds, round, "ct") : scoreBefore(info.rounds, round, "t")}</span>
+              <span className="team-score">{scoreBefore(info.rounds, round, side === "CT" ? r.ctTeam : r.tTeam)}</span>
             </header>
             {list.map(({ st, i }) => (
               <PlayerRow
@@ -63,18 +64,6 @@ export function TeamPanels() {
 
 /** Échelle de l'argent : vert quand on peut acheter, gris quand on est à sec (jamais rouge). */
 const moneyClass = (money: number) => (money >= 5000 ? "money-high" : money >= 2000 ? "money-mid" : "money-low");
-
-/** Score de chaque équipe AVANT le round affiché. */
-function scoreBefore(rounds: Round[], round: number, side: "ct" | "t") {
-  const r = rounds[round];
-  const team = side === "ct" ? r.ctTeam : r.tTeam;
-  let wins = 0;
-  for (let i = 0; i < round; i++) {
-    const p = rounds[i];
-    if ((p.winner === "CT" ? p.ctTeam : p.tTeam) === team) wins++;
-  }
-  return wins;
-}
 
 function PlayerRow({
   name,

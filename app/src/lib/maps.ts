@@ -37,3 +37,9 @@ export function toRadar(cal: MapCalibration, x: number, y: number): [number, num
 export function radarUrl(map: string): string {
   return `/radars/${map}.png`;
 }
+
+/** « de_mirage » devient « Mirage ». */
+export const mapName = (map: string) => {
+  const s = map.replace(/^[a-z]+_/, "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calibration, RADAR_SIZE, radarUrl, toRadar } from "../lib/maps";
 import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
-import { errorText, useViewer } from "../lib/store";
-import { loadVision, RoundVision } from "../lib/vision";
+import { errorText, loadVision, useViewer } from "../lib/store";
+import { RoundVision } from "../lib/vision";
 import { Camera, Layers, prepareScene } from "./render";
 import { draw, Hit, hitTest } from "./elements";
 import { MapOverlay, mapOverlays, mapPanels, MapPointer } from "./extensions";

@@ -1,26 +1,11 @@
 import { useMemo, useState } from "react";
 import { useViewer } from "../lib/store";
-import { FLAG, MatchInfo } from "../lib/types";
+import { computeStats, Line } from "../lib/stats";
+import { FLAG } from "../lib/types";
 import { share } from "./table";
 import { m } from "../i18n/match";
 
-export const UTILITY = new Set(["hegrenade", "inferno", "molotov", "incgrenade", "flashbang", "smokegrenade", "decoy"]);
-
-export interface Line {
-  slot: number;
-  side: "ct" | "t" | "";
-  kills: number;
-  deaths: number;
-  assists: number;
-  hs: number;
-  dmg: number;
-  utilDmg: number;
-}
-
-/**
- * Stats de chaque joueur jusqu'à l'instant affiché : sur le round en cours ou sur le match
- * jusqu'à ce round (les événements à venir ne sont pas comptés, comme dans le kill feed).
- */
+/** Stats jusqu'à l'instant affiché, sur le round en cours ou sur le match jusqu'à ce round. */
 export function RoundStats() {
   const info = useViewer((s) => s.info)!;
   const round = useViewer((s) => s.round);
@@ -108,27 +93,4 @@ export function RoundStats() {
       </p>
     </div>
   );
-}
-
-export function computeStats(info: MatchInfo, round: number, tick: number, scope: "round" | "match"): Line[] {
-  const from = scope === "round" ? info.rounds[round].startTick : info.rounds[0].startTick;
-  const lines: Line[] = info.players.map((_, slot) => ({
-    slot, side: "", kills: 0, deaths: 0, assists: 0, hs: 0, dmg: 0, utilDmg: 0,
-  }));
-  const inRange = (t: number) => t >= from && t <= tick;
-  for (const k of info.kills) {
-    if (!inRange(k.tick)) continue;
-    if (k.victim !== null) lines[k.victim].deaths++;
-    if (k.attacker !== null && k.attacker !== k.victim) {
-      lines[k.attacker].kills++;
-      if (k.headshot) lines[k.attacker].hs++;
-    }
-    if (k.assister !== null) lines[k.assister].assists++;
-  }
-  for (const d of info.damages) {
-    if (!inRange(d.tick) || d.attacker === null || d.attacker === d.victim || d.team) continue;
-    lines[d.attacker].dmg += d.dmg;
-    if (UTILITY.has(d.weapon)) lines[d.attacker].utilDmg += d.dmg;
-  }
-  return lines;
 }

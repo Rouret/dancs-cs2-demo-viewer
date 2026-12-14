@@ -1,87 +1,30 @@
 // Bibliothèque de démos : toutes les démos du cache, filtrables par équipe et par map.
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { open } from "@tauri-apps/plugin-dialog";
-import { IN_TAURI } from "./lib/store";
+import * as backend from "./lib/backend";
+import { mapName } from "./lib/maps";
+import { teamsOf } from "./lib/scouting";
+import type { LibraryDemo } from "./lib/types";
 import { Glyph } from "./viewer/Icon";
 import { m } from "./i18n/app";
 import { m as ms } from "./i18n/scouting";
-
-/** Démo de la bibliothèque, telle que renvoyée par la commande Rust `library`. */
-export interface LibraryDemo {
-  path: string;
-  fileName: string;
-  map: string;
-  teamA: string;
-  scoreA: number;
-  teamB: string;
-  scoreB: number;
-  cachedAt: number;
-}
-
-interface LibraryProgress {
-  done: number;
-  total: number;
-  failed: number;
-}
-
-/** « de_mirage » devient « Mirage ». */
-export const mapName = (map: string) => {
-  const s = map.replace(/^[a-z]+_/, "");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
-/** Démos de la bibliothèque ; hors Tauri, celles exportées par `cargo run --bin scout_export` (mode navigateur, dev). */
-export function loadLibrary(): Promise<LibraryDemo[]> {
-  if (IN_TAURI) return invoke<LibraryDemo[]>("library");
-  return fetch("/dev-demo/library.json").then((r) => (r.ok ? r.json() : []), () => []);
-}
-
-export interface TeamEntry {
-  team: string;
-  /** Nombre de démos et maps jouées par l'équipe. */
-  n: number;
-  maps: string[];
-}
-
-/** Équipes de la bibliothèque, la plus présente d'abord. */
-export function teamsOf(demos: LibraryDemo[]): TeamEntry[] {
-  const by = new Map<string, TeamEntry>();
-  for (const d of demos)
-    for (const t of new Set([d.teamA, d.teamB])) {
-      if (!t) continue;
-      const e = by.get(t) ?? { team: t, n: 0, maps: [] };
-      e.n++;
-      if (!e.maps.includes(d.map)) e.maps.push(d.map);
-      by.set(t, e);
-    }
-  return [...by.values()].sort((a, b) => b.n - a.n || a.team.localeCompare(b.team));
-}
 
 export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; onScout: (team: string, paths: string[]) => void }) {
   const [demos, setDemos] = useState<LibraryDemo[]>([]);
   const [team, setTeam] = useState("");
   const [map, setMap] = useState("");
-  const [batch, setBatch] = useState<LibraryProgress | null>(null);
+  const [batch, setBatch] = useState<backend.LibraryProgress | null>(null);
 
   const refresh = () => {
-    void loadLibrary().then(setDemos);
+    void backend.loadLibrary().then(setDemos);
   };
   useEffect(refresh, []);
 
-  useEffect(() => {
-    if (!IN_TAURI) return;
-    const un = listen<LibraryProgress>("library-progress", (e) => setBatch(e.payload));
-    return () => {
-      void un.then((f) => f());
-    };
-  }, []);
+  useEffect(() => backend.onLibraryProgress(setBatch), []);
 
   const addFolder = async () => {
-    const folder = await open({ directory: true, multiple: false, title: m("addFolder") });
-    if (typeof folder !== "string") return;
-    const res = await invoke<LibraryProgress>("library_add_folder", { folder });
+    const folder = await backend.pickFolder(m("addFolder"));
+    if (!folder) return;
+    const res = await backend.addFolder(folder);
     setBatch(res.failed > 0 ? res : null); // ne reste affiché que s'il y a des démos illisibles
     refresh();
   };
@@ -96,7 +39,7 @@ export function Library({ onOpen, onScout }: { onOpen: (path: string) => void; o
       <header className="library-head">
         <h2>{m("libraryTitle")}</h2>
         <span className="muted small">{demos.length}</span>
-        <button className="btn btn-icon" onClick={addFolder} disabled={!IN_TAURI || running} title={m("addFolder")} aria-label={m("addFolder")}>
+        <button className="btn btn-icon" onClick={addFolder} disabled={!backend.IN_TAURI || running} title={m("addFolder")} aria-label={m("addFolder")}>
           <Glyph name="plus" />
         </button>
       </header>

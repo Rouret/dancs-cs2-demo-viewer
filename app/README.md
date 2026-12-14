@@ -37,6 +37,8 @@ The zone editor writes to `data/zones/` in the source checkout, so it only works
   - `app.rs` exposes the Tauri commands.
 - `src/`: the React and TypeScript interface.
   - `lib/` holds the state, types and match analysis.
+    - `backend.ts` is the only file that calls Tauri. Replace it to feed the interface from another source.
+    - `stats.ts`, `utility.ts`, `feed.ts`, `errors.ts`, `highlights.ts` and `scouting.ts` compute everything the interface shows from the match data. They contain no React component and never call Tauri.
   - `viewer/` holds the replay. `render.ts` draws the map outside React's render cycle.
   - `i18n/` holds the translations.
   - `dev-tools/` holds the zone editor and strategy routes.

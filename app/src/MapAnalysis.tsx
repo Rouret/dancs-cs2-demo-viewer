@@ -1,8 +1,8 @@
 // Viewer de map : une map en grand, sur toutes les démos choisies d'une équipe,
 // avec ses utilitaires, ses plants et ses premiers duels en calques.
 import { useEffect, useRef, useState } from "react";
-import { calibration, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
-import { Ev, Mark, Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, UTILITY, UtilityKind } from "./lib/scouting";
+import { calibration, mapName, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
+import { Ev, eventRounds, Mark, Point, result, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, UTILITY, UtilityKind } from "./lib/scouting";
 import { errorText, useViewer } from "./lib/store";
 import { NADE_ICONS } from "./lib/icons";
 import type { Side } from "./lib/types";
@@ -11,7 +11,6 @@ import { BuyFilter } from "./viewer/BuyFilter";
 import { m as mm } from "./i18n/match";
 import { COLORS } from "./viewer/render";
 import { Glyph, Icon } from "./viewer/Icon";
-import { mapName } from "./Library";
 import { mapMeta } from "./Scouting";
 import { m } from "./i18n/scouting";
 import { m as mv } from "./i18n/viewer";
@@ -155,13 +154,6 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
   const k = cam.view.w / RADAR_SIZE; // taille à l'écran constante, quel que soit le zoom
   const r = SMOKE_RADIUS / cal.scale;
 
-  /** Adversaire et score de chaque démo, vus par l'équipe choisie. */
-  const label = (d: ScoutDemo) => {
-    const last = d.rounds[d.rounds.length - 1];
-    const usCt = last.ctTeam === team;
-    return { opp: usCt ? last.tTeam : last.ctTeam, us: usCt ? last.scoreCt : last.scoreT, them: usCt ? last.scoreT : last.scoreCt };
-  };
-
   const spotLabels = (spots: Spot[], u: UtilityKind, side: Side) =>
     spots.map((s, i) => {
       const [x, y] = xy(s);
@@ -257,7 +249,7 @@ export function MapAnalysis({ map, team: team0, demos, onBack }: { map: string; 
         <div className="mapview-group">
           <h3>{m("demosLabel")}</h3>
           {ours.map((d) => {
-            const l = label(d);
+            const l = result(d, team);
             return (
               <label key={d.id} className="mapview-demo" title={d.id}>
                 <input
@@ -407,27 +399,7 @@ function RoundsPanel({ sel, demos, team }: { sel: Selection | null; demos: Scout
   const status = useViewer((s) => s.status);
   const error = useViewer((s) => s.error);
   const [opening, setOpening] = useState<string | null>(null);
-  const byId = new Map(demos.map((d) => [d.id, d]));
-  const order = new Map(demos.map((d, i) => [d.id, i]));
-
-  const rows = (sel?.events ?? [])
-    .filter((ev) => byId.get(ev.demo)?.rounds[ev.round])
-    .sort((a, b) => order.get(a.demo)! - order.get(b.demo)! || a.round - b.round)
-    .map((ev) => {
-      const d = byId.get(ev.demo)!;
-      const r = d.rounds[ev.round];
-      const pl = ev.player === null ? null : ev.player;
-      return {
-        ev,
-        key: `${ev.demo}:${ev.round}:${ev.tick}`,
-        opp: r.ctTeam === team ? r.tTeam : r.ctTeam,
-        player: pl === null ? "" : (d.players[pl]?.name ?? ""),
-        cls: pl === null ? "" : d.clans[pl] === r.ctTeam ? "ct" : "t",
-        t: Math.max(0, (ev.tick - r.freezeEndTick) / (d.tickrate || 64)),
-      };
-    });
-  const times = rows.map((r) => r.t).sort((a, b) => a - b);
-  const median = times.length ? times[Math.floor(times.length / 2)] : 0;
+  const { rows, median } = eventRounds(sel?.events ?? [], demos, team);
 
   const play = async (ev: Ev, key: string) => {
     setOpening(key);

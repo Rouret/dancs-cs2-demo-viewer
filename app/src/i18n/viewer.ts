@@ -56,7 +56,6 @@ export const m = messages({
     topDown: "Top",
     tpsTitle: "Over-the-shoulder follow (T)",
     // MapView3D
-    meshMissing: "No geometry for {map}",
     meshUnknown: "unknown mesh format (expected AWMH v1)",
     meshTruncated: "truncated mesh",
     meshInvalid: "invalid mesh: index out of range",
@@ -160,7 +159,6 @@ export const m = messages({
     topDownTitle: "Suivi vu de dessus",
     topDown: "Dessus",
     tpsTitle: "Suivi derrière l'épaule (T)",
-    meshMissing: "Géométrie absente pour {map}",
     meshUnknown: "format de maillage inconnu (attendu AWMH v1)",
     meshTruncated: "maillage tronqué",
     meshInvalid: "maillage invalide : indice hors limites",
@@ -260,7 +258,6 @@ export const m = messages({
     topDownTitle: "Слежение сверху",
     topDown: "Сверху",
     tpsTitle: "Слежение из-за плеча (T)",
-    meshMissing: "Нет геометрии для {map}",
     meshUnknown: "неизвестный формат сетки (ожидался AWMH v1)",
     meshTruncated: "сетка обрезана",
     meshInvalid: "некорректная сетка: индекс вне диапазона",

@@ -1,15 +1,11 @@
 import { create } from "zustand";
-import { invoke } from "@tauri-apps/api/core";
+import * as backend from "./backend";
 import { RoundFrames } from "./frames";
 import { FLAG, MatchInfo } from "./types";
+import { RoundVision } from "./vision";
 import { BACKEND_ERRORS, backendErrors, STAGES, stages } from "../i18n/lib";
 
-export interface ParseProgress {
-  /** Clé d'étape envoyée par Rust (voir stageText). */
-  stage: string;
-  done: number;
-  next: number;
-  sizeMb: number;
+export interface ParseProgress extends backend.ParseStage {
   /** Moment de réception (performance.now), pour l'avance douce entre deux étapes. */
   at: number;
 }
@@ -67,18 +63,28 @@ function loadShown(): Record<Block, boolean> {
 
 const cache = new Map<number, RoundFrames>();
 
-/** Hors de Tauri (navigateur, pour le développement) : démo pré-exportée dans /dev-demo. */
-const IN_TAURI = "__TAURI_INTERNALS__" in window;
-
 async function loadRound(info: MatchInfo, round: number): Promise<RoundFrames> {
   const hit = cache.get(round);
   if (hit) return hit;
-  const buf = IN_TAURI
-    ? await invoke<ArrayBuffer>("round_frames", { round })
-    : await (await fetch(`/dev-demo/round_${round}.bin`)).arrayBuffer();
-  const rf = new RoundFrames(buf, info);
+  const rf = new RoundFrames(await backend.roundFrames(round), info);
   cache.set(round, rf);
   return rf;
+}
+
+const visionCache = new Map<string, Promise<RoundVision>>();
+
+/** Vision d'un round, calculée par Rust en tâche de fond (mise en cache, échecs non gardés). */
+export function loadVision(info: MatchInfo, round: number): Promise<RoundVision> {
+  const key = `${info.id}:${round}`;
+  let p = visionCache.get(key);
+  if (!p) {
+    p = backend.roundVision(round).then((buf) => new RoundVision(buf, info.players.length));
+    p.catch(() => visionCache.delete(key));
+    visionCache.set(key, p);
+    // ~7 Mo par round : on ne garde que les derniers
+    if (visionCache.size > 4) visionCache.delete(visionCache.keys().next().value!);
+  }
+  return p;
 }
 
 /** Clan de chaque joueur, lu au début des rounds (le clan ne change pas d'un round à l'autre). */
@@ -96,8 +102,6 @@ async function computeClans(info: MatchInfo): Promise<string[]> {
   }
   return clans;
 }
-
-export { IN_TAURI };
 
 /** Libellé d'une étape d'analyse envoyée par Rust ; repli sur le texte brut si la clé est inconnue. */
 export function stageText(stage: string): string {
@@ -133,9 +137,7 @@ export const useViewer = create<ViewerState>((set, get) => ({
     set({ status: "loading", error: null, playing: false, progress: null });
     cache.clear();
     try {
-      const info = IN_TAURI
-        ? await invoke<MatchInfo>("open_demo", { path })
-        : ((await (await fetch("/dev-demo/info.json")).json()) as MatchInfo);
+      const info = await backend.openDemo(path);
       if (info.rounds.length === 0) throw new Error("noRounds"); // clé traduite par errorText
       // Morts parasites du redémarrage serveur (restart admin) : rien de réel ne meurt dans la 1re seconde du round.
       info.kills = info.kills.filter((k) => {

@@ -1,7 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { roundClock } from "../lib/clock";
-import { IN_TAURI, MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
+import { clearCache, IN_TAURI } from "../lib/backend";
+import { MATCH_BLOCKS, ROUND_BLOCKS, startPlaybackLoop, SPEEDS, useViewer } from "../lib/store";
+import { scoreBefore } from "../lib/stats";
 import { KillFeed } from "./KillFeed";
 import { RoundStats } from "./RoundStats";
 import { MapCanvas } from "./MapCanvas";
@@ -165,8 +166,6 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
   const tick = useViewer.getState().tick;
   const r = info.rounds[round];
   const clock = roundClock(info, r, tick);
-  const before = (team: string) =>
-    info.rounds.slice(0, round).filter((p) => (p.winner === "CT" ? p.ctTeam : p.tTeam) === team).length;
   const last = info.rounds[info.rounds.length - 1];
 
   return (
@@ -206,14 +205,14 @@ function TopBar({ view, setView }: { view: "round" | "match"; setView: (v: "roun
       {/* en vue Match, le score du round n'a pas de sens : la colonne reste vide */}
       <div className="scoreboard" hidden={view === "match"}>
         <span className="sb-team ct">{r.ctTeam}</span>
-        <span className="sb-score ct">{before(r.ctTeam)}</span>
+        <span className="sb-score ct">{scoreBefore(info.rounds, round, r.ctTeam)}</span>
         <div className={`sb-clock ${clock.phase}`}>
           <span className="sb-round">{m("roundN", { n: r.num })}</span>
           <span className="sb-time" title={clock.phase === "bomb" ? m("bombPlanted") : undefined}>
             {clock.phase === "freeze" ? m("freeze", { t: clock.label }) : clock.label}
           </span>
         </div>
-        <span className="sb-score t">{before(r.tTeam)}</span>
+        <span className="sb-score t">{scoreBefore(info.rounds, round, r.tTeam)}</span>
         <span className="sb-team t">{r.tTeam}</span>
       </div>
       <div className="topbar-end">
@@ -237,8 +236,8 @@ function Settings() {
   const toggle = useViewer((s) => s.toggleShown);
   const dlg = useRef<HTMLDialogElement>(null);
   const [cleared, setCleared] = useState<string | null>(null);
-  const clearCache = () =>
-    invoke("clear_cache").then(() => setCleared(m("cacheCleared")), (e) => setCleared(String(e)));
+  const clear = () =>
+    clearCache().then(() => setCleared(m("cacheCleared")), (e) => setCleared(String(e)));
   const label = {
     teams: m("teams"), kills: m("tabKills"), stats: m("tabPlayerStats"), timeline: m("timeline"),
     players: mm("players"), utility: mm("utility"), utilErrors: mm("utilErrors"), errors: mm("errors"), highlights: mm("highlights"),
@@ -268,7 +267,7 @@ function Settings() {
           <fieldset className="settings-group">
             <legend>{m("storage")}</legend>
             <p className="settings-hint">{m("cacheHint")}</p>
-            <button className="btn btn-line btn-sm" disabled={cleared !== null} onClick={clearCache}>
+            <button className="btn btn-line btn-sm" disabled={cleared !== null} onClick={clear}>
               {cleared ?? m("clearCache")}
             </button>
           </fieldset>

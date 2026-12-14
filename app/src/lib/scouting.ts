@@ -1,5 +1,5 @@
 // Rapport de scouting d'un adversaire, calculé sur l'en-tête des démos du cache, jamais les images.
-import type { BombEvent, Kill, Player, Round, Side } from "./types";
+import type { BombEvent, Kill, LibraryDemo, Player, Round, Side } from "./types";
 import { dbscan } from "./cluster.ts";
 import { buyType, type BuyType } from "./buy.ts";
 
@@ -20,6 +20,27 @@ export interface ScoutDemo {
 export const SMOKE_RADIUS = 144; // rayon d'une smoke CS2, en unités du jeu
 const SPOT = 150; // deux grenades à moins de 150 u = même spot (comme scripts/smokes.py)
 const MIN_PCT = 0.1; // un spot n'est montré que s'il sert sur au moins 10 % des rounds
+
+export interface TeamEntry {
+  team: string;
+  /** Nombre de démos et maps jouées par l'équipe. */
+  n: number;
+  maps: string[];
+}
+
+/** Équipes de la bibliothèque, la plus présente d'abord. */
+export function teamsOf(demos: LibraryDemo[]): TeamEntry[] {
+  const by = new Map<string, TeamEntry>();
+  for (const d of demos)
+    for (const t of new Set([d.teamA, d.teamB])) {
+      if (!t) continue;
+      const e = by.get(t) ?? { team: t, n: 0, maps: [] };
+      e.n++;
+      if (!e.maps.includes(d.map)) e.maps.push(d.map);
+      by.set(t, e);
+    }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.team.localeCompare(b.team));
+}
 
 export interface VetoRow {
   map: string;
@@ -186,4 +207,36 @@ export function sideReport(demos: ScoutDemo[], team: string, side: Side, range?:
   for (const k of UTILITY) rep.utility[k] = { points: nades[k], spots: spots(nades[k], rep.rounds) };
   rep.sites = [...sites].map(([site, n]) => ({ site, n })).sort((a, b) => b.n - a.n);
   return rep;
+}
+
+/** Adversaire et score final d'une démo, vus par l'équipe. */
+export function result(d: ScoutDemo, team: string): { opp: string; us: number; them: number } {
+  const last = d.rounds[d.rounds.length - 1];
+  const usCt = last.ctTeam === team;
+  return { opp: usCt ? last.tTeam : last.ctTeam, us: usCt ? last.scoreCt : last.scoreT, them: usCt ? last.scoreT : last.scoreCt };
+}
+
+/** Rounds derrière des événements, dans l'ordre des démos, et moment médian de l'action (s depuis la fin du freeze time). */
+export function eventRounds(events: Ev[], demos: ScoutDemo[], team: string) {
+  const byId = new Map(demos.map((d) => [d.id, d]));
+  const order = new Map(demos.map((d, i) => [d.id, i]));
+
+  const rows = events
+    .filter((ev) => byId.get(ev.demo)?.rounds[ev.round])
+    .sort((a, b) => order.get(a.demo)! - order.get(b.demo)! || a.round - b.round)
+    .map((ev) => {
+      const d = byId.get(ev.demo)!;
+      const r = d.rounds[ev.round];
+      const pl = ev.player === null ? null : ev.player;
+      return {
+        ev,
+        key: `${ev.demo}:${ev.round}:${ev.tick}`,
+        opp: r.ctTeam === team ? r.tTeam : r.ctTeam,
+        player: pl === null ? "" : (d.players[pl]?.name ?? ""),
+        cls: pl === null ? "" : d.clans[pl] === r.ctTeam ? "ct" : "t",
+        t: Math.max(0, (ev.tick - r.freezeEndTick) / (d.tickrate || 64)),
+      };
+    });
+  const times = rows.map((r) => r.t).sort((a, b) => a - b);
+  return { rows, median: times.length ? times[Math.floor(times.length / 2)] : 0 };
 }

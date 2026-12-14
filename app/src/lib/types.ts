@@ -1,5 +1,5 @@
 // Miroir des structures Rust (src-tauri/src/model.rs).
-import { m } from "../i18n/lib";
+import { m } from "../i18n/lib.ts";
 
 export interface Player {
   steamid: string;
@@ -100,6 +100,18 @@ export interface MatchInfo {
   smokeShots: number[];
   /** Joueurs flashés : [tick, joueur, lanceur (-1 si inconnu), durée en s] aplati par 4. */
   blinds?: number[];
+}
+
+/** Démo de la bibliothèque, telle que renvoyée par la commande Rust `library`. */
+export interface LibraryDemo {
+  path: string;
+  fileName: string;
+  map: string;
+  teamA: string;
+  scoreA: number;
+  teamB: string;
+  scoreB: number;
+  cachedAt: number;
 }
 
 /** Drapeaux d'état d'un joueur (voir model.rs). */

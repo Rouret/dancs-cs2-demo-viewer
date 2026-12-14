@@ -1,15 +1,13 @@
 // Rapport de scouting d'un adversaire : veto, puis par map et par côté, ses smokes, molotovs,
 // sites de bombe et premiers duels, sur les démos choisies dans la bibliothèque.
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { IN_TAURI } from "./lib/store";
-import { calibration, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
-import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, veto, VetoRow } from "./lib/scouting";
-import type { Side } from "./lib/types";
+import { loadLibrary, loadScouting } from "./lib/backend";
+import { calibration, mapName, RADAR_SIZE, radarUrl, toRadar } from "./lib/maps";
+import { Point, ScoutDemo, SideReport, sideReport, SMOKE_RADIUS, Spot, TeamEntry, teamsOf, veto, VetoRow } from "./lib/scouting";
+import type { LibraryDemo, Side } from "./lib/types";
 import type { BuyType } from "./lib/buy";
 import { BuyFilter } from "./viewer/BuyFilter";
 import { Glyph, Icon } from "./viewer/Icon";
-import { LibraryDemo, loadLibrary, mapName, TeamEntry, teamsOf } from "./Library";
 import { m } from "./i18n/scouting";
 
 type Layer = "smokes" | "molotovs" | "plants" | "openings";
@@ -97,9 +95,7 @@ function Report({ team, paths, teams, onPick, onClose, onAnalyse }: {
   useEffect(() => {
     let live = true;
     (async () => {
-      const all: ScoutDemo[] = IN_TAURI
-        ? await invoke<ScoutDemo[]>("scouting", { paths })
-        : await fetch("/dev-demo/scouting.json").then((r) => r.json());
+      const all = await loadScouting(paths);
       if (live) setDemos(all.filter((d) => paths.includes(d.id)));
     })();
     return () => {

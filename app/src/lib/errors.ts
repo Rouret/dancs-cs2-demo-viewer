@@ -1,8 +1,8 @@
 // Erreurs de jeu calculées à partir des événements de la démo (kills, aveuglements). Un type d'erreur =
 // une entrée de ERROR_KINDS + sa détection dans matchErrors ; les suivants (stuff mal placé, placement)
 // s'ajoutent de la même façon.
-import type { Kill, MatchInfo } from "./types";
-import { m } from "../i18n/lib";
+import type { Kill, MatchInfo } from "./types.ts";
+import { m } from "../i18n/lib.ts";
 
 /** s : marge après la fin de l'aveuglement, le joueur n'a pas encore retrouvé la vue. */
 export const FLASH_DEATH_GRACE = 0.5;

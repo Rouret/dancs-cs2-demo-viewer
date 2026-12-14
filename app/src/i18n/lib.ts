@@ -1,5 +1,5 @@
 // Textes de src/lib : erreurs et highlights du match, horloge, armes, niveaux de flash, messages de Rust.
-import { messages } from "../lib/i18n";
+import { messages } from "../lib/i18n.ts";
 
 export const m = messages({
   en: {
