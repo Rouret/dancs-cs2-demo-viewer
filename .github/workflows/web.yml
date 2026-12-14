@@ -1,0 +1,54 @@
+# Builds the browser version and publishes it on GitHub Pages.
+# One-time setup: repository Settings > Pages > Source: GitHub Actions.
+name: Browser version
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: rustup update stable && rustup default stable && rustup target add wasm32-unknown-unknown
+      - run: npm ci
+      - run: node --test tests/*.test.ts
+      - run: npm run build:web
+      - name: License texts
+        run: |
+          cargo install cargo-about --version 0.9.3 --locked --features cli
+          node scripts/licenses.mjs --web dist-web/THIRD_PARTY_LICENSES.txt
+          cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" dist-web/RUST_STANDARD_LIBRARY_LICENSES.html
+          cp ../LICENSE ../THIRD_PARTY_NOTICES.md dist-web/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/dist-web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

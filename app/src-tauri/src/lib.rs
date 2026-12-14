@@ -2,6 +2,7 @@
 //! Sans la feature `app` (activée par défaut), c'est une bibliothèque Rust sans Tauri.
 #[cfg(feature = "app")]
 mod app;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod archive;
 #[cfg(feature = "app")]
 pub mod assets;
@@ -11,6 +12,8 @@ pub mod demo;
 pub mod dev_tools;
 pub mod model;
 pub mod vision;
+#[cfg(target_arch = "wasm32")]
+mod web;
 #[cfg(feature = "app")]
 mod zones;
 

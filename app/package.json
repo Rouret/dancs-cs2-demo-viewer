@@ -7,7 +7,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "engine:web": "node scripts/build-engine.mjs",
+    "build:web": "npm run engine:web && tsc && vite build --mode web",
     "preview": "vite preview",
+    "preview:web": "vite preview --mode web --port 1460 --strictPort",
     "tauri": "tauri",
     "version": "node scripts/sync-version.mjs && git add src-tauri/Cargo.toml",
     "release": "node scripts/release.mjs"

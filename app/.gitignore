@@ -10,6 +10,9 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-web
+# moteur WebAssembly (npm run engine:web)
+src/lib/engine.wasm
 *.local
 
 # Editor directories and files

@@ -96,8 +96,8 @@ fn settings<'a>(
     }
 }
 
-fn run(mmap: &Mmap, s: ParserInputs) -> Result<DemoOutput, String> {
-    Parser::new(s, ParsingMode::Normal).parse_demo(mmap).map_err(|e| format!("demoParseFailed: {e}"))
+fn run(bytes: &[u8], s: ParserInputs) -> Result<DemoOutput, String> {
+    Parser::new(s, ParsingMode::Normal).parse_demo(bytes).map_err(|e| format!("demoParseFailed: {e}"))
 }
 
 /// Avancement du parsing, remonté à l'interface (barre de progression).
@@ -122,7 +122,12 @@ pub fn parse(path: &Path) -> Result<ParsedMatch, String> {
 pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<ParsedMatch, String> {
     let file = File::open(path).map_err(|e| format!("demoOpenFailed: {e}"))?;
     let mmap = unsafe { Mmap::map(&file) }.map_err(|e| format!("demoReadFailed: {e}"))?;
-    let size_mb = mmap.len() as f32 / 1_000_000.0;
+    parse_bytes(&mmap, path, progress)
+}
+
+/// Démo déjà en mémoire (navigateur). `path` ne sert qu'à nommer le match.
+pub fn parse_bytes(bytes: &[u8], path: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<ParsedMatch, String> {
+    let size_mb = bytes.len() as f32 / 1_000_000.0;
     let report = |stage: &str, done: f32, next: f32| {
         progress(Progress { stage: stage.into(), done, next, size_mb })
     };
@@ -142,17 +147,17 @@ pub fn parse_with_progress(path: &Path, progress: &(dyn Fn(Progress) + Sync)) ->
         // Ces deux props « de partie » sont ajoutées à chaque événement (warmup, redémarrages).
         || {
             // last_place_name : place du joueur dans chaque événement (« BombsiteA » au plant)
-            let r = run(&mmap, settings(&huf, &["last_place_name"], &["is_warmup_period", "total_rounds_played"], EVENTS, false));
+            let r = run(bytes, settings(&huf, &["last_place_name"], &["is_warmup_period", "total_rounds_played"], EVENTS, false));
             pass_finished("eventsRead");
             r
         },
         || {
-            let r = run(&mmap, settings(&huf, PLAYER_PROPS, &[], &[], false));
+            let r = run(bytes, settings(&huf, PLAYER_PROPS, &[], &[], false));
             pass_finished("positionsRead");
             r
         },
         || {
-            let r = run(&mmap, settings(&huf, &[], &[], &[], true));
+            let r = run(bytes, settings(&huf, &[], &[], &[], true));
             pass_finished("nadesRead");
             r
         },
@@ -345,6 +350,10 @@ fn rayon_join3<A: Send, B: Send, C: Send>(
     b: impl FnOnce() -> B + Send,
     c: impl FnOnce() -> C + Send,
 ) -> (A, (B, C)) {
+    // pas de threads en WebAssembly : une passe après l'autre
+    if cfg!(target_arch = "wasm32") {
+        return (a(), (b(), c()));
+    }
     std::thread::scope(|s| {
         let hb = s.spawn(b);
         let hc = s.spawn(c);

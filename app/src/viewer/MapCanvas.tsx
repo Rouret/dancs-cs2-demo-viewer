@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { radarUrl } from "../lib/backend";
+import { radarUrl, WEB } from "../lib/backend";
 import { calibration, RADAR_SIZE, toRadar } from "../lib/maps";
 import { useAssets } from "../lib/assets";
 import { itemIcon, NADE_ICONS, preloadIcons } from "../lib/icons";
@@ -17,10 +17,13 @@ const LAYERS_KEY = "cs-viewer.layers";
 const DEFAULT_LAYERS: Layers = { names: true, trails: true, deaths: true, weapons: true, inventory: false, sounds: false,
   vision: false, view3d: false, tps: false };
 
+/** Calques réservés à l'app : il faut la géométrie des maps. */
+const APP_ONLY = WEB ? { vision: false, view3d: false } : {};
+
 /** Options d'affichage de la carte, mémorisées d'une session à l'autre. */
 function loadLayers(): Layers {
   try {
-    return { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") };
+    return { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}"), ...APP_ONLY };
   } catch {
     return DEFAULT_LAYERS;
   }
@@ -317,8 +320,8 @@ export function MapCanvas() {
       else if (e.key.toLowerCase() === "w") setLayers((l) => ({ ...l, weapons: !l.weapons }));
       else if (e.key.toLowerCase() === "i") setLayers((l) => ({ ...l, inventory: !l.inventory }));
       else if (e.key.toLowerCase() === "s") setLayers((l) => ({ ...l, sounds: !l.sounds }));
-      else if (e.key.toLowerCase() === "v") setLayers((l) => ({ ...l, vision: !l.vision }));
-      else if (e.key === "3") setLayers((l) => ({ ...l, view3d: !l.view3d }));
+      else if (!WEB && e.key.toLowerCase() === "v") setLayers((l) => ({ ...l, vision: !l.vision }));
+      else if (!WEB && e.key === "3") setLayers((l) => ({ ...l, view3d: !l.view3d }));
       else if (e.key.toLowerCase() === "t") setLayers((l) => ({ ...l, tps: !l.tps }));
       else if (e.key.toLowerCase() === "f" && useViewer.getState().selected !== null) setFollow((f) => !f);
     };
@@ -342,7 +345,7 @@ export function MapCanvas() {
 
   return (
     <div className="map-wrap" ref={wrapRef}>
-      {view3d && <MapView3D scene={sceneRef} vision={visionRef} layers={layersRef} />}
+      {!WEB && view3d && <MapView3D scene={sceneRef} vision={visionRef} layers={layersRef} />}
       {/* le canvas 2D reste monté (ses effets s'y attachent une fois), juste caché */}
       <canvas
         ref={canvasRef}
@@ -368,8 +371,7 @@ export function MapCanvas() {
         <GeometryPrompt onLater={() => setLayers((l) => ({ ...l, view3d: false, vision: false }))} />
       )}
       <div className="map-layers toolbar">
-        {dimButton}
-        <span className="toolbar-sep" />
+        {!WEB && <>{dimButton}<span className="toolbar-sep" /></>}
         <button className={`btn${layers.names ? " on" : ""}`} onClick={() => toggle("names")} title={m("namesTitle")} aria-label={m("names")} aria-pressed={layers.names}>
           <LayerIcon name="customplayer" />
         </button>
@@ -396,7 +398,7 @@ export function MapCanvas() {
         >
           <LayerIcon name="stomp_damage" width={24} />
         </button>
-        <button
+        {!WEB && <button
           className={`btn${layers.vision ? " on" : ""}`}
           onClick={() => toggle("vision")}
           aria-label={m("vision")}
@@ -408,7 +410,7 @@ export function MapCanvas() {
           }
         >
           <Glyph name="eye" />{visionError && layers.vision && <span className="dot-warn" aria-label={m("error")} />}
-        </button>
+        </button>}
         {selected !== null && <span className="toolbar-sep" />}
         {selected !== null && (
           <button className={`btn${follow ? " on" : ""}`} onClick={() => setFollow((f) => !f)} title={m("followTitle")}>

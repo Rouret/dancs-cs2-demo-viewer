@@ -29,12 +29,18 @@ parser = { path = "../vendor/demoparser/parser" }
 ahash = "0.8"
 memmap2 = "0.9"
 parry3d = "0.31.1"
-# Démos livrées en .zip.
-zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
 # Fichiers de CS2 (assets.rs) : textures du jeu (LZ4 vers PNG) et contrôle du téléchargement des maillages.
 lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-decode"], optional = true }
 png = { version = "0.18", optional = true }
 sha2 = { version = "0.10", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Démos livrées en .zip.
+zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Source d'aléa fournie par web.rs (voir .cargo/config.toml).
+getrandom = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 # Dossier d'installation de Steam.

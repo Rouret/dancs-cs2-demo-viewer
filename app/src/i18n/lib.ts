@@ -140,6 +140,8 @@ export const BACKEND_ERRORS = {
     geometryCorrupt: "The downloaded file isn't the expected one. Try again later.",
     meshInvalid: "Invalid map geometry: {detail}",
     noRounds: "No rounds found in this demo.",
+    webNotDemo: "The browser version only opens .dem files. If your demo is compressed, extract it first.",
+    webMemory: "The browser ran out of memory for this demo. Close other tabs and try again, or open it in the Windows app.",
   },
   fr: {
     notDemo: "Ce fichier n'est pas une démo .dem (ni un .zip)",
@@ -162,6 +164,8 @@ export const BACKEND_ERRORS = {
     geometryCorrupt: "Le fichier téléchargé n'est pas celui attendu. Réessaie plus tard.",
     meshInvalid: "Géométrie de la map invalide : {detail}",
     noRounds: "Aucun round trouvé dans cette démo.",
+    webNotDemo: "La version navigateur ouvre seulement les fichiers .dem. Si ta démo est compressée, extrais-la d'abord.",
+    webMemory: "Le navigateur n'a pas assez de mémoire pour cette démo. Ferme d'autres onglets et réessaie, ou ouvre-la dans l'app Windows.",
   },
   ru: {
     notDemo: "Этот файл не демка .dem (и не .zip)",
@@ -184,6 +188,8 @@ export const BACKEND_ERRORS = {
     geometryCorrupt: "Скачанный файл не тот, что ожидался. Попробуй позже.",
     meshInvalid: "Неверная геометрия карты: {detail}",
     noRounds: "В этой демке не найдено ни одного раунда.",
+    webNotDemo: "Браузерная версия открывает только файлы .dem. Если демка сжата, сначала распакуй её.",
+    webMemory: "Браузеру не хватило памяти для этой демки. Закрой другие вкладки и попробуй ещё раз или открой её в приложении для Windows.",
   },
 };
 export const backendErrors = messages(BACKEND_ERRORS);

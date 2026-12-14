@@ -1,5 +1,6 @@
 // Seul point de contact avec Tauri. Pour brancher l'interface sur une autre source de démos,
-// c'est le seul fichier à remplacer. Dans un navigateur (développement), les données viennent
+// c'est le seul fichier à remplacer. La version navigateur (WEB) passe par web.ts ;
+// dans un navigateur en développement, les données viennent
 // de l'export placé dans /dev-demo (format : docs/demo-export.md).
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -7,8 +8,11 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { ScoutDemo } from "./scouting";
 import type { LibraryDemo, MatchInfo } from "./types";
+import * as web from "./web";
 
 export const IN_TAURI = "__TAURI_INTERNALS__" in window;
+/** Version navigateur publique (`npm run build:web`) : replay 2D et vue Match, sans le reste de l'app. */
+export const WEB = import.meta.env.MODE === "web";
 
 /** Étape d'analyse d'une démo. */
 export interface ParseStage {
@@ -26,8 +30,9 @@ export interface LibraryProgress {
 }
 
 /** Racine des images de CS2 : servies par Rust dans l'app, public/ dans un navigateur. */
-export const CS2_IMAGES = IN_TAURI ? convertFileSrc("", "cs2") : "/";
-export const radarUrl = (map: string) => `${CS2_IMAGES}radars/${map}.png`;
+export const CS2_IMAGES = IN_TAURI ? convertFileSrc("", "cs2") : import.meta.env.BASE_URL;
+/** Dans la version navigateur, le fond dessiné pour la démo ouverte. */
+export const radarUrl = (map: string) => WEB ? web.floorUrl : `${CS2_IMAGES}radars/${map}.png`;
 
 /** Fichiers de CS2 déjà présents sur ce PC (voir assets.rs). */
 export interface AssetsStatus {
@@ -50,11 +55,11 @@ const devBuffer = async (name: string) => (await devFile(name)).arrayBuffer();
 
 /** Ouvre une démo ; les images et la vision des rounds demandées ensuite sont celles de cette démo. */
 export const openDemo = async (path: string): Promise<MatchInfo> =>
-  IN_TAURI ? invoke("open_demo", { path }) : (await devFile("info.json")).json();
+  WEB ? web.openDemo() : IN_TAURI ? invoke("open_demo", { path }) : (await devFile("info.json")).json();
 
 /** Images d'un round, à lire avec RoundFrames. */
 export const roundFrames = (round: number): Promise<ArrayBuffer> =>
-  IN_TAURI ? invoke("round_frames", { round }) : devBuffer(`round_${round}.bin`);
+  WEB ? web.roundFrames(round) : IN_TAURI ? invoke("round_frames", { round }) : devBuffer(`round_${round}.bin`);
 
 /** Vision d'un round, à lire avec RoundVision. */
 export const roundVision = (round: number): Promise<ArrayBuffer> =>
@@ -81,7 +86,7 @@ export const saveZones = (map: string, json: string): Promise<void> => invoke("z
 
 /** Choix d'une démo sur le disque ; null si annulé. */
 export const pickDemo = async (filterName: string): Promise<string | null> =>
-  IN_TAURI ? open({ multiple: false, filters: [{ name: filterName, extensions: ["dem", "zip"] }] }) : "dev-demo";
+  WEB ? web.pickDemo() : IN_TAURI ? open({ multiple: false, filters: [{ name: filterName, extensions: ["dem", "zip"] }] }) : "dev-demo";
 
 /** Choix d'un dossier sur le disque ; null si annulé. */
 export const pickFolder = (title: string): Promise<string | null> => open({ directory: true, multiple: false, title });
@@ -94,7 +99,7 @@ const subscribe = (start: () => Promise<() => void>) => {
 };
 
 export const onParseProgress = (cb: (p: ParseStage) => void) =>
-  subscribe(() => listen<ParseStage>("parse-progress", (e) => cb(e.payload)));
+  WEB ? web.onParseProgress(cb) : subscribe(() => listen<ParseStage>("parse-progress", (e) => cb(e.payload)));
 
 export const onLibraryProgress = (cb: (p: LibraryProgress) => void) =>
   subscribe(() => listen<LibraryProgress>("library-progress", (e) => cb(e.payload)));
@@ -104,7 +109,7 @@ export const onGeometryProgress = (cb: (done: number) => void) =>
 
 /** Fichiers glissés sur la fenêtre : `hover` au survol (puis false à la sortie ou au dépôt), `drop` au dépôt. */
 export const onFileDrop = (hover: (over: boolean) => void, drop: (paths: string[]) => void) =>
-  subscribe(() =>
+  WEB ? web.onFileDrop(hover, drop) : subscribe(() =>
     getCurrentWebview().onDragDropEvent((e) => {
       hover(e.payload.type === "over" || e.payload.type === "enter");
       if (e.payload.type === "drop") drop(e.payload.paths);

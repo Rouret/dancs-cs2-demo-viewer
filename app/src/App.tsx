@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useState } from "react";
 import { create } from "zustand";
 import { useAssets } from "./lib/assets";
-import { importCs2, onFileDrop, onParseProgress, pickDemo, pickFolder } from "./lib/backend";
+import { importCs2, onFileDrop, onParseProgress, pickDemo, pickFolder, WEB } from "./lib/backend";
 import { errorText, stageText, useViewer } from "./lib/store";
 import { Viewer } from "./viewer/Viewer";
 import { Library } from "./Library";
 import { Scouting } from "./Scouting";
 import { MapAnalysis } from "./MapAnalysis";
+import { WebShell } from "./WebShell";
 import type { ScoutDemo } from "./lib/scouting";
 import { m as ms } from "./i18n/scouting";
 import { Glyph } from "./viewer/Icon";
@@ -36,9 +37,10 @@ export default function App() {
   // Les textes sont lus au rendu : changer de langue remonte l'interface (le choix se fait sur l'accueil).
   const lang = useLang((s) => s.lang);
 
+  const screen = status === "ready" ? <Viewer /> : <Home />;
   return (
     <Fragment key={lang}>
-      {status === "ready" ? <Viewer /> : <Home />}
+      {WEB ? <WebShell>{screen}</WebShell> : screen}
       {dragging && <div className="drop-overlay">{m("dropToOpen")}</div>}
     </Fragment>
   );
@@ -80,8 +82,8 @@ function Home() {
   };
 
   return (
-    <div className="home">
-      <aside className="home-side">
+    <div className={`home${WEB ? " home-web" : ""}`}>
+      {!WEB && <aside className="home-side">
         {status !== "loading" && <Library onOpen={(p) => void reopen(p)} onScout={(team, paths) => setScout({ team, paths })} />}
         <button className="btn btn-icon home-changelog-btn" popoverTarget="home-changelog" title={m("whatsNew")} aria-label={m("whatsNew")}>
           <Glyph name="sparkle" />
@@ -101,7 +103,7 @@ function Home() {
             </section>
           ))}
         </div>
-      </aside>
+      </aside>}
       {scout && status !== "loading" ? (
         <main className="home-main home-scouting">
           <Scouting
@@ -120,11 +122,14 @@ function Home() {
       <LangSelect />
       <main className="home-main">
       <div className="home-card">
-        <img src="/logo.svg" alt="" width="72" height="72" />
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="72" height="72" />
         <h1>DanCS</h1>
-        <p className="home-lead">{m("lead")}</p>
+        <p className="home-lead">{m(WEB ? "webLead" : "lead")}</p>
         {status === "loading" ? (
-          <LoadingBar />
+          <>
+            <LoadingBar />
+            {WEB && <p className="home-hint">{m("webSlow")}</p>}
+          </>
         ) : !images ? (
           <ImportCs2 />
         ) : (
@@ -132,10 +137,10 @@ function Home() {
             <button className="btn btn-solid btn-lg" onClick={pick}>
               {m("openDemo")}
             </button>
-            <p className="home-hint">{m("dropHint")}</p>
-            <button className="btn btn-line home-scout" onClick={() => setScout({ team: "", paths: [] })}>
+            <p className="home-hint">{m(WEB ? "webDropHint" : "dropHint")}</p>
+            {!WEB && <button className="btn btn-line home-scout" onClick={() => setScout({ team: "", paths: [] })}>
               {ms("pickTitle")}
-            </button>
+            </button>}
           </>
         )}
         {lost ? (
@@ -221,7 +226,7 @@ function LoadingBar() {
   }, []);
   let pct = 0.01;
   if (progress) {
-    const tau = Math.max(0.4, progress.sizeMb / 120); // secondes
+    const tau = Math.max(0.4, progress.sizeMb / (WEB ? 40 : 120)); // secondes
     const t = (performance.now() - progress.at) / 1000;
     const gap = Math.max(0, progress.next - progress.done);
     pct = progress.done + gap * 0.95 * (1 - Math.exp(-t / tau));

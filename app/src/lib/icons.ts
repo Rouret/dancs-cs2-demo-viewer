@@ -1,5 +1,6 @@
 // Icônes officielles CS2, extraites du jeu de l'utilisateur (voir assets.rs).
-import { CS2_IMAGES } from "./backend";
+import { CS2_IMAGES, WEB } from "./backend";
+import { webIcon } from "./webIcons";
 
 /** Nom d'objet de l'inventaire (« AK-47 », « Smoke Grenade »...) -> fichier d'icône. */
 const ITEM_ICONS: Record<string, string> = {
@@ -65,7 +66,7 @@ export const NADE_ICONS = {
 } as const;
 
 export function iconUrl(icon: string, folder: "equipment" | "deathnotice" = "equipment"): string {
-  return `${CS2_IMAGES}icons/${folder}/${icon}.svg`;
+  return WEB ? webIcon(icon) : `${CS2_IMAGES}icons/${folder}/${icon}.svg`;
 }
 
 // ---------- pour le Canvas : icônes teintées, mises en cache ----------

@@ -4,6 +4,8 @@ DanCS is a Counter-Strike 2 demo viewer and analysis app for Windows. Open a `.d
 
 [Website](https://dancs.app)
 
+[Try it in your browser](https://rouret.github.io/dancs-cs2-demo-viewer/): a reduced version with the 2D replay and the match view. It is about 10 times slower than the app.
+
 ![DanCS replaying a Counter-Strike 2 round on the 2D map](landing-page/assets/viewer-2d.png)
 
 ## Features
@@ -15,6 +17,8 @@ DanCS is a Counter-Strike 2 demo viewer and analysis app for Windows. Open a `.d
 - **Demo library** with filters by team and map.
 - **Scouting** of a team across several demos: utility, bomb plants and first duels, by map, side, buy type and moment of the round.
 - Interface in English, French and Russian.
+
+The [browser version](app/README.md#browser-version) only has the 2D replay, sound ranges and the match view.
 
 The repository also contains [Python scripts](scripts/README.md) for offline analysis and image rendering. Strategy classification is [experimental](docs/strat-labelling.md) and covers Mirage only.
 
