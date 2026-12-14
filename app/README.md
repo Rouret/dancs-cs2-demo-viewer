@@ -50,7 +50,7 @@ Demo parsing and player vision are available as a Rust library, without Tauri or
 
 ```toml
 [dependencies]
-cs-viewer = { git = "https://github.com/Rouret/dancs", default-features = false }
+cs-viewer = { git = "https://github.com/Rouret/dancs-cs2-demo-viewer", default-features = false }
 ```
 
 ```rust

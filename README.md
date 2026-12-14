@@ -1,8 +1,10 @@
-# DanCS
+# DanCS: CS2 demo viewer and analyzer
 
 DanCS is a Counter-Strike 2 demo viewer and analysis app for Windows. Open a `.dem` file (or a `.zip` containing one) and replay the match in 2D or 3D, with what each player could see and hear. Everything runs on your machine: no account, no upload.
 
-![2D viewer](landing-page/assets/viewer-2d.png)
+[Website](https://dancs.app)
+
+![DanCS replaying a Counter-Strike 2 round on the 2D map](landing-page/assets/viewer-2d.png)
 
 ## Features
 
